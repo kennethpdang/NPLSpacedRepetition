@@ -1,7 +1,7 @@
 @tool WIGTake
 @part Vision
 @status unverified
-@source "What's it going to take?" General method chosen by Claude: start from the lostness of an area and work out what it takes to reach 2% and 10%. The WIGTake tab walks through it for showing others.
+@source "What's it going to take?" General method chosen by Claude: start from the lostness of an area and work out what it takes to reach 2% and 10%.
 
 order: WIGTake: put the six steps of the math in order
     Population {note: How many people live in the area.}

@@ -60,7 +60,7 @@ Every seeded tool starts as "unverified". Entries the original prompt left blank
 | Elder Burger | Drawing: Jesus is head; manage God's household, hold firmly to Scripture, encourage people to obey; elders. Appoint Elders: what elders must be, as fill-in, and the four steps, in order | Appoint Elders handout (yours); drawing by Claude | Seeded |
 | Father's Heart | Matthew 24:14, 2 Peter 3:8-10 and Romans 15:19-23 as fill-in; John 15 and Matthew 6 beneath the heart, kept as reference | Your description; Berean Standard Bible (public domain) | Seeded |
 | Brutal Facts | Four facts to find for an area, in order | General version chosen by Claude | Seeded, to confirm |
-| WIGTake | "What's it going to take?": the six steps of the math in order, three key facts as fill-in, and a calculator for showing others | WIGTake Resources; your clarification | Seeded |
+| WIGTake | "What's it going to take?": the six steps of the math in order, and three key facts as fill-in | WIGTake Resources; your clarification | Seeded |
 | Four Phases of Multiplication | Unreached, movement, formalizing, institutional, in order | Not found under this name; nearest match below | Seeded, to confirm |
 
 The nearest matches for "Four Phases of Multiplication" are the **4 Stages of a Movement** (unreached, movement, formalizing, institutional; Smith, Mims & Stevens, 2015) and the **3 Phases of Movement** in the e3 and NPL materials (multiplication of churches, pastoral development, doctrinal development).

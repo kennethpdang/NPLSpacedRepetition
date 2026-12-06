@@ -51,92 +51,97 @@ export function SettingsScreen(props: SettingsScreenProps) {
     const today = new Date().toISOString().slice(0, 10);
 
     return (
-        <div className="screen">
-            <h1>Settings</h1>
+        <div className="screen settings-screen">
+            <header className="screen-header">
+                <h1>Settings</h1>
+            </header>
 
-            <div className="panel">
-                <label className="setting">
-                    <span>Desired retention: {Math.round(settings.desiredRetention * 100)}%</span>
-                    <input
-                        type="range"
-                        min={MINIMUM_RETENTION * 100}
-                        max={MAXIMUM_RETENTION * 100}
-                        step={1}
-                        value={Math.round(settings.desiredRetention * 100)}
-                        onChange={(changeEvent) => {
+            <div className="settings-grid">
+                <section className="card">
+                    <h2 className="card-title">Study</h2>
+                    <label className="setting">
+                        <span className="setting-name">Desired retention: {Math.round(settings.desiredRetention * 100)}%</span>
+                        <input
+                            type="range"
+                            min={MINIMUM_RETENTION * 100}
+                            max={MAXIMUM_RETENTION * 100}
+                            step={1}
+                            value={Math.round(settings.desiredRetention * 100)}
+                            onChange={(changeEvent) => {
+                                props.onSettingsChange({
+                                    ...settings,
+                                    desiredRetention: Number(changeEvent.target.value) / 100,
+                                });
+                            }}
+                        />
+                        <span className="small-print">Higher means more reviews and fewer forgotten cards. FSRS schedules every card to this target.</span>
+                    </label>
+                    <label className="setting">
+                        <span className="setting-name">New cards a day</span>
+                        <input type="number" min={0} max={100} value={settings.newCardsPerDay} onChange={(changeEvent) => {
                             props.onSettingsChange({
                                 ...settings,
-                                desiredRetention: Number(changeEvent.target.value) / 100,
+                                newCardsPerDay: readWholeNumber(changeEvent.target.value, 0, 100, settings.newCardsPerDay),
                             });
-                        }}
-                    />
-                    <span className="small-print">Higher means more reviews and fewer forgotten cards. FSRS schedules every card to this target.</span>
-                </label>
-                <label className="setting">
-                    <span>New cards a day</span>
-                    <input type="number" min={0} max={100} value={settings.newCardsPerDay} onChange={(changeEvent) => {
-                        props.onSettingsChange({
-                            ...settings,
-                            newCardsPerDay: readWholeNumber(changeEvent.target.value, 0, 100, settings.newCardsPerDay),
-                        });
-                    }} />
-                </label>
-                <label className="setting">
-                    <span>Session length (soft limit, minutes)</span>
-                    <input type="number" min={1} max={120} value={settings.sessionMinutes} onChange={(changeEvent) => {
-                        props.onSettingsChange({
-                            ...settings,
-                            sessionMinutes: readWholeNumber(changeEvent.target.value, 1, 120, settings.sessionMinutes),
-                        });
-                    }} />
-                </label>
-            </div>
+                        }} />
+                    </label>
+                    <label className="setting">
+                        <span className="setting-name">Session length (soft limit, minutes)</span>
+                        <input type="number" min={1} max={120} value={settings.sessionMinutes} onChange={(changeEvent) => {
+                            props.onSettingsChange({
+                                ...settings,
+                                sessionMinutes: readWholeNumber(changeEvent.target.value, 1, 120, settings.sessionMinutes),
+                            });
+                        }} />
+                    </label>
+                </section>
 
-            <div className="panel">
-                <h2>Backup and restore</h2>
-                <p className="small-print">
-                    Progress is saved in this browser. A backup file holds everything: review history ({reviewCount} answers so far),
-                    settings, accepted wordings, Library edits and a copy of every content file.
-                </p>
-                <button type="button" className="secondary-button" onClick={() => {
-                    downloadTextFile(`npl-trainer-backup-${today}.json`, createBackupText(props.userData, props.contentFiles), "application/json");
-                }}>Download backup</button>
-                <label className="setting">
-                    <span>Restore from a backup file</span>
-                    <input type="file" accept="application/json,.json" onChange={handleBackupFile} />
-                </label>
-                {restoreCandidate !== null ? (
-                    <div className="notice">
-                        <p>This backup has {restoreCandidate.reviewHistory.length} answers. Restoring replaces the progress in this browser.</p>
-                        <button type="button" className="primary-button" onClick={() => {
-                            props.onRestore(restoreCandidate);
-                            setRestoreCandidate(null);
-                            setMessage("Backup restored.");
-                        }}>Restore it</button>
-                    </div>
-                ) : null}
-                {message.length > 0 ? <p className="notice">{message}</p> : null}
-            </div>
+                <section className="card">
+                    <h2 className="card-title">Backup and restore</h2>
+                    <p className="small-print">
+                        Progress is saved in this browser. A backup file holds everything: review history ({reviewCount} answers so far),
+                        settings, accepted wordings, Library edits and a copy of every content file.
+                    </p>
+                    <button type="button" className="secondary-button" onClick={() => {
+                        downloadTextFile(`npl-trainer-backup-${today}.json`, createBackupText(props.userData, props.contentFiles), "application/json");
+                    }}>Download backup</button>
+                    <label className="setting">
+                        <span className="setting-name">Restore from a backup file</span>
+                        <input type="file" accept="application/json,.json" onChange={handleBackupFile} />
+                    </label>
+                    {restoreCandidate !== null ? (
+                        <div className="notice">
+                            <p>This backup has {restoreCandidate.reviewHistory.length} answers. Restoring replaces the progress in this browser.</p>
+                            <button type="button" className="primary-button" onClick={() => {
+                                props.onRestore(restoreCandidate);
+                                setRestoreCandidate(null);
+                                setMessage("Backup restored.");
+                            }}>Restore it</button>
+                        </div>
+                    ) : null}
+                    {message.length > 0 ? <p className="notice">{message}</p> : null}
+                </section>
 
-            <div className="panel">
-                <h2>Start over</h2>
-                {confirmingReset ? (
-                    <div className="button-row">
+                <section className="card">
+                    <h2 className="card-title">Start over</h2>
+                    {confirmingReset ? (
+                        <div className="button-row">
+                            <button type="button" className="secondary-button danger" onClick={() => {
+                                props.onResetProgress();
+                                setConfirmingReset(false);
+                                setMessage("Progress cleared.");
+                            }}>Yes, clear all progress</button>
+                            <button type="button" className="secondary-button" onClick={() => {
+                                setConfirmingReset(false);
+                            }}>Cancel</button>
+                        </div>
+                    ) : (
                         <button type="button" className="secondary-button danger" onClick={() => {
-                            props.onResetProgress();
-                            setConfirmingReset(false);
-                            setMessage("Progress cleared.");
-                        }}>Yes, clear all progress</button>
-                        <button type="button" className="secondary-button" onClick={() => {
-                            setConfirmingReset(false);
-                        }}>Cancel</button>
-                    </div>
-                ) : (
-                    <button type="button" className="secondary-button danger" onClick={() => {
-                        setConfirmingReset(true);
-                    }}>Clear review history</button>
-                )}
-                <p className="small-print">Clears review history and corrections. Settings and Library edits stay. Download a backup first.</p>
+                            setConfirmingReset(true);
+                        }}>Clear review history</button>
+                    )}
+                    <p className="small-print">Clears review history and corrections. Settings and Library edits stay. Download a backup first.</p>
+                </section>
             </div>
         </div>
     );

@@ -3,6 +3,8 @@ import type { CardProgress, UserData } from "../storage/userDataStore";
 import { getRetrievability } from "./fsrsScheduler";
 
 export const NEW_CARD_STUDY_SECONDS = 10;
+// How many extra new cards one press of "Learn more" on the Today screen adds.
+export const LEARN_MORE_CARD_COUNT = 5;
 
 export interface SessionEntry {
     cardId: string;
@@ -67,16 +69,29 @@ export function riskOf(progress: CardProgress, now: Date, desiredRetention: numb
     return 1 - getRetrievability(progress.fsrsCard, now, desiredRetention);
 }
 
-export function countIntroducedToday(userData: UserData, now: Date): number {
+// Only cards in the current deck count. Progress kept for cards that were removed or changed
+// (for example the typed flashcards of the first version) must not use up today's new cards.
+export function countIntroducedToday(deck: Deck, userData: UserData, now: Date): number {
     let introducedToday = 0;
-    const cardIds = Object.keys(userData.cardProgress);
-    for (let cardIndex = 0; cardIndex < cardIds.length; cardIndex++) {
-        const progress = userData.cardProgress[cardIds[cardIndex]];
-        if (progress.firstStudiedAt.length > 0 && isSameLocalDay(new Date(progress.firstStudiedAt), now)) {
+    for (let cardIndex = 0; cardIndex < deck.cards.length; cardIndex++) {
+        const progress = userData.cardProgress[deck.cards[cardIndex].id];
+        if (progress !== undefined && progress.firstStudiedAt.length > 0 && isSameLocalDay(new Date(progress.firstStudiedAt), now)) {
             introducedToday += 1;
         }
     }
     return introducedToday;
+}
+
+// Active cards that have never been studied.
+export function countCardsNotStarted(deck: Deck, userData: UserData): number {
+    let notStartedCount = 0;
+    for (let cardIndex = 0; cardIndex < deck.cards.length; cardIndex++) {
+        const progress = userData.cardProgress[deck.cards[cardIndex].id];
+        if (isActiveCard(progress) && !isIntroduced(progress)) {
+            notStartedCount += 1;
+        }
+    }
+    return notStartedCount;
 }
 
 function isEligibleNewCard(card: StudyCard, userData: UserData, selectedIds: Set<string>): boolean {
@@ -155,7 +170,8 @@ function orderToolsForNewCards(deck: Deck, userData: UserData): string[] {
 
 // Due reviews first, most at risk first, then new cards taken from the tools in turn.
 // The session stops filling at the soft time limit, so a backlog is never shown all at once.
-export function buildSessionPlan(deck: Deck, userData: UserData, now: Date): SessionPlan {
+// extraNewCards raises today's new-card limit when the learner asks to learn more.
+export function buildSessionPlan(deck: Deck, userData: UserData, now: Date, extraNewCards: number): SessionPlan {
     const budgetSeconds = userData.settings.sessionMinutes * 60;
     const desiredRetention = userData.settings.desiredRetention;
 
@@ -189,7 +205,8 @@ export function buildSessionPlan(deck: Deck, userData: UserData, now: Date): Ses
     }
     const dueIncluded = entries.length;
 
-    const newRemainingToday = Math.max(0, userData.settings.newCardsPerDay - countIntroducedToday(userData, now));
+    const newCardLimit = userData.settings.newCardsPerDay + extraNewCards;
+    const newRemainingToday = Math.max(0, newCardLimit - countIntroducedToday(deck, userData, now));
     const toolNamesInTurn = orderToolsForNewCards(deck, userData);
     const selectedIds = new Set<string>();
     let newIncluded = 0;

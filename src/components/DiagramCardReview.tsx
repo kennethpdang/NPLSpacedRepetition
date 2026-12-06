@@ -75,7 +75,7 @@ export function DiagramCardReview(props: DiagramCardReviewProps) {
 
     if (result === null) {
         return (
-            <div className="diagram-card">
+            <div className="diagram-card diagram-answer">
                 {board}
                 <button type="button" className="primary-button wide" onClick={() => {
                     setIsChecked(true);
@@ -112,9 +112,9 @@ export function DiagramCardReview(props: DiagramCardReviewProps) {
     }
 
     return (
-        <div className="diagram-card">
-            {board}
-            <div className="result">
+        <div className="diagram-card exercise-split">
+            <div className="exercise-pane">{board}</div>
+            <div className="result exercise-pane">
                 <div className="score">{result.correctCount} / {result.totalCount} labels</div>
                 <GradeVerdict grade={result.grade} details={props.verdictFor(result.grade)} />
                 <ul className="item-list">{labelRows}</ul>

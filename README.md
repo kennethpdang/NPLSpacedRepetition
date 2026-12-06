@@ -32,12 +32,13 @@ The typed key-word flashcards of the first version are off by default. Their out
 
 ## Screens
 
-- **Today**: reviews due, new cards and estimated minutes, then Start. It also shows the weekly rehearsal (draw or teach one fully learned tool, ungraded) and cards missed four or more times.
+- **Today**: what today's session holds (reviews due, new cards and estimated minutes), then Start. When nothing is left, it says why and when the next review is, and offers **Learn 5 more new cards** and **Practise early**. It also shows the reviews coming up over the next 7 days, how many cards are started and strong, the weekly rehearsal (draw or teach one fully learned tool, ungraded) and cards missed four or more times.
 - **Review**: one exercise at a time and its result, with the correct answer, notes and references. Enter checks the answer and Enter continues.
 - **Map**: the Four Fields diagram with every tool in its part and the vision tools around the edge. Each tool shows how many of its cards are strong; tap one to see its weakest items. Tools without an exercise yet say so.
 - **Library**: edit any tool's file, add order, diagram and fill-in exercises with short forms, see and remove accepted wordings, confirm a tool, and suspend or delete cards.
-- **WIGTake**: a Brutal Facts and WIGTake calculator that walks someone from an area's population and lostness to what it takes to reach 2% and 10%.
 - **Settings**: desired retention (80% to 95%), new cards a day, session length, and backup and restore.
+
+The app has two layouts. On a phone, the screens sit above a tab bar at the bottom. On a screen 900 pixels wide or more, a sidebar holds the navigation and the screens use the extra width: Today in two columns, the Map beside its detail panel, and the Library list beside the open tool. A review session fills the screen in both, with a bar showing how far along it is.
 
 ## Run it on your computer
 
@@ -116,6 +117,7 @@ Review history is kept by card, and a card is known by its tool and the official
 - **Matching**: plural and verb endings are folded together (examples/example, baptized/baptize, gathering/gather). One wrong, missing or extra letter is allowed in words of five letters or more. Numbers must match exactly. "10,000" and "10000" are the same.
 - **New cards**: tools take turns, and the tool with the fewest cards started goes first, so new cards stay mixed across tools. Within a tool, cards come in the order of its file.
 - **Backlog**: due cards are sorted by how likely they are to be forgotten, and a session stops filling at its time limit. New cards wait until the reviews fit.
+- **Learn more and practise early**: when nothing is left today, **Learn 5 more new cards** raises the new-card limit for that day only. **Practise early** reviews up to 10 started cards that are not due yet, soonest due first, leaving out cards already reviewed that day. FSRS takes the early review into account when it schedules the next one.
 - **Hints**: only typed flashcards have a hint button. The exercises have none, since a hint would give the answer away; the fill-in levels already fade the help step by step.
 
 ## Content to confirm
@@ -127,7 +129,7 @@ Every seeded tool starts as "unverified". Confirm each one in the Library once i
 - [ ] **Elder Burger and Appoint Elders**: from the Appoint Elders handout. The drawing (a circle of dots, an open book and an arrow in the filling) was drawn by Claude.
 - [ ] **Identity**: new. Six labels around "in Christ", each from 2 Corinthians 5:17-21: new creation, reconciled to God, ministry of reconciliation, message of reconciliation, ambassadors for Christ and righteousness of God. The drawing and the labels were chosen by Claude.
 - [ ] **Oikos Map**: a general version (not your own map): six steps to draw it.
-- [ ] **WIGTake**: a general version: the six steps of the math (population, lostness, 2% goal, 10% goal, gospel shares needed, years at today's pace) and three key facts, plus the WIGTake tab for showing it to others.
+- [ ] **WIGTake**: a general version: the six steps of the math (population, lostness, 2% goal, 10% goal, gospel shares needed, years at today's pace) and three key facts.
 - [ ] **Brutal Facts**: the four facts to find for an area.
 - [ ] **Father's Heart**: Matthew 24:14, 2 Peter 3:8-10 and Romans 15:19-23 as fill-in passages, from the Berean Standard Bible (public domain); swap in your translation if it differs. John 15 and Matthew 6 are in the file as notes but have no card yet.
 - [ ] **Four Responses**: red light, yellow light, green light and already a believer, each with its next steps as one fill-in sentence. The next steps were chosen by Claude.
@@ -140,7 +142,7 @@ Every seeded tool starts as "unverified". Confirm each one in the Library once i
 ## Files
 
 - [`content/tools`](content/tools): one file per tool.
-- [`src`](src): the app. `content` parses the files, `cards` turns them into cards, `matching` grades answers, `scheduling` runs FSRS, the exercise levels and sessions, `storage` saves progress, `diagrams` places the labels on each drawing, and `screens` and `components` are the interface.
+- [`src`](src): the app. `content` parses the files, `cards` turns them into cards, `matching` grades answers, `scheduling` runs FSRS, the exercise levels, sessions and the Today outlook, `storage` saves progress, `diagrams` places the labels on each drawing, and `screens` and `components` are the interface.
 - [`tests`](tests): automated checks, including every check listed at the end of PROMPT.md and the order, diagram and fill-in grading.
 - [`PROMPT.md`](PROMPT.md): the full build prompt for the first version.
 - [`DESIGN.md`](DESIGN.md): why the app works this way, the research behind it, and where each tool's content came from.
