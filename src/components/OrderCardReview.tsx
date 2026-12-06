@@ -178,7 +178,7 @@ export function OrderCardReview(props: OrderCardReviewProps) {
                     }}
                     aria-label={chip === null ? `Slot ${slotIndex + 1}, empty` : `Slot ${slotIndex + 1}, ${chip.text}. Tap to take it back.`}
                 >
-                    <span className="order-slot-number">{slotIndex + 1}.</span>
+                    <span className="order-slot-number">{slotIndex + 1}</span>
                     <span className="order-slot-text">
                         {chip === null ? "Empty" : chip.text}
                         {result !== null && chip !== null && chip.itemIndex === DISTRACTOR_INDEX ? <span className="order-slot-flag">not in this list</span> : null}
@@ -214,25 +214,37 @@ export function OrderCardReview(props: OrderCardReviewProps) {
         return (
             <div className="order-card">
                 {distractorCount > 0 ? (
-                    <p className="small-print">{distractorCount === 1 ? "One item below is from another list. Leave it out." : `${distractorCount} items below are from other lists. Leave them out.`}</p>
+                    <p className="notice">{distractorCount === 1 ? "One item is from another list. Leave it out." : `${distractorCount} items are from other lists. Leave them out.`}</p>
                 ) : null}
-                <ul className="order-slots">{slotElements}</ul>
-                <div className="order-chips">{chipElements}</div>
-                <div className="button-row">
-                    <button type="button" className="secondary-button" disabled={filledCount === 0} onClick={() => {
-                        setSlotChipKeys(createEmptySlots(card.items.length));
-                    }}>Reset</button>
-                    <button type="button" className="primary-button" disabled={!allSlotsFilled} onClick={checkOrder}>Check</button>
+                <div className="exercise-split">
+                    <div className="exercise-pane">
+                        <h3 className="pane-label">Your order</h3>
+                        <ul className="order-slots">{slotElements}</ul>
+                    </div>
+                    <div className="exercise-pane">
+                        <h3 className="pane-label">Tap the items in order</h3>
+                        <div className="order-chips">
+                            {chipElements.length > 0 ? chipElements : <span className="small-print">All placed. Check your order, or tap a slot to take an item back.</span>}
+                        </div>
+                        <div className="button-row">
+                            <button type="button" className="secondary-button" disabled={filledCount === 0} onClick={() => {
+                                setSlotChipKeys(createEmptySlots(card.items.length));
+                            }}>Reset</button>
+                            <button type="button" className="primary-button" disabled={!allSlotsFilled} onClick={checkOrder}>Check</button>
+                        </div>
+                    </div>
                 </div>
-                <p className="small-print">Tap the items in order. Tap a filled slot to take its item back.</p>
             </div>
         );
     }
 
     return (
-        <div className="order-card">
-            <ul className="order-slots">{slotElements}</ul>
-            <div className="result">
+        <div className="order-card exercise-split">
+            <div className="exercise-pane">
+                <h3 className="pane-label">Your order</h3>
+                <ul className="order-slots">{slotElements}</ul>
+            </div>
+            <div className="result exercise-pane">
                 <div className="score">{result.inOrderCount} / {result.totalCount} in order</div>
                 <GradeVerdict grade={result.grade} details={props.verdictFor(result.grade)} levelNote={describeLevelChange(card, props.exerciseLevel, levelAfter)} />
                 <h3>Correct order</h3>

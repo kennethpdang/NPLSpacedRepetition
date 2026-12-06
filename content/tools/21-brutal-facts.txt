@@ -1,7 +1,7 @@
 @tool Brutal Facts
 @part Vision
 @status unverified
-@source General description chosen by Claude: face the facts of lostness in an area before asking what it will take (WIGTake). The WIGTake tab shows the numbers. Confirm against your team's version.
+@source General description chosen by Claude: face the facts of lostness in an area before asking what it will take (WIGTake). Confirm against your team's version.
 
 order: Brutal Facts: put the four facts to find for an area in order
     Population {note: How many people live in the area.}

@@ -305,7 +305,7 @@ describe("references", () => {
 
 describe("sessions", () => {
     it("starts a first session with 5 new cards from different tools, top-level cards first", () => {
-        const plan = buildSessionPlan(starterDeck, createEmptyUserData(), new Date("2026-12-06T12:00:00"));
+        const plan = buildSessionPlan(starterDeck, createEmptyUserData(), new Date("2026-12-06T12:00:00"), 0);
         expect(plan.newIncluded).toBe(5);
         const toolNames = new Set<string>();
         for (let entryIndex = 0; entryIndex < plan.entries.length; entryIndex++) {
@@ -314,20 +314,5 @@ describe("sessions", () => {
             expect(card.introductionRank).toBe(0);
         }
         expect(toolNames.size).toBe(5);
-    });
-});
-
-describe("WIGTake calculator", () => {
-    it("works out the 2% and 10% goals for an area", async () => {
-        const { calculateWigtake, createDefaultInputs } = await import("../src/wigtake/wigtakeMath");
-        const outcome = calculateWigtake(createDefaultInputs());
-        expect(outcome.believersNow).toBe(5000);
-        expect(outcome.lostPeople).toBe(495000);
-        expect(outcome.twoPercentGoal.believersAtGoal).toBe(10000);
-        expect(outcome.twoPercentGoal.newBelieversNeeded).toBe(5000);
-        expect(outcome.twoPercentGoal.gospelSharesNeeded).toBe(50000);
-        expect(outcome.tenPercentGoal.newBelieversNeeded).toBe(45000);
-        expect(outcome.gospelSharesPerYearNow).toBe(2080);
-        expect(Math.round(outcome.tenPercentGoal.yearsAtTodaysPace)).toBe(216);
     });
 });

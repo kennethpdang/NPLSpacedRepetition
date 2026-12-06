@@ -173,70 +173,79 @@ export function ToolEditor(props: ToolEditorProps) {
     }
 
     return (
-        <div className="screen tool-editor">
-            <button type="button" className="link-button" onClick={props.onClose}>← All tools</button>
-            <h1>{draftTool.name}</h1>
-            <div className="badge-row">
-                <span className={isConfirmed ? "badge confirmed" : "badge unverified"}>{isConfirmed ? "Confirmed" : "Unverified"}</span>
-                {props.contentFile.isEditedHere ? <span className="badge edited">Edited on this device</span> : null}
-                <span className="badge">{draftTool.part}</span>
-            </div>
-            {draftTool.source.length > 0 ? <p className="small-print">Source: {draftTool.source}</p> : null}
-            <div className="button-row wrap">
-                {draftTool.status !== "verified" ? (
+        <div className="tool-editor">
+            <button type="button" className="back-button" onClick={props.onClose}>← All tools</button>
+            <section className="card editor-heading">
+                <p className="eyebrow">{draftTool.part}</p>
+                <h1 className="editor-title">{draftTool.name}</h1>
+                <div className="badge-row">
+                    <span className={isConfirmed ? "badge confirmed" : "badge unverified"}>{isConfirmed ? "Confirmed" : "Unverified"}</span>
+                    {props.contentFile.isEditedHere ? <span className="badge edited">Edited on this device</span> : null}
+                </div>
+                {draftTool.source.length > 0 ? <p className="small-print">Source: {draftTool.source}</p> : null}
+                <div className="button-row wrap">
+                    {draftTool.status !== "verified" ? (
+                        <button type="button" className="secondary-button" onClick={() => {
+                            props.onConfirmTool(draftTool.name, !isConfirmed);
+                        }}>{isConfirmed ? "Mark unverified" : "Confirm: matches my team's wording"}</button>
+                    ) : null}
                     <button type="button" className="secondary-button" onClick={() => {
-                        props.onConfirmTool(draftTool.name, !isConfirmed);
-                    }}>{isConfirmed ? "Mark unverified" : "Confirm: matches my team's wording"}</button>
-                ) : null}
-                <button type="button" className="secondary-button" onClick={() => {
-                    downloadTextFile(props.contentFile.fileName, draftText, "text/plain");
-                }}>Download file</button>
-                {props.contentFile.isEditedHere && props.repositoryText !== undefined ? (
-                    <button type="button" className="secondary-button" onClick={() => {
-                        props.onResetText(props.contentFile.fileName);
-                        setDraftText(props.repositoryText === undefined ? draftText : props.repositoryText);
-                    }}>Reset to the repository version</button>
-                ) : null}
-                {!props.contentFile.isFromRepository ? (
-                    <button type="button" className="secondary-button danger" onClick={() => {
-                        props.onDeleteFile(props.contentFile.fileName);
-                    }}>Delete this tool</button>
-                ) : null}
-            </div>
+                        downloadTextFile(props.contentFile.fileName, draftText, "text/plain");
+                    }}>Download file</button>
+                    {props.contentFile.isEditedHere && props.repositoryText !== undefined ? (
+                        <button type="button" className="secondary-button" onClick={() => {
+                            props.onResetText(props.contentFile.fileName);
+                            setDraftText(props.repositoryText === undefined ? draftText : props.repositoryText);
+                        }}>Reset to the repository version</button>
+                    ) : null}
+                    {!props.contentFile.isFromRepository ? (
+                        <button type="button" className="secondary-button danger" onClick={() => {
+                            props.onDeleteFile(props.contentFile.fileName);
+                        }}>Delete this tool</button>
+                    ) : null}
+                </div>
+            </section>
 
-            <h2>Exercises</h2>
-            <p className="small-print">
-                Each block is one exercise, with its lines indented beneath it: "order:" lists items in their correct order,
-                "diagram:" labels a drawing ("entry: Entry"), and "cloze:" holds text to fill in, one card per line. On a line,
-                "|" adds another accepted wording, {"{note: …}"} adds a note and {"{ref: …}"} a Bible reference.
-                Edits save on this device; use Download file to copy them into content/tools in the repository.
-            </p>
-            {hasFlashcardContent(draftTool) && !draftTool.generateFlashcards ? (
-                <p className="notice">
-                    The outline and keyed questions in this file make no cards for now. Add the line "@options flashcards" to practise them as typed flashcards.
+            <section className="card">
+                <h2 className="card-title">Exercises</h2>
+                <p className="small-print">
+                    Each block is one exercise, with its lines indented beneath it: "order:" lists items in their correct order,
+                    "diagram:" labels a drawing ("entry: Entry"), and "cloze:" holds text to fill in, one card per line. On a line,
+                    "|" adds another accepted wording, {"{note: …}"} adds a note and {"{ref: …}"} a Bible reference.
+                    Edits save on this device; use Download file to copy them into content/tools in the repository.
                 </p>
-            ) : null}
-            <textarea className="outline-editor" rows={16} value={draftText} spellCheck={false} onChange={(changeEvent) => {
-                setDraftText(changeEvent.target.value);
-            }} />
-            <p className="save-status">{saveStatus} {draftCards.length} {draftCards.length === 1 ? "card" : "cards"} from this text.</p>
-            {problemRows.length > 0 ? <ul className="problem-list">{problemRows}</ul> : null}
+                {hasFlashcardContent(draftTool) && !draftTool.generateFlashcards ? (
+                    <p className="notice">
+                        The outline and keyed questions in this file make no cards for now. Add the line "@options flashcards" to practise them as typed flashcards.
+                    </p>
+                ) : null}
+                <textarea className="outline-editor" rows={16} value={draftText} spellCheck={false} onChange={(changeEvent) => {
+                    setDraftText(changeEvent.target.value);
+                }} />
+                <p className="save-status">{saveStatus} {draftCards.length} {draftCards.length === 1 ? "card" : "cards"} from this text.</p>
+                {problemRows.length > 0 ? <ul className="problem-list">{problemRows}</ul> : null}
+            </section>
 
-            <div className="short-forms">
-                <OrderForm onAppend={appendBlock} />
-                <DiagramForm onAppend={appendBlock} />
-                <ClozeForm onAppend={appendBlock} />
-                <details className="more-forms">
-                    <summary>More: typed flashcards and first-letter texts</summary>
-                    <div className="short-forms">
-                        <KeyedQuestionForm onAppend={appendBlock} />
-                        <ExactTextForm onAppend={appendBlock} />
-                    </div>
-                </details>
-            </div>
+            <section className="card">
+                <h2 className="card-title">Add an exercise</h2>
+                <div className="short-forms">
+                    <OrderForm onAppend={appendBlock} />
+                    <DiagramForm onAppend={appendBlock} />
+                    <ClozeForm onAppend={appendBlock} />
+                    <details className="more-forms">
+                        <summary>More: typed flashcards and first-letter texts</summary>
+                        <div className="short-forms">
+                            <KeyedQuestionForm onAppend={appendBlock} />
+                            <ExactTextForm onAppend={appendBlock} />
+                        </div>
+                    </details>
+                </div>
+            </section>
 
-            <h2>Cards</h2>
-            <ul className="card-list">{cardRows}</ul>
+            <section className="card">
+                <h2 className="card-title">Cards</h2>
+                <ul className="card-list">{cardRows}</ul>
+            </section>
         </div>
     );
 }

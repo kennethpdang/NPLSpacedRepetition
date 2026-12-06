@@ -96,7 +96,7 @@ export function ReviewScreen(props: ReviewScreenProps) {
 
     if (currentCard === undefined) {
         return (
-            <div className="screen">
+            <div className="review-screen">
                 <p>This card no longer exists in the content.</p>
                 <button type="button" className="primary-button" onClick={() => {
                     moveToNext(entries, reviewedCount);
@@ -168,21 +168,27 @@ export function ReviewScreen(props: ReviewScreenProps) {
     }
 
     const remainingCount = entries.length - currentIndex;
+    const progressPercent = Math.round((currentIndex / entries.length) * 100);
     return (
-        <div className="screen review-screen">
-            <div className="review-header">
-                <span className="review-count">{remainingCount} left</span>
-                <button type="button" className="link-button" onClick={() => {
+        <div className={`review-screen kind-${card.kind}`}>
+            <header className="review-top">
+                <button type="button" className="ghost-button" onClick={() => {
                     props.onFinish(reviewedCount);
                 }}>End session</button>
-            </div>
-            <div className="card-meta">
-                <span className="tool-name">{card.toolName}</span>
-                <span className="card-type">{cardTypeLabel(card)}</span>
-                {isToolConfirmed(props.deck, props.userData, card.toolName) ? null : <span className="badge unverified">Unverified</span>}
-            </div>
-            <h2 className="card-prompt">{promptText(card)}</h2>
-            {cardBody}
+                <div className="review-progress" role="progressbar" aria-label="Session progress" aria-valuemin={0} aria-valuemax={entries.length} aria-valuenow={currentIndex}>
+                    <span className="review-progress-fill" style={{ width: `${progressPercent}%` }} />
+                </div>
+                <span className="review-count">{remainingCount} left</span>
+            </header>
+            <article className={`review-card review-${card.kind}`}>
+                <div className="card-meta">
+                    <span className="tool-name">{card.toolName}</span>
+                    <span className="card-type">{cardTypeLabel(card)}</span>
+                    {isToolConfirmed(props.deck, props.userData, card.toolName) ? null : <span className="badge unverified">Unverified</span>}
+                </div>
+                <h2 className="card-prompt">{promptText(card)}</h2>
+                {cardBody}
+            </article>
         </div>
     );
 }

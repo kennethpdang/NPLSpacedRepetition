@@ -8,9 +8,10 @@ import {
     parseAllTools,
 } from "./content/contentLibrary";
 import type { CardCorrections } from "./matching/listMatcher";
+import { BrandMark, Navigation, type ScreenName } from "./components/Navigation";
 import { recordReview, updateCardFlags, type ReviewOutcome } from "./scheduling/reviewRecorder";
-import { buildSessionPlan, type SessionEntry } from "./scheduling/sessionBuilder";
-import { CalculatorScreen } from "./screens/CalculatorScreen";
+import { buildPractiseEarlyEntries, PRACTISE_EARLY_CARD_COUNT } from "./scheduling/reviewOutlook";
+import { buildSessionPlan, LEARN_MORE_CARD_COUNT, type SessionEntry } from "./scheduling/sessionBuilder";
 import { LibraryScreen } from "./screens/LibraryScreen";
 import { ProgressMapScreen } from "./screens/ProgressMapScreen";
 import { ReviewScreen } from "./screens/ReviewScreen";
@@ -18,26 +19,12 @@ import { SettingsScreen } from "./screens/SettingsScreen";
 import { TodayScreen } from "./screens/TodayScreen";
 import { createEmptyUserData, loadUserData, saveUserData, type CardProgress, type Settings, type UserData } from "./storage/userDataStore";
 
-type ScreenName = "today" | "map" | "library" | "calculator" | "settings";
-
-interface NavigationItem {
-    screen: ScreenName;
-    label: string;
-}
-
-const NAVIGATION_ITEMS: NavigationItem[] = [
-    { screen: "today", label: "Today" },
-    { screen: "map", label: "Map" },
-    { screen: "library", label: "Library" },
-    { screen: "calculator", label: "WIGTake" },
-    { screen: "settings", label: "Settings" },
-];
-
 export function App() {
     const [userData, setUserData] = useState<UserData>(loadUserData);
     const [screen, setScreen] = useState<ScreenName>("today");
     const [sessionEntries, setSessionEntries] = useState<SessionEntry[] | null>(null);
     const [lastSessionCount, setLastSessionCount] = useState<number | null>(null);
+    const [extraNewCards, setExtraNewCards] = useState(0);
 
     const repositoryFiles = useMemo(() => {
         return getRepositoryFiles();
@@ -53,7 +40,19 @@ export function App() {
         saveUserData(userData);
     }, [userData]);
 
-    const plan = buildSessionPlan(deck, userData, new Date());
+    const now = new Date();
+    const plan = buildSessionPlan(deck, userData, now, extraNewCards);
+    // When today's session is empty, the Today screen offers more new cards and early practice.
+    const learnMorePlan = plan.entries.length === 0 ? buildSessionPlan(deck, userData, now, extraNewCards + LEARN_MORE_CARD_COUNT) : plan;
+    const practiseEarlyEntries = plan.entries.length === 0 ? buildPractiseEarlyEntries(deck, userData, now, PRACTISE_EARLY_CARD_COUNT) : [];
+
+    function startSession(entries: SessionEntry[]): void {
+        if (entries.length === 0) {
+            return;
+        }
+        setLastSessionCount(null);
+        setSessionEntries(entries);
+    }
 
     function updateUserData(update: (current: UserData) => UserData): void {
         setUserData((current) => {
@@ -150,7 +149,7 @@ export function App() {
 
     if (sessionEntries !== null) {
         return (
-            <main className="app">
+            <main className="review-shell">
                 <ReviewScreen
                     deck={deck}
                     userData={userData}
@@ -173,10 +172,18 @@ export function App() {
                 deck={deck}
                 userData={userData}
                 plan={plan}
+                learnMoreCount={plan.entries.length === 0 ? learnMorePlan.newIncluded : 0}
+                practiseEarlyCount={practiseEarlyEntries.length}
                 lastSessionCount={lastSessionCount}
                 onStart={() => {
-                    setLastSessionCount(null);
-                    setSessionEntries(plan.entries);
+                    startSession(plan.entries);
+                }}
+                onLearnMore={() => {
+                    setExtraNewCards(extraNewCards + LEARN_MORE_CARD_COUNT);
+                    startSession(learnMorePlan.entries);
+                }}
+                onPractiseEarly={() => {
+                    startSession(practiseEarlyEntries);
                 }}
                 onRehearsalDone={() => {
                     updateUserData((current) => {
@@ -188,6 +195,12 @@ export function App() {
                 }}
                 onOpenLibrary={() => {
                     setScreen("library");
+                }}
+                onOpenMap={() => {
+                    setScreen("map");
+                }}
+                onOpenSettings={() => {
+                    setScreen("settings");
                 }}
             />
         );
@@ -209,8 +222,6 @@ export function App() {
                 onCorrectionsChange={handleCorrectionsChange}
             />
         );
-    } else if (screen === "calculator") {
-        screenElement = <CalculatorScreen />;
     } else {
         screenElement = (
             <SettingsScreen
@@ -225,27 +236,32 @@ export function App() {
         );
     }
 
-    const navigationButtons = [];
-    for (let itemIndex = 0; itemIndex < NAVIGATION_ITEMS.length; itemIndex++) {
-        const item = NAVIGATION_ITEMS[itemIndex];
-        navigationButtons.push(
-            <button
-                key={item.screen}
-                type="button"
-                className={screen === item.screen ? "nav-button active" : "nav-button"}
-                onClick={() => {
-                    setScreen(item.screen);
-                }}
-            >
-                {item.label}
-            </button>,
-        );
+    function navigateTo(nextScreen: ScreenName): void {
+        setScreen(nextScreen);
+        window.scrollTo(0, 0);
     }
 
+    // Wide screens get a sidebar; phones get a top bar and a tab bar. The CSS shows one or the other.
     return (
-        <main className="app">
-            {screenElement}
-            <nav className="bottom-nav">{navigationButtons}</nav>
-        </main>
+        <div className="app-shell">
+            <aside className="sidebar">
+                <div className="brand">
+                    <BrandMark />
+                    <div className="brand-text">
+                        <span className="brand-name">NPL Trainer</span>
+                        <span className="brand-tagline">Spaced repetition</span>
+                    </div>
+                </div>
+                <Navigation variant="sidebar" currentScreen={screen} onNavigate={navigateTo} />
+            </aside>
+            <div className="main-column">
+                <header className="top-bar">
+                    <BrandMark />
+                    <span className="top-bar-title">NPL Trainer</span>
+                </header>
+                <main className="main-content">{screenElement}</main>
+            </div>
+            <Navigation variant="tab-bar" currentScreen={screen} onNavigate={navigateTo} />
+        </div>
     );
 }

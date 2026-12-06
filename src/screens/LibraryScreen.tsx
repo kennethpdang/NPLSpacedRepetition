@@ -1,10 +1,11 @@
 import { useState } from "react";
 import type { Deck } from "../cards/cardTypes";
-import type { ContentFile } from "../content/contentTypes";
+import { TOOL_PARTS, type ContentFile, type ToolDefinition } from "../content/contentTypes";
 import { ToolEditor } from "../components/ToolEditor";
 import type { CardCorrections } from "../matching/listMatcher";
 import { isActiveCard, isIntroduced } from "../scheduling/sessionBuilder";
 import type { CardProgress, UserData } from "../storage/userDataStore";
+import { isDesktopLayout } from "./screenLayout";
 
 interface LibraryScreenProps {
     deck: Deck;
@@ -20,16 +21,127 @@ interface LibraryScreenProps {
     onCorrectionsChange: (cardId: string, corrections: CardCorrections) => void;
 }
 
-export function LibraryScreen(props: LibraryScreenProps) {
-    const [openFileName, setOpenFileName] = useState<string | null>(null);
+interface ToolRowProps {
+    tool: ToolDefinition;
+    deck: Deck;
+    userData: UserData;
+    contentFile: ContentFile | null;
+    isOpen: boolean;
+    onOpen: () => void;
+}
 
-    let openFile: ContentFile | null = null;
-    for (let fileIndex = 0; fileIndex < props.contentFiles.length; fileIndex++) {
-        if (props.contentFiles[fileIndex].fileName === openFileName) {
-            openFile = props.contentFiles[fileIndex];
+// The first tool as the list shows it, grouped by part.
+function findFirstListedTool(deck: Deck): string | null {
+    for (let partIndex = 0; partIndex < TOOL_PARTS.length; partIndex++) {
+        for (let toolIndex = 0; toolIndex < deck.tools.length; toolIndex++) {
+            if (deck.tools[toolIndex].part === TOOL_PARTS[partIndex]) {
+                return deck.tools[toolIndex].fileName;
+            }
+        }
+    }
+    return null;
+}
+
+function findContentFile(contentFiles: ContentFile[], fileName: string | null): ContentFile | null {
+    for (let fileIndex = 0; fileIndex < contentFiles.length; fileIndex++) {
+        if (contentFiles[fileIndex].fileName === fileName) {
+            return contentFiles[fileIndex];
+        }
+    }
+    return null;
+}
+
+function ToolRow(props: ToolRowProps) {
+    const toolCards = props.deck.cardsByTool[props.tool.name];
+    let introducedCount = 0;
+    let activeCount = 0;
+    for (let cardIndex = 0; cardIndex < toolCards.length; cardIndex++) {
+        const progress = props.userData.cardProgress[toolCards[cardIndex].id];
+        if (isActiveCard(progress)) {
+            activeCount += 1;
+            if (isIntroduced(progress)) {
+                introducedCount += 1;
+            }
+        }
+    }
+    const warningCount = props.tool.problems.length;
+    const isConfirmed = props.tool.status === "verified" || props.userData.confirmedTools[props.tool.name] === true;
+    const cardText = activeCount === 0 ? "No exercises yet" : `${introducedCount} of ${activeCount} ${activeCount === 1 ? "card" : "cards"} started`;
+    return (
+        <li>
+            <button type="button" className={props.isOpen ? "tool-row active" : "tool-row"} aria-current={props.isOpen ? "true" : undefined} onClick={props.onOpen}>
+                <span className="tool-row-main">
+                    <span className="tool-row-name">{props.tool.name}</span>
+                    <span className="tool-row-detail">
+                        {cardText}
+                        {warningCount > 0 ? ` · ${warningCount} to look at` : ""}
+                    </span>
+                </span>
+                <span className="tool-row-status">
+                    {props.contentFile !== null && props.contentFile.isEditedHere ? <span className="badge edited">Edited</span> : null}
+                    {isConfirmed ? <span className="badge confirmed">Confirmed</span> : <span className="unverified-dot" title="Unverified" aria-label="unverified" />}
+                </span>
+            </button>
+        </li>
+    );
+}
+
+// The tools grouped by part. Wide screens show the list and the open tool side by side;
+// phones show one at a time.
+export function LibraryScreen(props: LibraryScreenProps) {
+    // On a desktop the list and the open tool sit side by side, so open the first tool instead of leaving the space empty.
+    const [openFileName, setOpenFileName] = useState<string | null>(() => {
+        return isDesktopLayout() ? findFirstListedTool(props.deck) : null;
+    });
+    const openFile = findContentFile(props.contentFiles, openFileName);
+
+    function openTool(fileName: string): void {
+        setOpenFileName(fileName);
+        window.scrollTo(0, 0);
+    }
+
+    const groups = [];
+    for (let partIndex = 0; partIndex < TOOL_PARTS.length; partIndex++) {
+        const part = TOOL_PARTS[partIndex];
+        const rows = [];
+        for (let toolIndex = 0; toolIndex < props.deck.tools.length; toolIndex++) {
+            const tool = props.deck.tools[toolIndex];
+            if (tool.part !== part) {
+                continue;
+            }
+            rows.push(
+                <ToolRow
+                    key={tool.fileName}
+                    tool={tool}
+                    deck={props.deck}
+                    userData={props.userData}
+                    contentFile={findContentFile(props.contentFiles, tool.fileName)}
+                    isOpen={tool.fileName === openFileName}
+                    onOpen={() => {
+                        openTool(tool.fileName);
+                    }}
+                />,
+            );
+        }
+        if (rows.length > 0) {
+            groups.push(
+                <section key={part} className="tool-group">
+                    <h2 className="group-label">{part}</h2>
+                    <ul className="tool-list">{rows}</ul>
+                </section>,
+            );
         }
     }
 
+    let detail = (
+        <div className="card empty-detail">
+            <h2 className="card-title">Choose a tool</h2>
+            <p className="small-print">
+                Every tool is a plain-text file in content/tools. Open one to edit its exercises (order, diagram and fill-in) and accepted wordings,
+                to confirm it, or to suspend and delete cards.
+            </p>
+        </div>
+    );
     if (openFile !== null) {
         let toolName = "";
         for (let toolIndex = 0; toolIndex < props.deck.tools.length; toolIndex++) {
@@ -38,7 +150,7 @@ export function LibraryScreen(props: LibraryScreenProps) {
             }
         }
         const savedCards = props.deck.cardsByTool[toolName] === undefined ? [] : props.deck.cardsByTool[toolName];
-        return (
+        detail = (
             <ToolEditor
                 key={openFile.fileName}
                 contentFile={openFile}
@@ -61,54 +173,23 @@ export function LibraryScreen(props: LibraryScreenProps) {
         );
     }
 
-    const toolRows = [];
-    for (let toolIndex = 0; toolIndex < props.deck.tools.length; toolIndex++) {
-        const tool = props.deck.tools[toolIndex];
-        const toolCards = props.deck.cardsByTool[tool.name];
-        let introducedCount = 0;
-        let activeCount = 0;
-        for (let cardIndex = 0; cardIndex < toolCards.length; cardIndex++) {
-            const progress = props.userData.cardProgress[toolCards[cardIndex].id];
-            if (isActiveCard(progress)) {
-                activeCount += 1;
-                if (isIntroduced(progress)) {
-                    introducedCount += 1;
-                }
-            }
-        }
-        const warningCount = tool.problems.length;
-        const isConfirmed = tool.status === "verified" || props.userData.confirmedTools[tool.name] === true;
-        const contentFile = props.contentFiles[toolIndex];
-        toolRows.push(
-            <li key={tool.fileName}>
-                <button type="button" className="tool-row" onClick={() => {
-                    setOpenFileName(tool.fileName);
-                }}>
-                    <span className="tool-row-name">{tool.name}</span>
-                    <span className="tool-row-detail">
-                        {tool.part} · {introducedCount}/{activeCount} cards started
-                        {warningCount > 0 ? ` · ${warningCount} to look at` : ""}
-                    </span>
-                    <span className="badge-row">
-                        <span className={isConfirmed ? "badge confirmed" : "badge unverified"}>{isConfirmed ? "Confirmed" : "Unverified"}</span>
-                        {contentFile !== undefined && contentFile.isEditedHere ? <span className="badge edited">Edited here</span> : null}
-                    </span>
-                </button>
-            </li>,
-        );
-    }
-
     return (
-        <div className="screen">
-            <h1>Library</h1>
-            <p className="small-print">
-                Every tool is a plain-text file in content/tools. Open one to edit its exercises (order, diagram and fill-in) and
-                accepted wordings, to confirm it, or to suspend and delete cards.
-            </p>
-            <button type="button" className="secondary-button" onClick={() => {
-                setOpenFileName(props.onAddTool());
-            }}>Add a tool</button>
-            <ul className="tool-list">{toolRows}</ul>
+        <div className={openFile !== null ? "screen library-screen has-open-tool" : "screen library-screen"}>
+            <div className="library-layout">
+                <div className="library-list-pane">
+                    <header className="screen-header with-action">
+                        <div>
+                            <h1>Library</h1>
+                            <p className="screen-intro">{props.deck.tools.length} tools, each a plain-text file.</p>
+                        </div>
+                        <button type="button" className="secondary-button" onClick={() => {
+                            openTool(props.onAddTool());
+                        }}>Add a tool</button>
+                    </header>
+                    {groups}
+                </div>
+                <div className="library-detail-pane">{detail}</div>
+            </div>
         </div>
     );
 }

@@ -55,9 +55,15 @@ export function StudyView(props: StudyViewProps) {
         }
         const notedItems = itemsWithNotes(labelItems);
         answerElement = (
-            <div>
-                <DiagramBoard card={card} mode="study" typedTexts={{}} regionResults={[]} onTypedTextChange={doNothing} onRegionEnter={doNothing} />
-                {notedItems.length > 0 ? <AnswerItemList items={notedItems} ordered={false} /> : null}
+            <div className={notedItems.length > 0 ? "exercise-split" : ""}>
+                <div className="exercise-pane">
+                    <DiagramBoard card={card} mode="study" typedTexts={{}} regionResults={[]} onTypedTextChange={doNothing} onRegionEnter={doNothing} />
+                </div>
+                {notedItems.length > 0 ? (
+                    <div className="exercise-pane">
+                        <AnswerItemList items={notedItems} ordered={false} />
+                    </div>
+                ) : null}
             </div>
         );
     } else if (card.kind === "reference") {
