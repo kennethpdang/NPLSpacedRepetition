@@ -46,11 +46,39 @@ export interface KeyedQuestion {
     lineNumber: number;
 }
 
-export interface ExactText {
+// A text learned word for word: an exact: block (first-letter typing) or a cloze: block
+// (progressive fill in the blanks). Each indented line is one segment.
+export interface PassageText {
     title: string;
     reference: string;
     note: string;
     segments: string[];
+    lineNumber: number;
+}
+
+// An order: block. Its items are put back in order by tapping them into numbered slots.
+export interface OrderExercise {
+    prompt: string;
+    reference: string;
+    note: string;
+    items: OutlineLine[];
+    lineNumber: number;
+}
+
+// One label of a diagram: block, written as "regionKey: Label".
+export interface DiagramRegionLine {
+    regionKey: string;
+    label: OutlineLine;
+}
+
+// A diagram: block. Its labels are typed onto a drawing.
+export interface DiagramExercise {
+    prompt: string;
+    drawingName: string;
+    reference: string;
+    note: string;
+    precision: Precision;
+    regions: DiagramRegionLine[];
     lineNumber: number;
 }
 
@@ -60,11 +88,15 @@ export interface ToolDefinition {
     part: ToolPart;
     status: "unverified" | "verified";
     source: string;
+    generateFlashcards: boolean;
     generateNextCards: boolean;
     generateReverseCards: boolean;
     outlineRoots: OutlineLine[];
     keyedQuestions: KeyedQuestion[];
-    exactTexts: ExactText[];
+    exactTexts: PassageText[];
+    clozeTexts: PassageText[];
+    orderExercises: OrderExercise[];
+    diagramExercises: DiagramExercise[];
     problems: ContentProblem[];
 }
 

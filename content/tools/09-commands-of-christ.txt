@@ -3,11 +3,11 @@
 @status unverified
 @source The seven commands as commonly taught in obedience-based discipleship (George Patterson), chosen by Claude. Confirm the list, verses and stories against your team's version.
 
-Commands of Christ (ordered) {prompt: Commands of Christ: name all 7 in order}
+order: Commands of Christ: put all 7 in order
     Repent and believe {ref: Mark 1:15} {note: Story: Luke 19:1-10, Zacchaeus.}
-    Be baptized | baptism | baptize {ref: Acts 2:38} {note: Story: Acts 8:26-40, the Ethiopian official.}
-    Love God and others | love {ref: Matthew 22:37-39} {note: Story: Luke 10:25-37, the Good Samaritan.}
-    Lord's Supper | communion | remember {ref: Luke 22:19-20} {note: Story: Luke 22:7-20, the Last Supper.}
-    Pray | prayer {ref: Matthew 6:9-13} {note: Story: Luke 11:1-13, Jesus teaches his disciples to pray.}
-    Give | giving {ref: Luke 6:38} {note: Story: Mark 12:41-44, the widow's offering.}
-    Make disciples | go {ref: Matthew 28:19-20} {note: Story: Mark 5:1-20, the man Jesus set free goes home and tells.}
+    Be baptized {ref: Acts 2:38} {note: Story: Acts 8:26-40, the Ethiopian official.}
+    Love God and others {ref: Matthew 22:37-39} {note: Story: Luke 10:25-37, the Good Samaritan.}
+    Lord's Supper {ref: Luke 22:19-20} {note: Story: Luke 22:7-20, the Last Supper.}
+    Pray {ref: Matthew 6:9-13} {note: Story: Luke 11:1-13, Jesus teaches his disciples to pray.}
+    Give {ref: Luke 6:38} {note: Story: Mark 12:41-44, the widow's offering.}
+    Make disciples {ref: Matthew 28:19-20} {note: Story: Mark 5:1-20, the man Jesus set free goes home and tells.}

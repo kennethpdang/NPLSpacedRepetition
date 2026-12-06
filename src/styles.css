@@ -381,6 +381,9 @@ textarea:focus {
 }
 
 .item-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     flex: 0 0 2.4rem;
     height: 2.4rem;
     border-radius: 50%;
@@ -521,6 +524,307 @@ textarea:focus {
 
 .letter-input {
     text-align: center;
+}
+
+.item-reference {
+    font-size: 0.85rem;
+    color: var(--color-muted);
+}
+
+.level-note {
+    margin: 0.4rem 0 0;
+    font-size: 0.9rem;
+    color: var(--color-primary);
+    font-weight: 600;
+}
+
+/* Ordered reconstruction */
+
+.order-slots {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.order-slot {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    min-height: 3.1rem;
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    color: var(--color-text);
+    padding: 0.5rem 0.8rem;
+    text-align: left;
+    font-size: 1.05rem;
+    cursor: pointer;
+}
+
+.order-slot:disabled {
+    cursor: default;
+}
+
+.order-slot.empty {
+    border-style: dashed;
+    color: var(--color-muted);
+}
+
+.order-slot.in-order {
+    border-color: var(--color-good);
+}
+
+.order-slot.out-of-order {
+    border-color: var(--color-again);
+}
+
+.order-slot-number {
+    min-width: 1.6rem;
+    font-weight: 700;
+    color: var(--color-primary);
+}
+
+.order-slot-text {
+    flex: 1;
+}
+
+.order-slot-flag {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--color-again);
+}
+
+.order-slot-mark {
+    font-weight: 700;
+}
+
+.in-order .order-slot-mark {
+    color: var(--color-good);
+}
+
+.out-of-order .order-slot-mark {
+    color: var(--color-again);
+}
+
+.order-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    min-height: 2.8rem;
+}
+
+.order-chip {
+    border: 2px solid var(--color-primary);
+    background: var(--color-primary-light);
+    color: var(--color-primary);
+    border-radius: 999px;
+    padding: 0.45rem 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.order-chip:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+/* Diagram reconstruction */
+
+.diagram-board {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+}
+
+.diagram-art {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.diagram-field {
+    fill: #fbf8f2;
+    stroke: var(--color-border);
+    stroke-width: 2;
+}
+
+.diagram-center {
+    fill: var(--color-primary-light);
+    stroke: var(--color-primary);
+    stroke-width: 3;
+}
+
+.diagram-bun {
+    fill: #f3e2c3;
+    stroke: var(--color-primary);
+    stroke-width: 3;
+}
+
+.diagram-outline {
+    fill: #ffffff;
+    stroke: var(--color-primary);
+    stroke-width: 3;
+    stroke-linejoin: round;
+}
+
+.diagram-line,
+.diagram-arrow,
+.diagram-sign {
+    fill: none;
+    stroke: var(--color-primary);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.diagram-arrow.dashed {
+    stroke-dasharray: 9 7;
+}
+
+.diagram-circle {
+    fill: #fbf8f2;
+    stroke: var(--color-primary);
+    stroke-width: 3;
+}
+
+.diagram-circle.broken {
+    stroke: var(--color-again);
+}
+
+.diagram-sign.broken {
+    stroke: var(--color-again);
+    stroke-width: 3;
+}
+
+.diagram-spoke {
+    stroke: var(--color-border);
+    stroke-width: 3;
+}
+
+.diagram-text {
+    fill: var(--color-primary);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.diagram-slot {
+    position: absolute;
+    display: flex;
+    justify-content: center;
+    transform: translate(-50%, -50%);
+}
+
+.diagram-board .diagram-input {
+    width: 100%;
+    font-size: 16px;
+    padding: 0.3rem 0.35rem;
+    border-radius: 8px;
+    text-align: center;
+    background: #ffffff;
+}
+
+/* A small box grows while it is being typed in, so a long label stays readable. */
+.diagram-board .diagram-input:focus {
+    flex: none;
+    min-width: 7rem;
+    position: relative;
+    z-index: 2;
+}
+
+/* Its maximum width comes from the drawing's layout (labelWidth), set on the element. */
+.diagram-label {
+    flex: none;
+    min-width: 100%;
+    background: #ffffff;
+    border: 2px solid var(--color-primary);
+    border-radius: 8px;
+    padding: 0.2rem 0.35rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+}
+
+.diagram-label.correct {
+    border-color: var(--color-good);
+    color: var(--color-good);
+}
+
+.diagram-label.wrong {
+    border-color: var(--color-again);
+    color: var(--color-again);
+}
+
+.diagram-caption {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-size: 0.68rem;
+    color: var(--color-muted);
+    white-space: nowrap;
+    background: rgba(247, 244, 238, 0.85);
+    border-radius: 4px;
+    padding: 0 0.2rem;
+}
+
+/* Progressive cloze */
+
+.cloze-passage {
+    line-height: 2.2;
+}
+
+.cloze-blank {
+    white-space: nowrap;
+}
+
+.cloze-passage .cloze-input {
+    display: inline-block;
+    font-size: 1.05rem;
+    padding: 0.05rem 0.2rem;
+    border: none;
+    border-bottom: 2px solid var(--color-primary);
+    border-radius: 4px 4px 0 0;
+    background: var(--color-primary-light);
+    text-align: center;
+}
+
+.cloze-passage .cloze-input:focus {
+    background: #fff3d6;
+}
+
+.cloze-word.correct {
+    color: var(--color-good);
+    font-weight: 600;
+}
+
+.cloze-word.wrong {
+    color: var(--color-again);
+    font-weight: 600;
+}
+
+.cloze-typed {
+    text-decoration: line-through;
+    font-weight: 400;
+    color: var(--color-muted);
+}
+
+.more-forms summary {
+    cursor: pointer;
+    color: var(--color-primary);
+    font-weight: 600;
+    margin-bottom: 0.6rem;
+}
+
+select {
+    font: inherit;
+    padding: 0.6rem 0.7rem;
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
 }
 
 /* Progress map */

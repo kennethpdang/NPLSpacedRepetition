@@ -16,6 +16,7 @@ export interface ReviewOutcome {
     hintUsed: boolean;
     detail: string;
     itemOutcomes: ItemOutcome[];
+    exerciseLevelAfter?: number;
 }
 
 function copyProgress(progress: CardProgress | undefined): CardProgress {
@@ -43,6 +44,9 @@ export function recordReview(userData: UserData, outcome: ReviewOutcome, reviewe
         progress.pendingRelearn = true;
     } else {
         progress.pendingRelearn = false;
+    }
+    if (outcome.exerciseLevelAfter !== undefined) {
+        progress.exerciseLevel = outcome.exerciseLevelAfter;
     }
     for (let itemIndex = 0; itemIndex < outcome.itemOutcomes.length; itemIndex++) {
         const itemOutcome = outcome.itemOutcomes[itemIndex];

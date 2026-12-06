@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { generateCardsForTool } from "../cards/cardGenerator";
-import { isListCard, type StudyCard } from "../cards/cardTypes";
-import type { ContentFile } from "../content/contentTypes";
+import { answerItemsOf, type StudyCard } from "../cards/cardTypes";
+import type { ContentFile, ToolDefinition } from "../content/contentTypes";
 import { parseToolFile } from "../content/outlineParser";
 import type { CardCorrections, ItemCorrections } from "../matching/listMatcher";
 import type { CardProgress, UserData } from "../storage/userDataStore";
 import { downloadTextFile } from "./fileDownload";
-import { ExactTextForm, KeyedQuestionForm } from "./ShortForms";
+import { ClozeForm, DiagramForm, ExactTextForm, KeyedQuestionForm, OrderForm } from "./ShortForms";
 
 const AUTOSAVE_DELAY_MILLISECONDS = 700;
 
@@ -38,17 +38,22 @@ function describeCardState(progress: CardProgress | undefined): string {
 }
 
 function describeAnswer(card: StudyCard): string {
-    if (isListCard(card)) {
-        const texts: string[] = [];
-        for (let itemIndex = 0; itemIndex < card.items.length; itemIndex++) {
-            texts.push(card.items[itemIndex].officialText);
-        }
-        return texts.join("; ");
-    }
     if (card.kind === "reference") {
         return card.verseOnly ? `${card.chapterLabel}:${card.expectedVerse}` : card.expectedReference;
     }
-    return `${card.words.length} words`;
+    if (card.kind === "exact" || card.kind === "cloze") {
+        return `${card.words.length} words`;
+    }
+    const items = answerItemsOf(card);
+    const texts: string[] = [];
+    for (let itemIndex = 0; itemIndex < items.length; itemIndex++) {
+        texts.push(items[itemIndex].officialText);
+    }
+    return texts.join(card.kind === "order" ? " → " : "; ");
+}
+
+function hasFlashcardContent(tool: ToolDefinition): boolean {
+    return tool.outlineRoots.length > 0 || tool.keyedQuestions.length > 0;
 }
 
 export function ToolEditor(props: ToolEditorProps) {
@@ -199,12 +204,18 @@ export function ToolEditor(props: ToolEditorProps) {
                 ) : null}
             </div>
 
-            <h2>Outline</h2>
+            <h2>Exercises</h2>
             <p className="small-print">
-                One answer item per line, indented under the line it belongs to. On a line, "|" adds another accepted wording,
-                {" {note: …}"} adds a note and {"{ref: …}"} a Bible reference; "(ordered)" marks a list whose order matters.
+                Each block is one exercise, with its lines indented beneath it: "order:" lists items in their correct order,
+                "diagram:" labels a drawing ("entry: Entry"), and "cloze:" holds text to fill in, one card per line. On a line,
+                "|" adds another accepted wording, {"{note: …}"} adds a note and {"{ref: …}"} a Bible reference.
                 Edits save on this device; use Download file to copy them into content/tools in the repository.
             </p>
+            {hasFlashcardContent(draftTool) && !draftTool.generateFlashcards ? (
+                <p className="notice">
+                    The outline and keyed questions in this file make no cards for now. Add the line "@options flashcards" to practise them as typed flashcards.
+                </p>
+            ) : null}
             <textarea className="outline-editor" rows={16} value={draftText} spellCheck={false} onChange={(changeEvent) => {
                 setDraftText(changeEvent.target.value);
             }} />
@@ -212,8 +223,16 @@ export function ToolEditor(props: ToolEditorProps) {
             {problemRows.length > 0 ? <ul className="problem-list">{problemRows}</ul> : null}
 
             <div className="short-forms">
-                <KeyedQuestionForm onAppend={appendBlock} />
-                <ExactTextForm onAppend={appendBlock} />
+                <OrderForm onAppend={appendBlock} />
+                <DiagramForm onAppend={appendBlock} />
+                <ClozeForm onAppend={appendBlock} />
+                <details className="more-forms">
+                    <summary>More: typed flashcards and first-letter texts</summary>
+                    <div className="short-forms">
+                        <KeyedQuestionForm onAppend={appendBlock} />
+                        <ExactTextForm onAppend={appendBlock} />
+                    </div>
+                </details>
             </div>
 
             <h2>Cards</h2>

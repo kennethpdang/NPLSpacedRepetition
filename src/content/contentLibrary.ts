@@ -65,10 +65,14 @@ export const NEW_TOOL_TEMPLATE = `@tool New tool
 @part Discipleship
 @status unverified
 
-# Each indented line is one answer item in its official wording.
-# Add "| other wording", "{note: ...}" and "{ref: ...}" on the same line.
-# Mark a line "(ordered)" when the order of the lines beneath it matters.
-New tool (ordered)
-    First item
-    Second item
+# Each block is one exercise. Lines starting with # are comments.
+# order: the items in their correct order. You put them back in order by tapping them.
+order: New tool: put the steps in order
+    First step
+    Second step
+    Third step
+
+# cloze: each indented line is one card. A few words are hidden at first, and more as you get better.
+cloze: New tool in one sentence
+    Write a sentence or verse to learn word for word here.
 `;

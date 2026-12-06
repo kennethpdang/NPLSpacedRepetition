@@ -25,7 +25,7 @@ const IGNORED_WORDS = new Set<string>([
     "it",
 ]);
 
-const MINIMUM_LENGTH_FOR_ONE_WRONG_LETTER = 5;
+export const MINIMUM_LENGTH_FOR_ONE_WRONG_LETTER = 5;
 
 export interface WordForm {
     raw: string;

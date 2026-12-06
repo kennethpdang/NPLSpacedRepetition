@@ -102,7 +102,7 @@ export function LibraryScreen(props: LibraryScreenProps) {
         <div className="screen">
             <h1>Library</h1>
             <p className="small-print">
-                Every tool is a plain-text outline in content/tools. Open one to edit its outline, keyed questions, exact texts and
+                Every tool is a plain-text file in content/tools. Open one to edit its exercises (order, diagram and fill-in) and
                 accepted wordings, to confirm it, or to suspend and delete cards.
             </p>
             <button type="button" className="secondary-button" onClick={() => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildDeck, generateCardsForTool } from "../src/cards/cardGenerator";
-import { isListCard, type ListCard, type ReferenceCard, type StudyCard } from "../src/cards/cardTypes";
+import { answerItemsOf, isListCard, type ListCard, type ReferenceCard, type StudyCard } from "../src/cards/cardTypes";
 import { getContentFiles, getRepositoryFiles, parseAllTools } from "../src/content/contentLibrary";
 import { parseToolFile } from "../src/content/outlineParser";
 import { acceptWordForItem, gradeListAnswer, rejectMatchForItem } from "../src/matching/listMatcher";
@@ -14,6 +14,70 @@ function loadStarterDeck() {
     return buildDeck(parseAllTools(contentFiles));
 }
 
+// The typed flashcards of PROMPT.md, now made only for tool files with "@options flashcards".
+const FLASHCARD_TOOL_TEXTS: string[] = [
+    [
+        "@tool SWORD",
+        "@options flashcards",
+        "SWORD, the four questions (ordered) {prompt: SWORD: name the four questions, in order}",
+        "    Sin to avoid",
+        "    Promise to claim",
+        "    Example to follow",
+        "    Command to obey",
+    ].join("\n"),
+    [
+        "@tool 3/3rds",
+        "@options flashcards",
+        "3/3rds (ordered)",
+        "    Look Back (ordered)",
+        "        Care",
+        "        Worship",
+        "        Accountability",
+        "        Vision",
+        "    Look Up",
+        "        New lesson",
+        "    Look Forward (ordered)",
+        "        Practice",
+        "        Set goals and pray",
+    ].join("\n"),
+    [
+        "@tool Bridge to Discipleship",
+        "@options flashcards",
+        "Bridge to Discipleship, next steps for new believers (ordered) {ref: Acts 2:36-42} {prompt: Bridge to Discipleship: name the six next steps for new believers, in order}",
+        "    Jesus is King and Messiah | Lord and Christ {ref: Acts 2:36}",
+        "    Repentance | repent {ref: Acts 2:38}",
+        "    Baptism | baptize {ref: Acts 2:38}",
+        "    Holy Spirit {ref: Acts 2:38}",
+        "    This promise is for you and all those far off {ref: Acts 2:39}",
+        "    Gathering as church {ref: Acts 2:42}",
+    ].join("\n"),
+    [
+        "@tool FATR",
+        "@options flashcards",
+        "FATR (ordered) {ref: 2 Timothy 2:2}",
+        "    Faithful {note: does what they say they'll do}",
+        "    Available {note: makes time to be invested in}",
+        "    Teachable {note: takes correction}",
+        "    Reproducing | reproducible {note: passes on what they learn}",
+    ].join("\n"),
+    [
+        "@tool Four Responses",
+        "@options flashcards",
+        "keyed: He is interested but not ready to believe. Which response is this, and what do I do next?",
+        "    Yellow light",
+        "    Go back",
+        "    Discovery Bible study | DBS",
+    ].join("\n"),
+];
+
+function loadFlashcardDeck() {
+    const tools = [];
+    for (let textIndex = 0; textIndex < FLASHCARD_TOOL_TEXTS.length; textIndex++) {
+        tools.push(parseToolFile(`flashcards-${textIndex}.txt`, FLASHCARD_TOOL_TEXTS[textIndex]));
+    }
+    return buildDeck(tools);
+}
+
 function findListCard(cards: StudyCard[], promptStart: string): ListCard {
     for (let cardIndex = 0; cardIndex < cards.length; cardIndex++) {
         const card = cards[cardIndex];
@@ -25,10 +89,11 @@ function findListCard(cards: StudyCard[], promptStart: string): ListCard {
 }
 
 const starterDeck = loadStarterDeck();
+const flashcardDeck = loadFlashcardDeck();
 
 describe("the prompt's checks", () => {
     it("scores 2 / 4 on SWORD for 'Avoid sin and examples to'", () => {
-        const swordCard = findListCard(starterDeck.cards, "SWORD");
+        const swordCard = findListCard(flashcardDeck.cards, "SWORD");
         const result = gradeListAnswer(swordCard, "Avoid sin and examples to", {}, false);
         expect(result.recalledCount).toBe(2);
         expect(result.totalCount).toBe(4);
@@ -40,7 +105,7 @@ describe("the prompt's checks", () => {
     });
 
     it("recalls all three on the top 3/3rds card for 'up back forward', reports the order wrong and grades Hard", () => {
-        const thirdsCard = findListCard(starterDeck.cards, "3/3rds: name all 3");
+        const thirdsCard = findListCard(flashcardDeck.cards, "3/3rds: name all 3");
         const result = gradeListAnswer(thirdsCard, "up back forward", {}, false);
         expect(result.recalledCount).toBe(3);
         expect(result.orderChecked).toBe(true);
@@ -49,7 +114,7 @@ describe("the prompt's checks", () => {
     });
 
     it("scores 6 / 6 in order on the Bridge to Discipleship card", () => {
-        const bridgeCard = findListCard(starterDeck.cards, "Bridge to Discipleship");
+        const bridgeCard = findListCard(flashcardDeck.cards, "Bridge to Discipleship");
         const result = gradeListAnswer(bridgeCard, "king repent baptism spirit promise church", {}, false);
         expect(result.recalledCount).toBe(6);
         expect(result.totalCount).toBe(6);
@@ -58,7 +123,7 @@ describe("the prompt's checks", () => {
     });
 
     it("accepts '38' on the Bridge to Discipleship reference card for Baptism", () => {
-        const bridgeCards = starterDeck.cardsByTool["Bridge to Discipleship"];
+        const bridgeCards = flashcardDeck.cardsByTool["Bridge to Discipleship"];
         let baptismCard: ReferenceCard | null = null;
         for (let cardIndex = 0; cardIndex < bridgeCards.length; cardIndex++) {
             const card = bridgeCards[cardIndex];
@@ -76,27 +141,41 @@ describe("the prompt's checks", () => {
     });
 
     it("never ticks 'Gathering as church' for the word 'as'", () => {
-        const bridgeCard = findListCard(starterDeck.cards, "Bridge to Discipleship");
+        const bridgeCard = findListCard(flashcardDeck.cards, "Bridge to Discipleship");
         const result = gradeListAnswer(bridgeCard, "as as as", {}, false);
         expect(result.itemResults[5].recalled).toBe(false);
         expect(result.recalledCount).toBe(0);
     });
 
     it("never asks for more than 7 items or about 25 words on a card", () => {
-        for (let cardIndex = 0; cardIndex < starterDeck.cards.length; cardIndex++) {
-            const card = starterDeck.cards[cardIndex];
-            if (isListCard(card)) {
-                expect(card.items.length).toBeLessThanOrEqual(7);
-            }
-            if (card.kind === "exact" && !card.isWholePassage) {
-                expect(card.words.length).toBeLessThanOrEqual(30);
+        const allCards = starterDeck.cards.concat(flashcardDeck.cards);
+        for (let cardIndex = 0; cardIndex < allCards.length; cardIndex++) {
+            const card = allCards[cardIndex];
+            expect(answerItemsOf(card).length, card.prompt).toBeLessThanOrEqual(7);
+            if ((card.kind === "exact" && !card.isWholePassage) || card.kind === "cloze") {
+                expect(card.words.length, card.prompt).toBeLessThanOrEqual(30);
             }
         }
     });
 
-    it("creates the cards of a pasted outline with no further steps", () => {
+    it("creates the cards of a pasted order block with no further steps", () => {
+        const pastedBlock = [
+            "@tool 3/3rds",
+            "order: Reconstruct a 3/3rds gathering in the correct order",
+            "    Look Back",
+            "    Look Up",
+            "    Look Forward",
+        ].join("\n");
+        const cards = generateCardsForTool(parseToolFile("pasted.txt", pastedBlock));
+        expect(cards.length).toBe(1);
+        expect(cards[0].kind).toBe("order");
+        expect(cards[0].prompt).toBe("Reconstruct a 3/3rds gathering in the correct order");
+    });
+
+    it("creates the typed cards of a pasted outline once flashcards are turned on", () => {
         const pastedOutline = [
             "@tool 3/3rds",
+            "@options flashcards",
             "3/3rds (ordered)",
             "    Look Back (ordered)",
             "        Care",
@@ -113,19 +192,28 @@ describe("the prompt's checks", () => {
         expect(cards.length).toBe(4);
         expect(cards[0].prompt).toBe("3/3rds: name all 3 in order");
         expect(cards[1].prompt).toBe("3/3rds, Look Back: name all 4 in order");
+        const withoutFlashcards = pastedOutline.replace("@options flashcards\n", "");
+        expect(generateCardsForTool(parseToolFile("pasted.txt", withoutFlashcards)).length).toBe(0);
     });
 
     it("keeps a card's id when only notes or wordings change, and makes a new card when items change", () => {
-        const original = "@tool FATR\nFATR (ordered) {ref: 2 Timothy 2:2}\n    Faithful\n    Available\n    Teachable\n    Reproducing";
-        const reworded = "@tool FATR\nFATR (ordered) {ref: 2 Timothy 2:2}\n    Faithful {note: keeps their word}\n    Available\n    Teachable\n    Reproducing | reproducible";
+        const original = "@tool FATR\n@options flashcards\nFATR (ordered) {ref: 2 Timothy 2:2}\n    Faithful\n    Available\n    Teachable\n    Reproducing";
+        const reworded = "@tool FATR\n@options flashcards\nFATR (ordered) {ref: 2 Timothy 2:2}\n    Faithful {note: keeps their word}\n    Available\n    Teachable\n    Reproducing | reproducible";
         const itemAdded = original + "\n    Humble";
         const originalId = generateCardsForTool(parseToolFile("fatr.txt", original))[0].id;
         expect(generateCardsForTool(parseToolFile("fatr.txt", reworded))[0].id).toBe(originalId);
         expect(generateCardsForTool(parseToolFile("fatr.txt", itemAdded))[0].id).not.toBe(originalId);
+
+        const orderOriginal = "@tool FATR\norder: FATR: put them in order\n    Faithful\n    Available\n    Teachable\n    Reproducing";
+        const orderNoted = "@tool FATR\norder: FATR: put the four marks in order {ref: 2 Timothy 2:2}\n    Faithful {note: keeps their word}\n    Available\n    Teachable\n    Reproducing";
+        const orderItemAdded = orderOriginal + "\n    Humble";
+        const orderId = generateCardsForTool(parseToolFile("fatr.txt", orderOriginal))[0].id;
+        expect(generateCardsForTool(parseToolFile("fatr.txt", orderNoted))[0].id).toBe(orderId);
+        expect(generateCardsForTool(parseToolFile("fatr.txt", orderItemAdded))[0].id).not.toBe(orderId);
     });
 
     it("brings a card graded Again back in the same session", () => {
-        const swordCard = findListCard(starterDeck.cards, "SWORD");
+        const swordCard = starterDeck.cardsByTool["SWORD"][0];
         const now = new Date("2026-12-06T12:00:00");
         const afterAgain = recordReview(createEmptyUserData(), {
             cardId: swordCard.id,
@@ -170,7 +258,7 @@ describe("the prompt's checks", () => {
 
 describe("corrections", () => {
     it("accepts a not-recognized word for an item and re-grades", () => {
-        const yellowCard = findListCard(starterDeck.cards, "He is interested");
+        const yellowCard = findListCard(flashcardDeck.cards, "He is interested");
         const firstResult = gradeListAnswer(yellowCard, "yellow, return, discovery", {}, false);
         expect(firstResult.unrecognizedWords).toContain("return");
         expect(firstResult.itemResults[1].recalled).toBe(false);
@@ -181,7 +269,7 @@ describe("corrections", () => {
     });
 
     it("rejects a wrong match with one tap and re-grades", () => {
-        const swordCard = findListCard(starterDeck.cards, "SWORD");
+        const swordCard = findListCard(flashcardDeck.cards, "SWORD");
         const firstResult = gradeListAnswer(swordCard, "sin promise example command", {}, false);
         expect(firstResult.itemResults[1].recalled).toBe(true);
         const corrections = rejectMatchForItem({}, firstResult.itemResults[1].itemKey, firstResult.itemResults[1].matchedWords);
@@ -191,12 +279,12 @@ describe("corrections", () => {
     });
 
     it("grades Hard when the hint was used", () => {
-        const swordCard = findListCard(starterDeck.cards, "SWORD");
+        const swordCard = findListCard(flashcardDeck.cards, "SWORD");
         expect(gradeListAnswer(swordCard, "sin promise example command", {}, true).grade).toBe("hard");
     });
 
     it("allows one wrong letter in longer words", () => {
-        const fatrCard = findListCard(starterDeck.cards, "FATR");
+        const fatrCard = findListCard(flashcardDeck.cards, "FATR");
         const result = gradeListAnswer(fatrCard, "faithfull availble teachable reproducing", {}, false);
         expect(result.recalledCount).toBe(4);
     });

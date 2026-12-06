@@ -3,6 +3,9 @@
 @status unverified
 @source "The leadership filters of Jesus", as summarized by Movements in America (movementsinamerica.substack.com). Chosen by Claude; confirm against your team's NPL document.
 
+# This file makes no cards for now: it has no order, diagram or cloze exercise yet.
+# Add the line "@options flashcards" above to practise its outline as typed flashcards.
+
 Precision Harvesting, the leadership filters of Jesus {prompt: Precision Harvesting: name the three filters Jesus used}
     Hard sayings {ref: John 6:60-66} {note: Hard teaching shows who stays.}
     Parables {ref: Mark 4:10-11} {note: Those who come back and ask show hunger.}

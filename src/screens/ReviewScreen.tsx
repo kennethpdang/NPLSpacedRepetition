@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { isListCard, type Deck, type StudyCard } from "../cards/cardTypes";
+import { ClozeCardReview } from "../components/ClozeCardReview";
+import { DiagramCardReview } from "../components/DiagramCardReview";
 import { ExactCardReview } from "../components/ExactCardReview";
 import type { VerdictDetails } from "../components/GradeVerdict";
 import { ListCardReview } from "../components/ListCardReview";
+import { OrderCardReview } from "../components/OrderCardReview";
 import { ReferenceCardReview } from "../components/ReferenceCardReview";
 import { StudyView } from "../components/StudyView";
 import type { CardCorrections } from "../matching/listMatcher";
@@ -27,6 +30,15 @@ function isToolConfirmed(deck: Deck, userData: UserData, toolName: string): bool
 }
 
 function cardTypeLabel(card: StudyCard): string {
+    if (card.kind === "order") {
+        return "Order";
+    }
+    if (card.kind === "diagram") {
+        return "Diagram";
+    }
+    if (card.kind === "cloze") {
+        return "Fill in";
+    }
     if (card.kind === "reference") {
         return "Reference";
     }
@@ -37,6 +49,16 @@ function cardTypeLabel(card: StudyCard): string {
         return "Question";
     }
     return "List";
+}
+
+function promptText(card: StudyCard): string {
+    if (card.kind === "exact") {
+        return `${card.prompt}: type the first letter of each word`;
+    }
+    if (card.kind === "cloze") {
+        return `${card.prompt}: fill in the missing words`;
+    }
+    return card.prompt;
 }
 
 export function ReviewScreen(props: ReviewScreenProps) {
@@ -86,6 +108,8 @@ export function ReviewScreen(props: ReviewScreenProps) {
     const card = currentCard;
     const progress = props.userData.cardProgress[card.id];
     const isNewEntry = entries[currentIndex].isNew && (progress === undefined || progress.fsrsCard === null);
+    const exerciseLevel = progress === undefined ? 0 : progress.exerciseLevel;
+    const corrections = props.userData.corrections[card.id] === undefined ? {} : props.userData.corrections[card.id];
 
     function verdictFor(grade: Grade): VerdictDetails {
         const failCountAfter = (progress === undefined ? 0 : progress.failCount) + (grade === "again" ? 1 : 0);
@@ -107,8 +131,24 @@ export function ReviewScreen(props: ReviewScreenProps) {
         cardBody = <StudyView key={`study-${currentIndex}`} card={card} onReady={() => {
             setStudyFinished(true);
         }} />;
+    } else if (card.kind === "order") {
+        cardBody = <OrderCardReview key={`review-${currentIndex}`} card={card} exerciseLevel={exerciseLevel} verdictFor={verdictFor} onContinue={handleContinue} />;
+    } else if (card.kind === "diagram") {
+        cardBody = (
+            <DiagramCardReview
+                key={`review-${currentIndex}`}
+                card={card}
+                corrections={corrections}
+                onCorrectionsChange={(updatedCorrections) => {
+                    props.onCorrectionsChange(card.id, updatedCorrections);
+                }}
+                verdictFor={verdictFor}
+                onContinue={handleContinue}
+            />
+        );
+    } else if (card.kind === "cloze") {
+        cardBody = <ClozeCardReview key={`review-${currentIndex}`} card={card} exerciseLevel={exerciseLevel} verdictFor={verdictFor} onContinue={handleContinue} />;
     } else if (isListCard(card)) {
-        const corrections = props.userData.corrections[card.id] === undefined ? {} : props.userData.corrections[card.id];
         cardBody = (
             <ListCardReview
                 key={`review-${currentIndex}`}
@@ -141,7 +181,7 @@ export function ReviewScreen(props: ReviewScreenProps) {
                 <span className="card-type">{cardTypeLabel(card)}</span>
                 {isToolConfirmed(props.deck, props.userData, card.toolName) ? null : <span className="badge unverified">Unverified</span>}
             </div>
-            <h2 className="card-prompt">{card.kind === "exact" ? `${card.prompt}: type the first letter of each word` : card.prompt}</h2>
+            <h2 className="card-prompt">{promptText(card)}</h2>
             {cardBody}
         </div>
     );

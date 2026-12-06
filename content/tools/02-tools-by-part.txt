@@ -3,6 +3,8 @@
 @status unverified
 @source PROMPT.md starter deck: which tools belong to each part of the Four Fields.
 
+# This outline makes no cards for now. Add the line "@options flashcards" above to practise it as typed flashcards.
+
 Entry tools {prompt: Four Fields, Entry: name the tool}
     Oikos Map
 
@@ -11,11 +13,12 @@ Gospel tools {prompt: Four Fields, Gospel: name all 3 tools}
     3 Circles
     Four Responses
 
-Discipleship tools {prompt: Four Fields, Discipleship: name all 4 tools}
+Discipleship tools {prompt: Four Fields, Discipleship: name all 5 tools}
     Bridge to Discipleship
     3/3rds
     Commands of Christ
     SWORD
+    Identity
 
 Church formation tools {prompt: Four Fields, Church formation: name all 3 tools}
     Church Circle
