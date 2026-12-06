@@ -1,0 +1,148 @@
+import { useState } from "react";
+import { isListCard, type Deck, type StudyCard } from "../cards/cardTypes";
+import { ExactCardReview } from "../components/ExactCardReview";
+import type { VerdictDetails } from "../components/GradeVerdict";
+import { ListCardReview } from "../components/ListCardReview";
+import { ReferenceCardReview } from "../components/ReferenceCardReview";
+import { StudyView } from "../components/StudyView";
+import type { CardCorrections } from "../matching/listMatcher";
+import { applyGrade, describeInterval } from "../scheduling/fsrsScheduler";
+import type { Grade } from "../scheduling/gradeTypes";
+import { SPLIT_SUGGESTION_FAIL_COUNT, type ReviewOutcome } from "../scheduling/reviewRecorder";
+import { reinsertAfterAgain, type SessionEntry } from "../scheduling/sessionBuilder";
+import type { UserData } from "../storage/userDataStore";
+
+interface ReviewScreenProps {
+    deck: Deck;
+    userData: UserData;
+    initialEntries: SessionEntry[];
+    onRecordReview: (outcome: ReviewOutcome) => void;
+    onCorrectionsChange: (cardId: string, corrections: CardCorrections) => void;
+    onFinish: (reviewedCount: number) => void;
+}
+
+function isToolConfirmed(deck: Deck, userData: UserData, toolName: string): boolean {
+    const tool = deck.toolsByName[toolName];
+    return userData.confirmedTools[toolName] === true || (tool !== undefined && tool.status === "verified");
+}
+
+function cardTypeLabel(card: StudyCard): string {
+    if (card.kind === "reference") {
+        return "Reference";
+    }
+    if (card.kind === "exact") {
+        return "Exact text";
+    }
+    if (card.kind === "keyed") {
+        return "Question";
+    }
+    return "List";
+}
+
+export function ReviewScreen(props: ReviewScreenProps) {
+    const [entries, setEntries] = useState<SessionEntry[]>(props.initialEntries);
+    const [currentIndex, setCurrentIndex] = useState(0);
+    const [studyFinished, setStudyFinished] = useState(false);
+    const [reviewedCount, setReviewedCount] = useState(0);
+
+    let currentCard: StudyCard | undefined = undefined;
+    if (currentIndex < entries.length) {
+        currentCard = props.deck.cardsById[entries[currentIndex].cardId];
+    }
+
+    function moveToNext(updatedEntries: SessionEntry[], countAfterThis: number): void {
+        let nextIndex = currentIndex + 1;
+        while (nextIndex < updatedEntries.length && props.deck.cardsById[updatedEntries[nextIndex].cardId] === undefined) {
+            nextIndex += 1;
+        }
+        setEntries(updatedEntries);
+        setStudyFinished(false);
+        if (nextIndex >= updatedEntries.length) {
+            props.onFinish(countAfterThis);
+            return;
+        }
+        setCurrentIndex(nextIndex);
+    }
+
+    function handleContinue(outcome: ReviewOutcome): void {
+        props.onRecordReview(outcome);
+        const countAfterThis = reviewedCount + 1;
+        setReviewedCount(countAfterThis);
+        const updatedEntries = outcome.grade === "again" ? reinsertAfterAgain(entries, currentIndex) : entries;
+        moveToNext(updatedEntries, countAfterThis);
+    }
+
+    if (currentCard === undefined) {
+        return (
+            <div className="screen">
+                <p>This card no longer exists in the content.</p>
+                <button type="button" className="primary-button" onClick={() => {
+                    moveToNext(entries, reviewedCount);
+                }}>Next card</button>
+            </div>
+        );
+    }
+
+    const card = currentCard;
+    const progress = props.userData.cardProgress[card.id];
+    const isNewEntry = entries[currentIndex].isNew && (progress === undefined || progress.fsrsCard === null);
+
+    function verdictFor(grade: Grade): VerdictDetails {
+        const failCountAfter = (progress === undefined ? 0 : progress.failCount) + (grade === "again" ? 1 : 0);
+        let nextReviewText = "comes back in a few cards";
+        if (grade !== "again") {
+            const now = new Date();
+            const previewCard = applyGrade(progress === undefined ? null : progress.fsrsCard, grade, now, props.userData.settings.desiredRetention);
+            nextReviewText = `next review ${describeInterval(previewCard, now)}`;
+        }
+        return {
+            nextReviewText: nextReviewText,
+            suggestSplit: failCountAfter >= SPLIT_SUGGESTION_FAIL_COUNT,
+            failCount: failCountAfter,
+        };
+    }
+
+    let cardBody = null;
+    if (isNewEntry && !studyFinished) {
+        cardBody = <StudyView key={`study-${currentIndex}`} card={card} onReady={() => {
+            setStudyFinished(true);
+        }} />;
+    } else if (isListCard(card)) {
+        const corrections = props.userData.corrections[card.id] === undefined ? {} : props.userData.corrections[card.id];
+        cardBody = (
+            <ListCardReview
+                key={`review-${currentIndex}`}
+                card={card}
+                corrections={corrections}
+                onCorrectionsChange={(updatedCorrections) => {
+                    props.onCorrectionsChange(card.id, updatedCorrections);
+                }}
+                verdictFor={verdictFor}
+                onContinue={handleContinue}
+            />
+        );
+    } else if (card.kind === "reference") {
+        cardBody = <ReferenceCardReview key={`review-${currentIndex}`} card={card} verdictFor={verdictFor} onContinue={handleContinue} />;
+    } else {
+        cardBody = <ExactCardReview key={`review-${currentIndex}`} card={card} verdictFor={verdictFor} onContinue={handleContinue} />;
+    }
+
+    const remainingCount = entries.length - currentIndex;
+    return (
+        <div className="screen review-screen">
+            <div className="review-header">
+                <span className="review-count">{remainingCount} left</span>
+                <button type="button" className="link-button" onClick={() => {
+                    props.onFinish(reviewedCount);
+                }}>End session</button>
+            </div>
+            <div className="card-meta">
+                <span className="tool-name">{card.toolName}</span>
+                <span className="card-type">{cardTypeLabel(card)}</span>
+                {isToolConfirmed(props.deck, props.userData, card.toolName) ? null : <span className="badge unverified">Unverified</span>}
+            </div>
+            <h2 className="card-prompt">{card.kind === "exact" ? `${card.prompt}: type the first letter of each word` : card.prompt}</h2>
+            {cardBody}
+        </div>
+    );
+}

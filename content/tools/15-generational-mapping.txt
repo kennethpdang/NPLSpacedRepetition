@@ -1,0 +1,24 @@
+@tool Generational mapping
+@part Leadership development
+@status unverified
+@source General description chosen by Claude from common generational mapping (GenMapper) practice. Confirm it against your team's version.
+
+Generational mapping, what each circle records {prompt: Generational mapping: name the 7 things each church circle records}
+    Leader's name | leader
+    Place | location
+    Start date | date | started
+    Attending | attendance | attenders
+    Believers | believing
+    Baptized | baptisms
+    Church elements | elements | church circle
+
+keyed: Generational mapping: a church started by a G1 church is which generation? {precision: phrase}
+    G2 | second generation | 2nd generation | generation 2
+
+keyed: Generational mapping: what three marks define a church planting movement?
+    100 churches | hundred churches
+    4 generations | four generations | 4th generation
+    Multiple streams | streams
+
+keyed: Generational mapping: what does a line between two circles show? {precision: phrase}
+    One church started the other | started

@@ -1,0 +1,10 @@
+@tool Four Phases of Multiplication
+@part Vision
+@status unverified
+@source Not found under this name. Seeded with the nearest match, the 4 Stages of a Movement (Smith, Mims and Stevens, Mission Frontiers, 2015), as listed in DESIGN.md. Replace it with your team's version.
+
+Four Phases of Multiplication (ordered) {prompt: Four Phases of Multiplication: name all 4 in order}
+    Unreached
+    Movement
+    Formalizing
+    Institutional

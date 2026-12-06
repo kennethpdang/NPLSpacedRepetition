@@ -1,0 +1,10 @@
+@tool FATR
+@part Leadership development
+@status unverified
+@source PROMPT.md starter deck.
+
+FATR (ordered) {ref: 2 Timothy 2:2}
+    Faithful {note: does what they say they'll do}
+    Available {note: makes time to be invested in}
+    Teachable {note: takes correction}
+    Reproducing | reproducible {note: passes on what they learn}

@@ -1,0 +1,17 @@
+@tool 3 Circles
+@part Gospel
+@status unverified
+@source PROMPT.md starter deck (NPL adaptation of 3 Circles). The closing questions were chosen by Claude; replace them with your team's wording.
+
+3 Circles (ordered) {prompt: 3 Circles: name all 7 in drawing order}
+    Brokenness {note: Start where people are: the brokenness they see in the world and in their lives.}
+    God's design
+    Sin
+    Jesus
+    Repent and believe
+    Recover and pursue | grow
+    Go
+
+exact: 3 Circles closing questions
+    Where are you on this picture?
+    Is there anything keeping you from turning to Jesus right now?

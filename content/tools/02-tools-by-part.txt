@@ -1,0 +1,36 @@
+@tool Tools by part
+@part Framework
+@status unverified
+@source PROMPT.md starter deck: which tools belong to each part of the Four Fields.
+
+Entry tools {prompt: Four Fields, Entry: name the tool}
+    Oikos Map
+
+Gospel tools {prompt: Four Fields, Gospel: name all 3 tools}
+    15-second testimony
+    3 Circles
+    Four Responses
+
+Discipleship tools {prompt: Four Fields, Discipleship: name all 4 tools}
+    Bridge to Discipleship
+    3/3rds
+    Commands of Christ
+    SWORD
+
+Church formation tools {prompt: Four Fields, Church formation: name all 3 tools}
+    Church Circle
+    Church start
+    Mature church
+
+Leadership development tools {prompt: Four Fields, Leadership development: name all 6 tools}
+    MAWL
+    Generational mapping
+    5 T's
+    Precision Harvesting
+    FATR
+    Elder Burger
+
+Vision tools {prompt: Vision: name all 3 tools around the Four Fields}
+    Father's Heart
+    Brutal Facts
+    WIGTake

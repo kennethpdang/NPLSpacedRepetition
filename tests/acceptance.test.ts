@@ -1,0 +1,245 @@
+import { describe, expect, it } from "vitest";
+import { buildDeck, generateCardsForTool } from "../src/cards/cardGenerator";
+import { isListCard, type ListCard, type ReferenceCard, type StudyCard } from "../src/cards/cardTypes";
+import { getContentFiles, getRepositoryFiles, parseAllTools } from "../src/content/contentLibrary";
+import { parseToolFile } from "../src/content/outlineParser";
+import { acceptWordForItem, gradeListAnswer, rejectMatchForItem } from "../src/matching/listMatcher";
+import { referencesMatch, verseMatches } from "../src/matching/referenceMatcher";
+import { recordReview } from "../src/scheduling/reviewRecorder";
+import { buildSessionPlan, isDue, reinsertAfterAgain } from "../src/scheduling/sessionBuilder";
+import { createEmptyUserData } from "../src/storage/userDataStore";
+
+function loadStarterDeck() {
+    const contentFiles = getContentFiles(getRepositoryFiles(), {});
+    return buildDeck(parseAllTools(contentFiles));
+}
+
+function findListCard(cards: StudyCard[], promptStart: string): ListCard {
+    for (let cardIndex = 0; cardIndex < cards.length; cardIndex++) {
+        const card = cards[cardIndex];
+        if (isListCard(card) && card.prompt.startsWith(promptStart)) {
+            return card;
+        }
+    }
+    throw new Error(`No list card starts with "${promptStart}"`);
+}
+
+const starterDeck = loadStarterDeck();
+
+describe("the prompt's checks", () => {
+    it("scores 2 / 4 on SWORD for 'Avoid sin and examples to'", () => {
+        const swordCard = findListCard(starterDeck.cards, "SWORD");
+        const result = gradeListAnswer(swordCard, "Avoid sin and examples to", {}, false);
+        expect(result.recalledCount).toBe(2);
+        expect(result.totalCount).toBe(4);
+        expect(result.itemResults[0].recalled).toBe(true);
+        expect(result.itemResults[1].recalled).toBe(false);
+        expect(result.itemResults[2].recalled).toBe(true);
+        expect(result.itemResults[3].recalled).toBe(false);
+        expect(result.grade).toBe("again");
+    });
+
+    it("recalls all three on the top 3/3rds card for 'up back forward', reports the order wrong and grades Hard", () => {
+        const thirdsCard = findListCard(starterDeck.cards, "3/3rds: name all 3");
+        const result = gradeListAnswer(thirdsCard, "up back forward", {}, false);
+        expect(result.recalledCount).toBe(3);
+        expect(result.orderChecked).toBe(true);
+        expect(result.orderCorrect).toBe(false);
+        expect(result.grade).toBe("hard");
+    });
+
+    it("scores 6 / 6 in order on the Bridge to Discipleship card", () => {
+        const bridgeCard = findListCard(starterDeck.cards, "Bridge to Discipleship");
+        const result = gradeListAnswer(bridgeCard, "king repent baptism spirit promise church", {}, false);
+        expect(result.recalledCount).toBe(6);
+        expect(result.totalCount).toBe(6);
+        expect(result.orderCorrect).toBe(true);
+        expect(result.grade).toBe("good");
+    });
+
+    it("accepts '38' on the Bridge to Discipleship reference card for Baptism", () => {
+        const bridgeCards = starterDeck.cardsByTool["Bridge to Discipleship"];
+        let baptismCard: ReferenceCard | null = null;
+        for (let cardIndex = 0; cardIndex < bridgeCards.length; cardIndex++) {
+            const card = bridgeCards[cardIndex];
+            if (card.kind === "reference" && card.shownText.endsWith("Baptism")) {
+                baptismCard = card;
+            }
+        }
+        expect(baptismCard).not.toBeNull();
+        if (baptismCard !== null) {
+            expect(baptismCard.verseOnly).toBe(true);
+            expect(baptismCard.chapterLabel).toBe("Acts 2");
+            expect(verseMatches("38", baptismCard.expectedVerse, baptismCard.expectedReference)).toBe(true);
+            expect(verseMatches("39", baptismCard.expectedVerse, baptismCard.expectedReference)).toBe(false);
+        }
+    });
+
+    it("never ticks 'Gathering as church' for the word 'as'", () => {
+        const bridgeCard = findListCard(starterDeck.cards, "Bridge to Discipleship");
+        const result = gradeListAnswer(bridgeCard, "as as as", {}, false);
+        expect(result.itemResults[5].recalled).toBe(false);
+        expect(result.recalledCount).toBe(0);
+    });
+
+    it("never asks for more than 7 items or about 25 words on a card", () => {
+        for (let cardIndex = 0; cardIndex < starterDeck.cards.length; cardIndex++) {
+            const card = starterDeck.cards[cardIndex];
+            if (isListCard(card)) {
+                expect(card.items.length).toBeLessThanOrEqual(7);
+            }
+            if (card.kind === "exact" && !card.isWholePassage) {
+                expect(card.words.length).toBeLessThanOrEqual(30);
+            }
+        }
+    });
+
+    it("creates the cards of a pasted outline with no further steps", () => {
+        const pastedOutline = [
+            "@tool 3/3rds",
+            "3/3rds (ordered)",
+            "    Look Back (ordered)",
+            "        Care",
+            "        Worship",
+            "        Accountability",
+            "        Vision",
+            "    Look Up",
+            "        New lesson",
+            "    Look Forward (ordered)",
+            "        Practice",
+            "        Set goals and pray",
+        ].join("\n");
+        const cards = generateCardsForTool(parseToolFile("pasted.txt", pastedOutline));
+        expect(cards.length).toBe(4);
+        expect(cards[0].prompt).toBe("3/3rds: name all 3 in order");
+        expect(cards[1].prompt).toBe("3/3rds, Look Back: name all 4 in order");
+    });
+
+    it("keeps a card's id when only notes or wordings change, and makes a new card when items change", () => {
+        const original = "@tool FATR\nFATR (ordered) {ref: 2 Timothy 2:2}\n    Faithful\n    Available\n    Teachable\n    Reproducing";
+        const reworded = "@tool FATR\nFATR (ordered) {ref: 2 Timothy 2:2}\n    Faithful {note: keeps their word}\n    Available\n    Teachable\n    Reproducing | reproducible";
+        const itemAdded = original + "\n    Humble";
+        const originalId = generateCardsForTool(parseToolFile("fatr.txt", original))[0].id;
+        expect(generateCardsForTool(parseToolFile("fatr.txt", reworded))[0].id).toBe(originalId);
+        expect(generateCardsForTool(parseToolFile("fatr.txt", itemAdded))[0].id).not.toBe(originalId);
+    });
+
+    it("brings a card graded Again back in the same session", () => {
+        const swordCard = findListCard(starterDeck.cards, "SWORD");
+        const now = new Date("2026-12-06T12:00:00");
+        const afterAgain = recordReview(createEmptyUserData(), {
+            cardId: swordCard.id,
+            grade: "again",
+            hintUsed: false,
+            detail: "2 / 4",
+            itemOutcomes: [],
+        }, now);
+        expect(isDue(afterAgain.cardProgress[swordCard.id], now)).toBe(true);
+        const entries = reinsertAfterAgain([
+            { cardId: swordCard.id, isNew: false },
+            { cardId: "other-card", isNew: false },
+        ], 0);
+        expect(entries.length).toBe(3);
+        expect(entries[2].cardId).toBe(swordCard.id);
+
+        const afterGood = recordReview(afterAgain, {
+            cardId: swordCard.id,
+            grade: "good",
+            hintUsed: false,
+            detail: "4 / 4",
+            itemOutcomes: [],
+        }, new Date("2026-12-06T12:05:00"));
+        expect(isDue(afterGood.cardProgress[swordCard.id], new Date("2026-12-06T12:06:00"))).toBe(false);
+    });
+
+    it("shows every seeded tool as unverified", () => {
+        for (let toolIndex = 0; toolIndex < starterDeck.tools.length; toolIndex++) {
+            expect(starterDeck.tools[toolIndex].status).toBe("unverified");
+        }
+    });
+
+    it("reports no errors in the starter content", () => {
+        for (let toolIndex = 0; toolIndex < starterDeck.tools.length; toolIndex++) {
+            const tool = starterDeck.tools[toolIndex];
+            for (let problemIndex = 0; problemIndex < tool.problems.length; problemIndex++) {
+                expect(tool.problems[problemIndex].severity, `${tool.fileName}: ${tool.problems[problemIndex].message}`).not.toBe("error");
+            }
+        }
+    });
+});
+
+describe("corrections", () => {
+    it("accepts a not-recognized word for an item and re-grades", () => {
+        const yellowCard = findListCard(starterDeck.cards, "He is interested");
+        const firstResult = gradeListAnswer(yellowCard, "yellow, return, discovery", {}, false);
+        expect(firstResult.unrecognizedWords).toContain("return");
+        expect(firstResult.itemResults[1].recalled).toBe(false);
+        const corrections = acceptWordForItem({}, firstResult.itemResults[1].itemKey, "return");
+        const secondResult = gradeListAnswer(yellowCard, "yellow, return, discovery", corrections, false);
+        expect(secondResult.itemResults[1].recalled).toBe(true);
+        expect(secondResult.grade).toBe("good");
+    });
+
+    it("rejects a wrong match with one tap and re-grades", () => {
+        const swordCard = findListCard(starterDeck.cards, "SWORD");
+        const firstResult = gradeListAnswer(swordCard, "sin promise example command", {}, false);
+        expect(firstResult.itemResults[1].recalled).toBe(true);
+        const corrections = rejectMatchForItem({}, firstResult.itemResults[1].itemKey, firstResult.itemResults[1].matchedWords);
+        const secondResult = gradeListAnswer(swordCard, "sin promise example command", corrections, false);
+        expect(secondResult.itemResults[1].recalled).toBe(false);
+        expect(secondResult.unrecognizedWords).toContain("promise");
+    });
+
+    it("grades Hard when the hint was used", () => {
+        const swordCard = findListCard(starterDeck.cards, "SWORD");
+        expect(gradeListAnswer(swordCard, "sin promise example command", {}, true).grade).toBe("hard");
+    });
+
+    it("allows one wrong letter in longer words", () => {
+        const fatrCard = findListCard(starterDeck.cards, "FATR");
+        const result = gradeListAnswer(fatrCard, "faithfull availble teachable reproducing", {}, false);
+        expect(result.recalledCount).toBe(4);
+    });
+});
+
+describe("references", () => {
+    it("accepts abbreviations, spacing and any dash", () => {
+        expect(referencesMatch("2 tim 2:2", "2 Timothy 2:2")).toBe(true);
+        expect(referencesMatch("2ti2.2", "2 Timothy 2:2")).toBe(true);
+        expect(referencesMatch("Acts 2:36–42", "Acts 2:36-42")).toBe(true);
+        expect(referencesMatch("mk 4:26-29", "Mark 4:26-29")).toBe(true);
+        expect(referencesMatch("Rom 15:19-23", "Romans 15:19-23")).toBe(true);
+        expect(referencesMatch("Phil 4:14-19", "Philippians 4:14-19")).toBe(true);
+        expect(referencesMatch("Acts 2:38", "Acts 2:36")).toBe(false);
+        expect(referencesMatch("John 2:2", "2 Timothy 2:2")).toBe(false);
+    });
+});
+
+describe("sessions", () => {
+    it("starts a first session with 5 new cards from different tools, top-level cards first", () => {
+        const plan = buildSessionPlan(starterDeck, createEmptyUserData(), new Date("2026-12-06T12:00:00"));
+        expect(plan.newIncluded).toBe(5);
+        const toolNames = new Set<string>();
+        for (let entryIndex = 0; entryIndex < plan.entries.length; entryIndex++) {
+            const card = starterDeck.cardsById[plan.entries[entryIndex].cardId];
+            toolNames.add(card.toolName);
+            expect(card.introductionRank).toBe(0);
+        }
+        expect(toolNames.size).toBe(5);
+    });
+});
+
+describe("WIGTake calculator", () => {
+    it("works out the 2% and 10% goals for an area", async () => {
+        const { calculateWigtake, createDefaultInputs } = await import("../src/wigtake/wigtakeMath");
+        const outcome = calculateWigtake(createDefaultInputs());
+        expect(outcome.believersNow).toBe(5000);
+        expect(outcome.lostPeople).toBe(495000);
+        expect(outcome.twoPercentGoal.believersAtGoal).toBe(10000);
+        expect(outcome.twoPercentGoal.newBelieversNeeded).toBe(5000);
+        expect(outcome.twoPercentGoal.gospelSharesNeeded).toBe(50000);
+        expect(outcome.tenPercentGoal.newBelieversNeeded).toBe(45000);
+        expect(outcome.gospelSharesPerYearNow).toBe(2080);
+        expect(Math.round(outcome.tenPercentGoal.yearsAtTodaysPace)).toBe(216);
+    });
+});

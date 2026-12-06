@@ -1,0 +1,11 @@
+@tool Church start
+@part Church formation
+@status unverified
+@source Handy Guide to Church Start (your image): five questions that must be answered in the mind of the church starter and the person of peace as a new church begins.
+
+Church start, the left hand (ordered) {prompt: Church start: name the five questions, in order}
+    Who is the church? {ref: 1 Corinthians 12:12-31} {note: Also Ephesians 5:22-33; 1 Peter 2:4-10; Acts 2:41; Acts 2:36-37.}
+    When does the church gather? {ref: Acts 2:46} {note: Also Hebrews 10:24-25.}
+    Where does the church gather? {ref: Acts 2:46} {note: Also Acts 5:42; 16:40; 17:5-7; 18:7; 19:9; 20:20; Romans 16:1-5; 1 Corinthians 16:19; Colossians 4:15; Philemon 1:1-2.}
+    Why does the church gather? {ref: 1 Corinthians 10:31} {note: Also Hebrews 10:24-25.}
+    What does the church do? {ref: Acts 2:36-47}

@@ -28,32 +28,32 @@ Three common flashcard formats fail for this material:
 
 ## Content sources
 
-Every seeded tool starts as "unverified". [MINE] marks an entry left blank for your team's version or your own content.
+Every seeded tool starts as "unverified". Entries the original prompt left blank ([MINE]) were filled in when the app was built: from your clarifications and the Church Start, Mature Church and Appoint Elders handouts where those exist, otherwise with a general version chosen by Claude and marked as such in the file's `@source` line. Only your own 15-second testimony is still blank.
 
 | Tool | What the starter deck uses | Source | Status |
 |---|---|---|---|
 | Four Fields | Empty, seeded, growing and harvest fields; the five parts | Shank, *Four Fields of Kingdom Growth*; NPL training glossary | Seeded |
-| Oikos Map | Nothing yet | e3 training resources (Field 1) | [MINE] |
-| 15-second testimony | Before, how I met Jesus, now, closing question | East-West example | Frame seeded; your testimony [MINE] |
-| 3 Circles | Drawing order and arrow labels | NPL adaptation in *Mission Frontiers* | Seeded; closing questions [MINE] |
-| Four Responses | Red, yellow and green light, already a believer, with follow-ups | Everywhere2Everywhere article | Seeded |
+| Oikos Map | Six steps to draw it, five circles of relationship, what "oikos" means | General version chosen by Claude | Seeded, to confirm |
+| 15-second testimony | Before, how I met Jesus, now, closing question | East-West example | Frame seeded; your testimony still blank |
+| 3 Circles | Drawing order and arrow labels; two closing questions | NPL adaptation in *Mission Frontiers*; questions chosen by Claude | Seeded, to confirm |
+| Four Responses | Red, yellow and green light, already a believer, with follow-ups and scenario questions | Everywhere2Everywhere article; your clarification | Seeded |
 | 3/3rds | Look Back, Look Up, Look Forward and their parts | T4T Three Thirds process | Seeded |
 | SWORD | Sin, promise, example, command | NPL training glossary | Seeded |
-| Commands of Christ | Nothing yet | Lists differ: 7 in one booklet, 9 in the glossary | [MINE] |
-| Church Circle | Dotted vs solid circle; symbols inside vs outside | Steve Smith, "The Bare Essentials of Helping Groups Become Churches" | Rules seeded; elements [MINE] |
-| Mature church (right hand) | 1 head, 2 authorities, 3 servants, 4 marks of maturity | Right Hand Guide answer sheet; Garrison, *A Handy Guide to Healthy Churches* | Seeded; 5 functions [MINE] |
-| Church start (left hand) | Nothing yet | NPL document, only partly readable online | [MINE] |
+| Commands of Christ | Seven commands with a verse and a story each | George Patterson's seven commands, chosen by Claude (lists differ: 7 in one booklet, 9 in the glossary) | Seeded, to confirm |
+| Church Circle | Dotted vs solid circle; symbols inside vs outside; nine elements with symbols and Acts 2 verses | Steve Smith, "The Bare Essentials of Helping Groups Become Churches"; elements chosen by Claude | Seeded, to confirm |
+| Mature church (right hand) | 1 Head, 2 Authorities, 3 Servant Roles, 4 Selfs, 5 Parts of Kingdom Multiplication (Go, Gospel, Grow, Gather, Guide), with references | Handy Guide to Mature Church (your handout) | Seeded |
+| Church start (left hand) | Who, When, Where, Why and What, with references | Handy Guide to Church Start (your handout) | Seeded |
 | MAWL | Model, Assist, Watch, Launch | NPL training glossary | Seeded |
-| Generational mapping | Nothing yet | NPL and e3 resources | [MINE] |
-| Father's Heart | Matthew 24:14; 2 Peter 3:8-10 | NPL Strategy Coordinator Training; your references | Verse text [MINE] |
-| Brutal Facts | Nothing yet | e3 vision-casting video | [MINE] |
-| WIGTake | "What's it going to take?" | WIGTake Resources | Seeded; end vision [MINE] |
-| 5 T's | Target, Tools, Teaming, Training, Tracking | Multiplying Disciples | Seeded; key questions [MINE] |
-| Precision Harvesting | Nothing yet | NPL document; only its subtitle, "Leadership Filters of Jesus", was readable | [MINE] |
-| Four Phases of Multiplication | Nothing yet | Not found under this name (see below) | [MINE] |
+| Generational mapping | What each church circle records; generations and movement questions | General version chosen by Claude from GenMapper practice | Seeded, to confirm |
+| Father's Heart | Matthew 24:14, 2 Peter 3:8-10 and Romans 15:19-23 around the heart; John 15 and Matthew 6 beneath; verse text | Your description; Berean Standard Bible (public domain) | Seeded |
+| Brutal Facts | Four facts to find for an area | General version chosen by Claude | Seeded, to confirm |
+| WIGTake | "What's it going to take?"; the math from lostness to the 2% and 10% goals; a calculator for showing others | WIGTake Resources; your clarification | Seeded |
+| 5 T's | Target, Tools, Teaming, Training, Tracking, with a key question each as notes | Multiplying Disciples; questions chosen by Claude | Seeded, to confirm |
+| Precision Harvesting | Hard sayings, parables, lordship issues | "Leadership filters of Jesus", as summarized by Movements in America | Seeded, to confirm |
+| Four Phases of Multiplication | Unreached, movement, formalizing, institutional | Not found under this name; nearest match below | Seeded, to confirm |
 | Bridge to Discipleship | Six next steps from Acts 2:36-42 | Your wording | Seeded |
 | FATR | Faithful, Available, Teachable, Reproducing; 2 Timothy 2:2 | Multiplying Disciples; one sermon uses "Reproducible" | Seeded |
-| Elder Burger | Nothing yet | Not found published | [MINE] |
+| Elder Burger | Jesus is head; manage God's household, hold firmly to Scripture, encourage people to obey; elders; plus Appoint Elders requirements and steps | Appoint Elders handout (yours) | Seeded |
 
 The nearest matches for "Four Phases of Multiplication" are the **4 Stages of a Movement** (unreached, movement, formalizing, institutional; Smith, Mims & Stevens, 2015) and the **3 Phases of Movement** in the e3 and NPL materials (multiplication of churches, pastoral development, doctrinal development).
 
@@ -92,5 +92,7 @@ The nearest matches for "Four Phases of Multiplication" are the **4 Stages of a 
 - The 5 T's of a Strategy Coordinator: https://multiplyingdisciples.us/what-is-a-strategy-coordinator-their-role-framework-and-impact-in-modern-missions/
 - FATR: https://multiplyingdisciples.us/the-leadership-phase-everyone-skips-why-investment-matters/
 - Precision Harvesting (NPL document): https://docs.google.com/document/d/1zwa6JDXdA_zBx98zBM8HeLs40EP7GbO237EzF9OO2BY/
+- Movements in America, "If You Want To Be A Movement Catalyst, Stop Investing In Non-Multipliers" (precision harvesting filters): https://movementsinamerica.substack.com/p/if-you-want-to-be-a-movement-catalyst
+- Berean Standard Bible (public domain): https://bereanbible.com
 - Smith, Mims & Stevens, "4 Stages of a Movement" (*Mission Frontiers*, 2015): https://www.missionfrontiers.org/issue/article/4-stages-of-a-movement
 - NPL Strategy Coordinator Training, including the Father's Heart sessions: https://noplaceleft.net/strategy-coordinator-training/

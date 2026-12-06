@@ -1,0 +1,27 @@
+@tool WIGTake
+@part Vision
+@status unverified
+@source "What's it going to take?" General method chosen by Claude: start from the lostness of an area and work out what it takes to reach 2% and 10%. The Calculator tab walks through it for showing others.
+
+WIGTake, the math (ordered) {prompt: WIGTake: name the six steps of the math, in order}
+    Population {note: How many people live in the area.}
+    Lostness | lost {note: Population minus believers.}
+    2% goal | two percent {note: Population × 0.02. Below 2% evangelical believers, a people group is counted unreached.}
+    10% goal | ten percent {note: Population × 0.10. When 10% hold a belief, it spreads through the whole society.}
+    Gospel shares needed | shares {note: New believers needed × the number of shares it takes for one person to believe.}
+    Years at today's pace | years {note: Shares needed ÷ shares made each year now. The answer shows why only multiplication will do it.}
+
+keyed: What does WIGTake stand for? {precision: phrase}
+    What's it going to take | what is it going to take
+
+keyed: Below what percentage of evangelical believers is a people group counted unreached?
+    2% | two percent
+
+keyed: At about what percentage does a belief spread through a whole society?
+    10% | ten percent
+
+keyed: An area has 500,000 people. How many believers make 2%? {precision: phrase}
+    10,000 | ten thousand
+
+keyed: An area has 500,000 people. How many believers make 10%? {precision: phrase}
+    50,000 | fifty thousand

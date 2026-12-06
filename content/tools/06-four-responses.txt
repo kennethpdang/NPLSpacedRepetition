@@ -1,0 +1,40 @@
+@tool Four Responses
+@part Gospel
+@status unverified
+@source PROMPT.md starter deck; your clarification (red light, yellow light, green light, and already a believer).
+
+Four Responses {prompt: Four Responses: name all 4 responses to the gospel}
+    Red light {note: Not interested.}
+        Move on
+        Keep praying
+    Yellow light {note: Interested, but not ready to believe.}
+        Go back
+        Discovery Bible study | DBS
+    Green light {note: Ready to believe.}
+        Baptize
+        Short-term discipleship
+        Train to share
+    Already a believer
+        Cast vision
+        Train to share
+
+keyed: He is not interested in the gospel at all. Which response is this, and what do I do next?
+    Red light
+    Move on
+    Keep praying
+
+keyed: He is interested but not ready to believe. Which response is this, and what do I do next?
+    Yellow light
+    Go back
+    Discovery Bible study | DBS
+
+keyed: She wants to follow Jesus today. Which response is this, and what do I do next?
+    Green light
+    Baptize
+    Short-term discipleship
+    Train to share
+
+keyed: She already follows Jesus. Which response is this, and what do I do next?
+    Already a believer
+    Cast vision
+    Train to share
