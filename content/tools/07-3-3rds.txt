@@ -1,18 +1,17 @@
 @tool 3/3rds
 @part Discipleship
 @status unverified
-@source PROMPT.md starter deck (Three Thirds process).
+@source Your 3/3rds whiteboard: Look back (1 Care, 2 Worship, 3 Loving accountability, 4 Vision), Look up (5 New lesson, 6 Practice) and Look forward (7 Set goals, 8 Commission and pray). The notes were chosen by Claude; confirm them against your team's version.
 
-order: Reconstruct a 3/3rds gathering in the correct order
-    Look Back
-    Look Up
-    Look Forward
-
-order: 3/3rds: put the whole gathering in order, step by step
-    Care {note: Look Back}
-    Worship {note: Look Back}
-    Accountability {note: Look Back}
-    Vision {note: Look Back}
-    New lesson {note: Look Up}
-    Practice {note: Look Forward}
-    Set goals and pray {note: Look Forward}
+groups: 3/3rds: put each part of the gathering in its third (ordered)
+    Look back
+        Care {note: How is everyone doing? Share needs and pray for each other.}
+        Worship {note: Sing or pray together.}
+        Loving accountability {note: Did you obey last week's lesson? Did you share it with someone?}
+        Vision {note: Cast vision to reach others and start new groups.}
+    Look up
+        New lesson {note: Read the passage and discuss it, for example with the SWORD questions.}
+        Practice {note: Practise teaching the lesson or sharing it, so everyone can pass it on.}
+    Look forward
+        Set goals {note: How will you obey this week, and who will you share it with?}
+        Commission and pray | commission | pray {note: Pray over each other and send everyone out.}

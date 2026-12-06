@@ -1,20 +1,23 @@
-import type { DiagramExercise, KeyedQuestion, OrderExercise, OutlineLine, PassageText, ToolDefinition } from "../content/contentTypes";
+import type { DiagramExercise, GroupsExercise, KeyedQuestion, OrderExercise, OutlineLine, PassageText, ToolDefinition } from "../content/contentTypes";
 import { MAXIMUM_ITEMS_PER_CARD } from "../content/outlineParser";
 import { splitLongSegment, splitPassageWords } from "../matching/exactTextMatcher";
 import { splitChapterAndVerse } from "../matching/referenceMatcher";
 import { normalizeForKey } from "../matching/textNormalizer";
 import { buildCardId, sortedItemKeys } from "./cardIdentity";
-import type {
-    AnswerItem,
-    ClozeCard,
-    Deck,
-    DiagramCard,
-    DiagramRegionAnswer,
-    ExactCard,
-    ListCard,
-    OrderCard,
-    ReferenceCard,
-    StudyCard,
+import {
+    answerItemsOf,
+    type AnswerItem,
+    type ClozeCard,
+    type Deck,
+    type DiagramCard,
+    type DiagramRegionAnswer,
+    type ExactCard,
+    type GroupAnswer,
+    type GroupsCard,
+    type ListCard,
+    type OrderCard,
+    type ReferenceCard,
+    type StudyCard,
 } from "./cardTypes";
 import { buildHidingOrder } from "./clozeHiding";
 
@@ -24,6 +27,8 @@ const EXACT_CARD_BASE_SECONDS = 4;
 const EXACT_CARD_SECONDS_PER_WORD = 0.6;
 const ORDER_CARD_BASE_SECONDS = 3;
 const ORDER_CARD_SECONDS_PER_ITEM = 2;
+const GROUPS_CARD_BASE_SECONDS = 4;
+const GROUPS_CARD_SECONDS_PER_ITEM = 2.5;
 const DIAGRAM_CARD_BASE_SECONDS = 5;
 const DIAGRAM_CARD_SECONDS_PER_LABEL = 4;
 const CLOZE_CARD_BASE_SECONDS = 5;
@@ -45,6 +50,9 @@ interface FlashcardGroups {
     keyedCards: StudyCard[];
     extraCards: StudyCard[];
 }
+
+// The cards that can mix in items from other lists as they get stronger.
+type SortingCard = OrderCard | GroupsCard;
 
 // The cards of one exercise block, kept with the line the block starts on.
 interface ExerciseBlock {
@@ -280,6 +288,49 @@ function collectOrderCards(tool: ToolDefinition, orderExercise: OrderExercise): 
     return orderCards;
 }
 
+// A groups card is known by its headings and the items of each, so moving an item to another
+// group makes a new card. Without (ordered), reordering items or groups keeps the history.
+function collectGroupsCards(tool: ToolDefinition, groupsExercise: GroupsExercise): GroupsCard[] {
+    const groups: GroupAnswer[] = [];
+    const identityParts: string[] = [];
+    let itemCount = 0;
+    for (let groupIndex = 0; groupIndex < groupsExercise.groups.length; groupIndex++) {
+        const groupLine = groupsExercise.groups[groupIndex];
+        if (groupLine.children.length === 0) {
+            continue;
+        }
+        groups.push({
+            heading: toAnswerItem(groupLine),
+            items: toAnswerItems(groupLine.children),
+        });
+        itemCount += groupLine.children.length;
+        const itemTexts = officialTextsOf(groupLine.children);
+        const itemKeys = groupsExercise.ordered ? itemTexts : sortedItemKeys(itemTexts);
+        identityParts.push(normalizeForKey(groupLine.officialText) + " " + itemKeys.join(" ␞ "));
+    }
+    if (groups.length < 2) {
+        return [];
+    }
+    if (!groupsExercise.ordered) {
+        identityParts.sort();
+    }
+    return [
+        {
+            id: buildCardId("groups", [tool.name, groupsExercise.ordered ? "in order" : "any order"].concat(identityParts)),
+            kind: "groups",
+            toolName: tool.name,
+            prompt: groupsExercise.prompt,
+            introductionRank: 0,
+            estimatedSeconds: GROUPS_CARD_BASE_SECONDS + GROUPS_CARD_SECONDS_PER_ITEM * itemCount,
+            groups: groups,
+            ordered: groupsExercise.ordered,
+            reference: groupsExercise.reference,
+            note: groupsExercise.note,
+            distractorCandidates: [],
+        },
+    ];
+}
+
 function collectDiagramCards(tool: ToolDefinition, diagramExercise: DiagramExercise): DiagramCard[] {
     if (diagramExercise.regions.length === 0) {
         return [];
@@ -489,6 +540,10 @@ function collectExerciseBlocks(tool: ToolDefinition, referenceSpecs: ReferenceSp
         const orderExercise = tool.orderExercises[orderIndex];
         exerciseBlocks.push({ lineNumber: orderExercise.lineNumber, cards: collectOrderCards(tool, orderExercise) });
     }
+    for (let groupsIndex = 0; groupsIndex < tool.groupsExercises.length; groupsIndex++) {
+        const groupsExercise = tool.groupsExercises[groupsIndex];
+        exerciseBlocks.push({ lineNumber: groupsExercise.lineNumber, cards: collectGroupsCards(tool, groupsExercise) });
+    }
     for (let diagramIndex = 0; diagramIndex < tool.diagramExercises.length; diagramIndex++) {
         const diagramExercise = tool.diagramExercises[diagramIndex];
         exerciseBlocks.push({ lineNumber: diagramExercise.lineNumber, cards: collectDiagramCards(tool, diagramExercise) });
@@ -507,8 +562,8 @@ function collectExerciseBlocks(tool: ToolDefinition, referenceSpecs: ReferenceSp
     return exerciseBlocks;
 }
 
-// Cards come out in the order they are introduced: the exercise blocks (order, diagram, cloze
-// and exact) in the order they appear in the file. Only with "@options flashcards" do the typed
+// Cards come out in the order they are introduced: the exercise blocks (order, groups, diagram,
+// cloze and exact) in the order they appear in the file. Only with "@options flashcards" do the typed
 // flashcards follow: the outline from the top, keyed questions, extra cards and reference cards.
 export function generateCardsForTool(tool: ToolDefinition): StudyCard[] {
     const referenceSpecs: ReferenceSpec[] = [];
@@ -542,7 +597,11 @@ export function generateCardsForTool(tool: ToolDefinition): StudyCard[] {
     return orderedCards;
 }
 
-function preferenceOf(otherCard: OrderCard, card: OrderCard, deck: Deck): number {
+function isSortingCard(card: StudyCard): card is SortingCard {
+    return card.kind === "order" || card.kind === "groups";
+}
+
+function preferenceOf(otherCard: SortingCard, card: SortingCard, deck: Deck): number {
     if (otherCard.toolName === card.toolName) {
         return 0;
     }
@@ -554,12 +613,14 @@ function preferenceOf(otherCard: OrderCard, card: OrderCard, deck: Deck): number
     return 2;
 }
 
-// Items an order card can mix in once it gets stronger: items of other order cards, taken first
-// from the same tool, then from tools in the same part of the Four Fields, then from any tool.
-function collectDistractorCandidates(card: OrderCard, deck: Deck): AnswerItem[] {
+// Items an order or groups card can mix in once it gets stronger: items of the other order and
+// groups cards, taken first from the same tool, then from tools in the same part of the Four Fields,
+// then from any tool.
+function collectDistractorCandidates(card: SortingCard, deck: Deck): AnswerItem[] {
     const usedKeys = new Set<string>();
-    for (let itemIndex = 0; itemIndex < card.items.length; itemIndex++) {
-        const item = card.items[itemIndex];
+    const cardItems = answerItemsOf(card);
+    for (let itemIndex = 0; itemIndex < cardItems.length; itemIndex++) {
+        const item = cardItems[itemIndex];
         usedKeys.add(normalizeForKey(item.officialText));
         for (let alternativeIndex = 0; alternativeIndex < item.alternatives.length; alternativeIndex++) {
             usedKeys.add(normalizeForKey(item.alternatives[alternativeIndex]));
@@ -569,16 +630,17 @@ function collectDistractorCandidates(card: OrderCard, deck: Deck): AnswerItem[] 
     for (let preference = 0; preference <= 2; preference++) {
         for (let cardIndex = 0; cardIndex < deck.cards.length; cardIndex++) {
             const otherCard = deck.cards[cardIndex];
-            if (otherCard.kind !== "order" || otherCard.id === card.id || preferenceOf(otherCard, card, deck) !== preference) {
+            if (!isSortingCard(otherCard) || otherCard.id === card.id || preferenceOf(otherCard, card, deck) !== preference) {
                 continue;
             }
-            for (let itemIndex = 0; itemIndex < otherCard.items.length; itemIndex++) {
-                const itemKey = normalizeForKey(otherCard.items[itemIndex].officialText);
+            const otherItems = answerItemsOf(otherCard);
+            for (let itemIndex = 0; itemIndex < otherItems.length; itemIndex++) {
+                const itemKey = normalizeForKey(otherItems[itemIndex].officialText);
                 if (usedKeys.has(itemKey)) {
                     continue;
                 }
                 usedKeys.add(itemKey);
-                candidates.push(otherCard.items[itemIndex]);
+                candidates.push(otherItems[itemIndex]);
                 if (candidates.length >= MAXIMUM_DISTRACTOR_CANDIDATES) {
                     return candidates;
                 }
@@ -617,7 +679,7 @@ export function buildDeck(tools: ToolDefinition[]): Deck {
     }
     for (let cardIndex = 0; cardIndex < deck.cards.length; cardIndex++) {
         const card = deck.cards[cardIndex];
-        if (card.kind === "order") {
+        if (isSortingCard(card)) {
             card.distractorCandidates = collectDistractorCandidates(card, deck);
         }
     }

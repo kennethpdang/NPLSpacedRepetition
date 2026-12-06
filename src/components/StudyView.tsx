@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { isListCard, type AnswerItem, type StudyCard } from "../cards/cardTypes";
 import { AnswerItemList } from "./AnswerItemList";
 import { DiagramBoard } from "./DiagramBoard";
+import { GroupAnswerList } from "./GroupAnswerList";
 import { correctAnswerText } from "./ReferenceCardReview";
 import { useEnterKey } from "./useEnterKey";
 
@@ -48,6 +49,8 @@ export function StudyView(props: StudyViewProps) {
         answerElement = <AnswerItemList items={card.items} ordered={card.ordered} />;
     } else if (card.kind === "order") {
         answerElement = <AnswerItemList items={card.items} ordered={true} />;
+    } else if (card.kind === "groups") {
+        answerElement = <GroupAnswerList groups={card.groups} ordered={card.ordered} layout="columns" />;
     } else if (card.kind === "diagram") {
         const labelItems: AnswerItem[] = [];
         for (let regionIndex = 0; regionIndex < card.regions.length; regionIndex++) {

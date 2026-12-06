@@ -69,11 +69,11 @@ function placeByTexts(card: OrderCard, placedTexts: string[]): number[] {
 }
 
 describe("the starter deck", () => {
-    it("has no typed flashcards, only order, diagram and fill-in exercises", () => {
+    it("has no typed flashcards, only order, groups, diagram and fill-in exercises", () => {
         for (let cardIndex = 0; cardIndex < starterDeck.cards.length; cardIndex++) {
             const card = starterDeck.cards[cardIndex];
             expect(isListCard(card), card.prompt).toBe(false);
-            expect(["order", "diagram", "cloze"]).toContain(card.kind);
+            expect(["order", "groups", "diagram", "cloze"]).toContain(card.kind);
         }
     });
 
@@ -87,6 +87,7 @@ describe("the starter deck", () => {
         }
         expect(drawingsByTool).toEqual({
             "Four Fields": "four-fields",
+            "15-second testimony": "testimony",
             "3 Circles": "three-circles",
             "Elder Burger": "elder-burger",
             "Identity": "identity",
@@ -103,17 +104,20 @@ describe("the starter deck", () => {
 
     it("turns the typed flashcards back on with @options flashcards", () => {
         const toolText = getRepositoryFiles()["02-tools-by-part.txt"];
-        expect(generateCardsForTool(parseToolFile("02-tools-by-part.txt", toolText)).length).toBe(0);
+        const exerciseCards = generateCardsForTool(parseToolFile("02-tools-by-part.txt", toolText));
+        expect(exerciseCards.length).toBe(2);
+        expect(isListCard(exerciseCards[0])).toBe(false);
         const withFlashcards = toolText.replace("@status unverified", "@status unverified\n@options flashcards");
         const cards = generateCardsForTool(parseToolFile("02-tools-by-part.txt", withFlashcards));
-        expect(cards.length).toBe(6);
-        expect(isListCard(cards[0])).toBe(true);
+        expect(cards.length).toBe(8);
+        expect(isListCard(cards[2])).toBe(true);
     });
 });
 
 describe("ordered reconstruction", () => {
-    it("grades the 3/3rds gathering from the mockup", () => {
-        const card = findOrderCard("Reconstruct a 3/3rds gathering");
+    it("grades the three thirds of a 3/3rds gathering", () => {
+        const thirdsText = "@tool 3/3rds\norder: Reconstruct a 3/3rds gathering in the correct order\n    Look Back\n    Look Up\n    Look Forward";
+        const card = generateCardsForTool(parseToolFile("thirds.txt", thirdsText))[0] as OrderCard;
         expect(textsOf(card.items)).toEqual(["Look Back", "Look Up", "Look Forward"]);
         expect(gradeOrder(placeByTexts(card, ["Look Back", "Look Up", "Look Forward"]), 3).grade).toBe("good");
         const oneOutOfPlace = gradeOrder(placeByTexts(card, ["Look Up", "Look Back", "Look Forward"]), 3);
@@ -144,8 +148,8 @@ describe("ordered reconstruction", () => {
     });
 
     it("mixes in items from other lists only as the card gets stronger, nearest lists first", () => {
-        const partsCard = findOrderCard("Reconstruct a 3/3rds gathering");
-        expect(partsCard.distractorCandidates[0].officialText).toBe("Care");
+        const partsCard = findOrderCard("Mature church: put the 5 Parts");
+        expect(partsCard.distractorCandidates[0].officialText).toBe("Jesus Christ");
         const swordCard = findOrderCard("SWORD");
         const swordTexts = textsOf(swordCard.items);
         for (let candidateIndex = 0; candidateIndex < swordCard.distractorCandidates.length; candidateIndex++) {

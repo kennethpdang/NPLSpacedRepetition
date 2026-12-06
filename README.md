@@ -6,10 +6,11 @@ It is a static web app (Vite, React and TypeScript). Content lives in plain-text
 
 ## How it works
 
-Every card is one of three exercises, and the app grades each one itself:
+Every card is one of four exercises, and the app grades each one itself:
 
-- **Put in order** (ordered reconstruction). A list's items appear shuffled as chips. Tap them into the numbered slots, then press **Check**. Tap a filled slot to take its item back. Used for lists whose order matters, such as SWORD, MAWL, FATR, the 3/3rds gathering and the Commands of Christ.
-- **Label the drawing** (diagram reconstruction). A drawing has an empty box at each labelled place. Type each label, then press **Check diagram**. Used for the Four Fields, 3 Circles, the Elder Burger and Identity (2 Corinthians 5:17-21).
+- **Put in order** (ordered reconstruction). A list's items appear shuffled as chips. Tap them into the numbered slots, then press **Check**. Tap a filled slot to take its item back. Used for lists whose order matters, such as SWORD, MAWL, FATR and the Commands of Christ.
+- **Sort into groups**. The groups are given, such as Look back, Look up and Look forward, each with an empty slot for every item that belongs in it. Drag each item into a slot of its group, or tap the item and then the slot, then press **Check**. Tap a filled slot to take its item back. When the order within each group counts, the slots are numbered. Used for the 3/3rds gathering, the parts of a mature church and which part of the Four Fields each tool belongs to. On a phone the items wait in one row at the bottom of the screen: swipe the row sideways to see them all, and hold a dragged item near the top or the bottom of the groups to scroll.
+- **Label the drawing** (diagram reconstruction). A drawing has an empty box at each labelled place. Type each label, then press **Check diagram**. Used for the Four Fields, 3 Circles (with Jesus coming down and rising again), the 15-second testimony, the Elder Burger and Identity (2 Corinthians 5:17-21).
 - **Fill in the missing words** (progressive cloze). A verse or short text with some words hidden. Type each missing word; Space or Enter moves to the next blank. Used for the Father's Heart passages, 2 Corinthians 5:17-21, the Four Responses and a few key facts.
 
 A new card first shows the answer. Read it, then press **Test me**.
@@ -17,12 +18,12 @@ A new card first shows the answer. Read it, then press **Test me**.
 The exercises get harder as a card gets stronger:
 
 - A fill-in card starts with a quarter of its words hidden. Each Good review hides more (25%, 40%, 55%, 70%, 85%, then every word). Hard keeps the same amount, and Again shows more words again. Meaning words are hidden before small words such as "the" and "of", and each step hides the words of the step before plus some more.
-- An order card mixes in one item from another list after each Good review, up to three. Those items do not belong, and placing one counts as a mistake. Again takes one away.
+- An order or sort card mixes in one item from another list after each Good review, up to three. Those items do not belong, and placing one counts as a mistake. Again takes one away.
 
-Grading is the same for all three:
+Grading is the same for all four:
 
 - No mistakes is **Good**. One slip on a card with three or more answers, or up to one word in ten on a long text, is **Hard**. More than that is **Again**. You never grade yourself.
-- A mistake is an item out of place (counted as the fewest items that would have to move), a wrong label or a wrong word.
+- A mistake is an item out of place (counted as the fewest items that would have to move), an item in the wrong group, a wrong label or a wrong word.
 - Words of five letters or more may have one wrong, missing or extra letter. Capitals and punctuation do not matter, and numbers must match exactly.
 - A diagram label needs all its key words ("God's design", not "design"). Small words such as "and", "of" and "to" can be left out, and `|` in the file adds other accepted wordings. If your label was right in other words, press **Count my wording as right** and it is accepted from then on.
 
@@ -35,7 +36,7 @@ The typed key-word flashcards of the first version are off by default. Their out
 - **Today**: what today's session holds (reviews due, new cards and estimated minutes), then Start. When nothing is left, it says why and when the next review is, and offers **Learn 5 more new cards** and **Practise early**. It also shows the reviews coming up over the next 7 days, how many cards are started and strong, the weekly rehearsal (draw or teach one fully learned tool, ungraded) and cards missed four or more times.
 - **Review**: one exercise at a time and its result, with the correct answer, notes and references. Enter checks the answer and Enter continues.
 - **Map**: the Four Fields diagram with every tool in its part and the vision tools around the edge. Each tool shows how many of its cards are strong; tap one to see its weakest items. Tools without an exercise yet say so.
-- **Library**: edit any tool's file, add order, diagram and fill-in exercises with short forms, see and remove accepted wordings, confirm a tool, and suspend or delete cards.
+- **Library**: edit any tool's file, add order, groups, diagram and fill-in exercises with short forms, see and remove accepted wordings, confirm a tool, and suspend or delete cards.
 - **Settings**: desired retention (80% to 95%), new cards a day, session length, and backup and restore.
 
 The app has two layouts. On a phone, the screens sit above a tab bar at the bottom. On a screen 900 pixels wide or more, a sidebar holds the navigation and the screens use the extra width: Today in two columns, the Map beside its detail panel, and the Library list beside the open tool. A review session fills the screen in both, with a bar showing how far along it is.
@@ -93,11 +94,13 @@ cloze: Appoint Elders: what elders must be {ref: 1 Peter 5:1-2}
 
 - **Headers.** `@tool` names the tool. `@part` places it on the map: Framework, Entry, Gospel, Discipleship, Church formation, Leadership development or Vision. `@status verified` marks it confirmed (the Library's Confirm button does the same on one device). `@source` is shown in the Library. `@options flashcards` turns on typed flashcards for the file (see below).
 - **Order.** `order:` followed by the question, then the items in their correct order, one per indented line. Each block is one card. Use 2 to 7 items; a longer list is split into parts of at most 7.
+- **Groups.** `groups:` followed by the question, then each group's heading on an indented line and its items indented further beneath it. Each block is one sort card, and needs at least two groups. Add `(ordered)` at the end of the `groups:` line when the order within each group counts; the slots are then numbered on through the groups, as in [`07-3-3rds.txt`](content/tools/07-3-3rds.txt). Keep a card to 12 items or fewer (the Library warns past that), and split a longer one into parts, as in [`02-tools-by-part.txt`](content/tools/02-tools-by-part.txt).
 - **Diagram.** `diagram:` followed by the question and `{drawing: …}`, then one indented line per label: the place, a colon and the label. Each block is one card, and a place you leave out gets no box. A label needs all its key words; add `{precision: keyword}` to the block to accept any one of them instead. The drawings and their places are:
   - `four-fields`: entry, gospel, discipleship, church, center
-  - `three-circles`: design, brokenness, jesus, sin, repent, recover, go
+  - `three-circles`: design, brokenness, jesus, sin, repent, recover, go, down (Jesus came down), up (Jesus rose again)
   - `elder-burger`: head, household, scripture, obey, elders
   - `identity`: creation, reconciled, ministry, message, ambassadors, righteousness
+  - `testimony`: intro, before, before-1, before-2, encounter, met, after, after-1, after-2, question. The drawing writes in the intro, the closing question and the captions a card leaves out, so a card of your own five words (before-1, before-2, encounter, after-1, after-2) still shows the whole testimony.
 
   A new drawing needs code: its label positions in [`src/diagrams/diagramLayouts.ts`](src/diagrams/diagramLayouts.ts) and its picture in [`src/components/DiagramArt.tsx`](src/components/DiagramArt.tsx).
 - **Fill in.** `cloze:` followed by a title, then the text on indented lines. Each line becomes one card; a line over 30 words is split by sentence.
@@ -106,14 +109,15 @@ cloze: Appoint Elders: what elders must be {ref: 1 Peter 5:1-2}
 - **First-letter texts.** `exact:` followed by a title and indented lines still works: you type the first letter of each word.
 - Lines starting with `#` are comments.
 
-Review history is kept by card, and a card is known by its tool and the official wording of its answers. Changing a note, a reference, an accepted wording, capitals or punctuation keeps a card's history. Changing an answer's official wording, adding or removing an item, or reordering an order exercise makes it a new card.
+Review history is kept by card, and a card is known by its tool and the official wording of its answers. Changing a note, a reference, an accepted wording, capitals or punctuation keeps a card's history. Changing an answer's official wording, adding or removing an item, reordering an order exercise, or moving an item to another group makes it a new card.
 
 ## Choices made while building
 
 - **Stack**: Vite, React and TypeScript, built as a static site. No server or account, so it deploys to Vercel as is.
 - **Storage**: browser `localStorage`, with backup and restore as a JSON file that holds everything, including review history, settings, accepted wordings, Library edits and a copy of the content files.
 - **Scheduling**: FSRS through the [`ts-fsrs`](https://github.com/open-spaced-repetition/ts-fsrs) library in day-based mode, aiming at 90% retention by default. Same-session repeats of a card graded Again are handled by the session queue: it returns three cards later until it is graded Good or Hard.
-- **Exercise levels**: each card keeps its level (how many words are hidden, how many items are mixed in) with its review history, so a backup carries it too. The items mixed into an order card come first from the same tool, then from tools in the same part of the Four Fields, then from any tool, and never repeat an item of the card's own list.
+- **Exercise levels**: each card keeps its level (how many words are hidden, how many items are mixed in) with its review history, so a backup carries it too. The items mixed into an order or sort card come first from the same tool, then from tools in the same part of the Four Fields, then from any tool, and never repeat an item of the card's own list.
+- **Sorting**: an item counts when it is in its own group. When the order within each group counts, it must also be in order there, counted for each group as on an order card. Items with the same wording can trade places. On a touch screen a placed item is moved by tapping it, so a swipe across the groups still scrolls the page.
 - **Matching**: plural and verb endings are folded together (examples/example, baptized/baptize, gathering/gather). One wrong, missing or extra letter is allowed in words of five letters or more. Numbers must match exactly. "10,000" and "10000" are the same.
 - **New cards**: tools take turns, and the tool with the fewest cards started goes first, so new cards stay mixed across tools. Within a tool, cards come in the order of its file.
 - **Backlog**: due cards are sorted by how likely they are to be forgotten, and a session stops filling at its time limit. New cards wait until the reviews fit.
@@ -125,7 +129,9 @@ Review history is kept by card, and a card is known by its tool and the official
 Every seeded tool starts as "unverified". Confirm each one in the Library once it matches your team's wording, or edit it first. Where the starter deck had nothing, the content was filled in as follows:
 
 - [ ] **Four Fields**: two drawings laid out as in your mockup (empty field top left, seeded top right, growing bottom right, harvest bottom left, leadership development in the center): one for the five parts, one for the four field names.
-- [ ] **3 Circles**: the drawing's layout, the arrow labels (Sin, Repent and believe, Recover and pursue, Go) and the two closing questions were chosen by Claude.
+- [ ] **3 Circles**: the drawing's layout, the arrow labels (Sin, Repent and believe, Recover and pursue, Go) and the two closing questions were chosen by Claude. A second card on the same drawing labels Jesus, how he came down (Philippians 2:6-8) and how he rose again, defeating sin and death (1 Corinthians 15:3-4), from your feedback.
+- [ ] **3/3rds**: one sort card from your whiteboard: Look back (Care, Worship, Loving accountability, Vision), Look up (New lesson, Practice) and Look forward (Set goals, Commission and pray), numbered 1 to 8. The notes on each part were chosen by Claude.
+- [ ] **Tools by part**: two sort cards, one for Entry, Gospel and Discipleship and one for Church formation, Leadership development and Vision, following the starter deck.
 - [ ] **Elder Burger and Appoint Elders**: from the Appoint Elders handout. The drawing (a circle of dots, an open book and an arrow in the filling) was drawn by Claude.
 - [ ] **Identity**: new. Six labels around "in Christ", each from 2 Corinthians 5:17-21: new creation, reconciled to God, ministry of reconciliation, message of reconciliation, ambassadors for Christ and righteousness of God. The drawing and the labels were chosen by Claude.
 - [ ] **Oikos Map**: a general version (not your own map): six steps to draw it.
@@ -133,16 +139,16 @@ Every seeded tool starts as "unverified". Confirm each one in the Library once i
 - [ ] **Brutal Facts**: the four facts to find for an area.
 - [ ] **Father's Heart**: Matthew 24:14, 2 Peter 3:8-10 and Romans 15:19-23 as fill-in passages, from the Berean Standard Bible (public domain); swap in your translation if it differs. John 15 and Matthew 6 are in the file as notes but have no card yet.
 - [ ] **Four Responses**: red light, yellow light, green light and already a believer, each with its next steps as one fill-in sentence. The next steps were chosen by Claude.
-- [ ] **Church start** and **Mature church**: from the Handy Guides to Church Start and Mature Church.
+- [ ] **Church start** and **Mature church**: from the Handy Guides to Church Start and Mature Church. Mature church's sort card puts each element under its number on the right hand (1 Head, 2 Authorities, 3 Servant roles, 4 Selfs), and the 5 Parts stay an order card.
 - [ ] **Commands of Christ**: the seven commands as commonly taught (George Patterson), with a verse and a story for each as notes.
 - [ ] **Four Phases of Multiplication**: not found under this name; seeded with the 4 Stages of a Movement.
-- [ ] **Your 15-second testimony**: left empty for you to write in `content/tools/04-15-second-testimony.txt`.
-- [ ] **No exercise yet**: Tools by part, Church Circle, Generational mapping, 5 T's and Precision Harvesting keep their outlines but make no cards. Add an order, diagram or fill-in block, or `@options flashcards`, to practise them.
+- [ ] **15-second testimony**: from your whiteboard. The cards drill its shape: the intro (There was a time in my life…), two words for life before Christ, one about meeting Jesus, two words for life after, and the closing question (Do you have a story like that?). Your own five words are still to add: take the `#` marks off the template at the end of `content/tools/04-15-second-testimony.txt` and put in your words, or in the Library add a diagram with the 15-second testimony drawing.
+- [ ] **No exercise yet**: Church Circle, Generational mapping, 5 T's and Precision Harvesting keep their outlines but make no cards. Add an order, groups, diagram or fill-in block, or `@options flashcards`, to practise them.
 
 ## Files
 
 - [`content/tools`](content/tools): one file per tool.
 - [`src`](src): the app. `content` parses the files, `cards` turns them into cards, `matching` grades answers, `scheduling` runs FSRS, the exercise levels, sessions and the Today outlook, `storage` saves progress, `diagrams` places the labels on each drawing, and `screens` and `components` are the interface.
-- [`tests`](tests): automated checks, including every check listed at the end of PROMPT.md and the order, diagram and fill-in grading.
+- [`tests`](tests): automated checks, including every check listed at the end of PROMPT.md and the order, sort, diagram and fill-in grading.
 - [`PROMPT.md`](PROMPT.md): the full build prompt for the first version.
 - [`DESIGN.md`](DESIGN.md): why the app works this way, the research behind it, and where each tool's content came from.

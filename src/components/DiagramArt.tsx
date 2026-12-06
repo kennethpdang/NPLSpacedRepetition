@@ -110,6 +110,61 @@ function ThreeCirclesArt() {
             <path d="M289 180 Q292 250 246 314" className="diagram-arrow" markerEnd="url(#diagram-arrowhead)" />
             <path d="M156 316 Q108 250 111 182" className="diagram-arrow" markerEnd="url(#diagram-arrowhead)" />
             <path d="M146 148 Q200 196 254 148" className="diagram-arrow dashed" markerEnd="url(#diagram-arrowhead)" />
+            <line x1={172} y1={378} x2={172} y2={404} className="diagram-arrow" markerEnd="url(#diagram-arrowhead)" />
+            <line x1={228} y1={410} x2={228} y2={384} className="diagram-arrow" markerEnd="url(#diagram-arrowhead)" />
+        </g>
+    );
+}
+
+interface TestimonyArtProps {
+    usedRegionKeys: Set<string>;
+}
+
+// Two lines of text centered on a point, for the parts of the testimony a card does not ask for.
+function renderTwoLines(centerX: number, firstLineY: number, firstLine: string, secondLine: string, className: string) {
+    return (
+        <text x={centerX} y={firstLineY} textAnchor="middle" className={className}>
+            <tspan x={centerX} dy={0}>{firstLine}</tspan>
+            <tspan x={centerX} dy={18}>{secondLine}</tspan>
+        </text>
+    );
+}
+
+// The whiteboard drawing of the 15-second testimony. A part the card does not ask for is written in,
+// so a card of your own words still shows how the testimony starts and ends.
+function TestimonyArt(props: TestimonyArtProps) {
+    const wordLines = [];
+    const wordLineSpans = [
+        [151, 239, 158],
+        [151, 239, 214],
+        [321, 409, 158],
+        [321, 409, 214],
+        [230, 330, 270],
+    ];
+    for (let lineIndex = 0; lineIndex < wordLineSpans.length; lineIndex++) {
+        const span = wordLineSpans[lineIndex];
+        wordLines.push(<line key={`word-line-${lineIndex}`} x1={span[0]} y1={span[2]} x2={span[1]} y2={span[2]} className="diagram-word-line" />);
+    }
+    return (
+        <g>
+            <defs>
+                <marker id="testimony-arrowhead" viewBox="0 0 10 10" refX={8} refY={5} markerWidth={7} markerHeight={7} orient="auto">
+                    <path d="M0 0 L10 5 L0 10 Z" fill={LINE_COLOR} />
+                </marker>
+            </defs>
+            <text x={70} y={70} textAnchor="middle" className="diagram-text">Intro</text>
+            <line x1={244} y1={64} x2={150} y2={64} className="diagram-arrow" markerEnd="url(#testimony-arrowhead)" />
+            <line x1={316} y1={64} x2={410} y2={64} className="diagram-arrow" markerEnd="url(#testimony-arrowhead)" />
+            <text x={280} y={38} textAnchor="middle" className="diagram-text">Jesus</text>
+            <line x1={280} y1={46} x2={280} y2={236} className="diagram-line" />
+            <line x1={254} y1={68} x2={306} y2={68} className="diagram-line" />
+            <text x={490} y={80} textAnchor="middle" className="diagram-question-mark">?</text>
+            {wordLines}
+            {props.usedRegionKeys.has("intro") ? null : renderTwoLines(70, 110, "There was a time", "in my life…", "diagram-written")}
+            {props.usedRegionKeys.has("question") ? null : renderTwoLines(490, 110, "Do you have a", "story like that?", "diagram-written")}
+            {props.usedRegionKeys.has("before") ? null : <text x={195} y={106} textAnchor="middle" className="diagram-caption-text">Before Christ</text>}
+            {props.usedRegionKeys.has("after") ? null : <text x={365} y={106} textAnchor="middle" className="diagram-caption-text">After</text>}
+            {props.usedRegionKeys.has("met") ? null : <text x={280} y={306} textAnchor="middle" className="diagram-caption-text">Met Jesus</text>}
         </g>
     );
 }
@@ -140,6 +195,7 @@ function IdentityArt() {
 
 interface DiagramArtProps {
     drawingName: string;
+    usedRegionKeys: Set<string>;
 }
 
 export function DiagramArt(props: DiagramArtProps) {
@@ -154,6 +210,9 @@ export function DiagramArt(props: DiagramArtProps) {
     }
     if (props.drawingName === "identity") {
         return <IdentityArt />;
+    }
+    if (props.drawingName === "testimony") {
+        return <TestimonyArt usedRegionKeys={props.usedRegionKeys} />;
     }
     return null;
 }

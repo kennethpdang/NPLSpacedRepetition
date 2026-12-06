@@ -3,6 +3,7 @@ import { isListCard, type Deck, type StudyCard } from "../cards/cardTypes";
 import { ClozeCardReview } from "../components/ClozeCardReview";
 import { DiagramCardReview } from "../components/DiagramCardReview";
 import { ExactCardReview } from "../components/ExactCardReview";
+import { GroupsCardReview } from "../components/GroupsCardReview";
 import type { VerdictDetails } from "../components/GradeVerdict";
 import { ListCardReview } from "../components/ListCardReview";
 import { OrderCardReview } from "../components/OrderCardReview";
@@ -32,6 +33,9 @@ function isToolConfirmed(deck: Deck, userData: UserData, toolName: string): bool
 function cardTypeLabel(card: StudyCard): string {
     if (card.kind === "order") {
         return "Order";
+    }
+    if (card.kind === "groups") {
+        return "Sort";
     }
     if (card.kind === "diagram") {
         return "Diagram";
@@ -133,6 +137,8 @@ export function ReviewScreen(props: ReviewScreenProps) {
         }} />;
     } else if (card.kind === "order") {
         cardBody = <OrderCardReview key={`review-${currentIndex}`} card={card} exerciseLevel={exerciseLevel} verdictFor={verdictFor} onContinue={handleContinue} />;
+    } else if (card.kind === "groups") {
+        cardBody = <GroupsCardReview key={`review-${currentIndex}`} card={card} exerciseLevel={exerciseLevel} verdictFor={verdictFor} onContinue={handleContinue} />;
     } else if (card.kind === "diagram") {
         cardBody = (
             <DiagramCardReview

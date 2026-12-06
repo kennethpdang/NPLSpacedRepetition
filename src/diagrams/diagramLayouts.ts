@@ -49,6 +49,8 @@ const THREE_CIRCLES_LAYOUT: DiagramLayout = {
         { regionKey: "repent", description: "arrow from the top right circle down to the bottom circle", centerX: 343, centerY: 262, width: 104, labelWidth: 112, captionOffsetY: 27 },
         { regionKey: "recover", description: "arrow from the bottom circle up to the top left circle", centerX: 57, centerY: 262, width: 104, labelWidth: 112, captionOffsetY: 27 },
         { regionKey: "go", description: "dashed arrow from the top left circle back to the top right circle", centerX: 200, centerY: 207, width: 84, labelWidth: 118, captionOffsetY: 27 },
+        { regionKey: "down", description: "down arrow beside the cross: Jesus came down", centerX: 66, centerY: 396, width: 104, labelWidth: 124, captionOffsetY: 30 },
+        { regionKey: "up", description: "up arrow beside the cross: Jesus rose again", centerX: 334, centerY: 396, width: 104, labelWidth: 124, captionOffsetY: 30 },
     ],
 };
 
@@ -81,7 +83,29 @@ const IDENTITY_LAYOUT: DiagramLayout = {
     ],
 };
 
-const DIAGRAM_LAYOUTS: DiagramLayout[] = [FOUR_FIELDS_LAYOUT, THREE_CIRCLES_LAYOUT, ELDER_BURGER_LAYOUT, IDENTITY_LAYOUT];
+// The 15-second testimony as drawn on a whiteboard: Intro on the left, the cross in the middle,
+// the question on the right. The headings (intro, before, met, after, question) are for learning
+// the frame; the word lines (before-1, before-2, encounter, after-1, after-2) are for your own words.
+const TESTIMONY_LAYOUT: DiagramLayout = {
+    drawingName: "testimony",
+    title: "15-second testimony",
+    viewBoxWidth: 560,
+    viewBoxHeight: 324,
+    anchors: [
+        { regionKey: "intro", description: "under Intro, at the left: how it starts", centerX: 70, centerY: 114, width: 128, labelWidth: 128, captionOffsetY: 30 },
+        { regionKey: "before", description: "above the two lines left of the cross", centerX: 195, centerY: 100, width: 106, labelWidth: 118, captionOffsetY: -24 },
+        { regionKey: "before-1", description: "first line left of the cross: your first word for life before Christ", centerX: 195, centerY: 144, width: 98, labelWidth: 108, captionOffsetY: 0 },
+        { regionKey: "before-2", description: "second line left of the cross: your second word for life before Christ", centerX: 195, centerY: 200, width: 98, labelWidth: 108, captionOffsetY: 0 },
+        { regionKey: "encounter", description: "the line under the cross: your word for meeting Jesus", centerX: 280, centerY: 256, width: 106, labelWidth: 118, captionOffsetY: 0 },
+        { regionKey: "met", description: "below the line under the cross", centerX: 280, centerY: 302, width: 124, labelWidth: 150, captionOffsetY: 0 },
+        { regionKey: "after", description: "above the two lines right of the cross", centerX: 365, centerY: 100, width: 106, labelWidth: 118, captionOffsetY: -24 },
+        { regionKey: "after-1", description: "first line right of the cross: your first word for life after", centerX: 365, centerY: 144, width: 98, labelWidth: 108, captionOffsetY: 0 },
+        { regionKey: "after-2", description: "second line right of the cross: your second word for life after", centerX: 365, centerY: 200, width: 98, labelWidth: 108, captionOffsetY: 0 },
+        { regionKey: "question", description: "under the question mark, at the right: how it ends", centerX: 490, centerY: 114, width: 128, labelWidth: 128, captionOffsetY: 30 },
+    ],
+};
+
+const DIAGRAM_LAYOUTS: DiagramLayout[] = [FOUR_FIELDS_LAYOUT, THREE_CIRCLES_LAYOUT, ELDER_BURGER_LAYOUT, IDENTITY_LAYOUT, TESTIMONY_LAYOUT];
 
 export function listDiagramLayouts(): DiagramLayout[] {
     return DIAGRAM_LAYOUTS;

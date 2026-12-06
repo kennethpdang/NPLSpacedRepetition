@@ -1,14 +1,25 @@
 @tool 15-second testimony
 @part Gospel
 @status unverified
-@source PROMPT.md starter deck. Your own testimony is left empty for you to write.
+@source Your whiteboard: Intro ("There was a time in my life..."), two words for your life before Christ, one about how you met Jesus, two words for your life after, then "Do you have a story like that?". The notes were chosen by Claude. Your own five words are left for you to add (see the end of this file).
 
-order: 15-second testimony: put the frame in order
-    Life before Jesus
-    How I met Jesus
-    Life now
-    Closing question {note: For example: "Do you have a story like that?"}
+diagram: Label the 15-second testimony {drawing: testimony}
+    intro: There was a time in my life {note: The intro. It leads straight into your life before Christ.}
+    before: Before Christ | life before Christ | before Jesus | before {note: Two words that describe your life before Christ, such as selfish and suicidal.}
+    met: Met Jesus | how I met Jesus | meeting Jesus | encounter {note: One word about how you met Jesus, such as forgiven.}
+    after: After | life after | after Christ | life now {note: Two words that describe your life since, such as serve and purpose.}
+    question: Do you have a story like that? {note: Ask it, then listen. Their answer shows whether to share the gospel next.}
 
-# Write your testimony on indented lines beneath this line, about 25 words per line.
-# Each line becomes one fill-in card: a few words are hidden at first, and more as you get better.
-cloze: My 15-second testimony
+cloze: 15-second testimony, the frame
+    There was a time in my life... Two words before Christ, one about meeting Jesus, two words after. Then ask: Do you have a story like that?
+
+# Your own testimony: take out the # in front of the six lines below and put in your own five words.
+# Or, in the Library: Add a diagram, choose the 15-second testimony drawing, and fill in
+# before-1, before-2, encounter, after-1 and after-2.
+#
+# diagram: My 15-second testimony {drawing: testimony}
+#     before-1: Selfish
+#     before-2: Suicidal
+#     encounter: Forgiven
+#     after-1: Serve
+#     after-2: Purpose

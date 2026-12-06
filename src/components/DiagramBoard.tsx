@@ -39,6 +39,11 @@ export function DiagramBoard(props: DiagramBoardProps) {
         return <p className="problem error">This card uses an unknown drawing, "{props.card.drawingName}".</p>;
     }
 
+    const usedRegionKeys = new Set<string>();
+    for (let regionIndex = 0; regionIndex < props.card.regions.length; regionIndex++) {
+        usedRegionKeys.add(props.card.regions[regionIndex].regionKey);
+    }
+
     const placedElements = [];
     for (let regionIndex = 0; regionIndex < props.card.regions.length; regionIndex++) {
         const region = props.card.regions[regionIndex];
@@ -117,7 +122,7 @@ export function DiagramBoard(props: DiagramBoardProps) {
     return (
         <div className="diagram-board">
             <svg viewBox={`0 0 ${layout.viewBoxWidth} ${layout.viewBoxHeight}`} className="diagram-art" role="img" aria-label={`${layout.title} drawing`}>
-                <DiagramArt drawingName={layout.drawingName} />
+                <DiagramArt drawingName={layout.drawingName} usedRegionKeys={usedRegionKeys} />
             </svg>
             {placedElements}
         </div>

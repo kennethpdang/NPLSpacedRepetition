@@ -65,6 +65,18 @@ export interface OrderExercise {
     lineNumber: number;
 }
 
+// A groups: block. Each group is a heading line with its items indented beneath it.
+// The items are shown shuffled and dropped into the slots of the group they belong to;
+// with (ordered) on the block line, they must also be in order within each group.
+export interface GroupsExercise {
+    prompt: string;
+    reference: string;
+    note: string;
+    ordered: boolean;
+    groups: OutlineLine[];
+    lineNumber: number;
+}
+
 // One label of a diagram: block, written as "regionKey: Label".
 export interface DiagramRegionLine {
     regionKey: string;
@@ -96,6 +108,7 @@ export interface ToolDefinition {
     exactTexts: PassageText[];
     clozeTexts: PassageText[];
     orderExercises: OrderExercise[];
+    groupsExercises: GroupsExercise[];
     diagramExercises: DiagramExercise[];
     problems: ContentProblem[];
 }

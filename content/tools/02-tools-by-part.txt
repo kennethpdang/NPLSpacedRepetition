@@ -3,7 +3,38 @@
 @status unverified
 @source PROMPT.md starter deck: which tools belong to each part of the Four Fields.
 
-# This outline makes no cards for now. Add the line "@options flashcards" above to practise it as typed flashcards.
+groups: Four Fields: put each tool in its part (1 of 2)
+    Entry
+        Oikos Map
+    Gospel
+        15-second testimony
+        3 Circles
+        Four Responses
+    Discipleship
+        Bridge to Discipleship
+        3/3rds
+        Commands of Christ
+        SWORD
+        Identity
+
+groups: Four Fields: put each tool in its part (2 of 2)
+    Church formation
+        Church Circle
+        Church start
+        Mature church
+    Leadership development
+        MAWL
+        Generational mapping
+        5 T's
+        Precision Harvesting
+        FATR
+        Elder Burger
+    Vision
+        Father's Heart
+        Brutal Facts
+        WIGTake
+
+# The outline below makes no cards for now. Add the line "@options flashcards" above to practise it as typed flashcards.
 
 Entry tools {prompt: Four Fields, Entry: name the tool}
     Oikos Map

@@ -151,6 +151,14 @@ describe("the prompt's checks", () => {
         const allCards = starterDeck.cards.concat(flashcardDeck.cards);
         for (let cardIndex = 0; cardIndex < allCards.length; cardIndex++) {
             const card = allCards[cardIndex];
+            // A groups card shows its items already split into groups: at most 7 in a group, 12 in all.
+            if (card.kind === "groups") {
+                for (let groupIndex = 0; groupIndex < card.groups.length; groupIndex++) {
+                    expect(card.groups[groupIndex].items.length, card.prompt).toBeLessThanOrEqual(7);
+                }
+                expect(answerItemsOf(card).length, card.prompt).toBeLessThanOrEqual(12);
+                continue;
+            }
             expect(answerItemsOf(card).length, card.prompt).toBeLessThanOrEqual(7);
             if ((card.kind === "exact" && !card.isWholePassage) || card.kind === "cloze") {
                 expect(card.words.length, card.prompt).toBeLessThanOrEqual(30);

@@ -107,6 +107,78 @@ export function OrderForm(props: ShortFormProps) {
     );
 }
 
+// One group per line, written as "Heading: item, item, item".
+function toGroupLines(multilineText: string): string[] {
+    const groupLines: string[] = [];
+    const rawLines = multilineText.split(/\r?\n/);
+    for (let lineIndex = 0; lineIndex < rawLines.length; lineIndex++) {
+        const colonIndex = rawLines[lineIndex].indexOf(":");
+        if (colonIndex === -1) {
+            continue;
+        }
+        const heading = rawLines[lineIndex].slice(0, colonIndex).trim();
+        const itemTexts = rawLines[lineIndex].slice(colonIndex + 1).split(",");
+        const itemLines: string[] = [];
+        for (let itemIndex = 0; itemIndex < itemTexts.length; itemIndex++) {
+            const itemText = itemTexts[itemIndex].trim();
+            if (itemText.length > 0) {
+                itemLines.push("        " + itemText);
+            }
+        }
+        if (heading.length > 0 && itemLines.length > 0) {
+            groupLines.push("    " + heading);
+            for (let itemIndex = 0; itemIndex < itemLines.length; itemIndex++) {
+                groupLines.push(itemLines[itemIndex]);
+            }
+        }
+    }
+    return groupLines;
+}
+
+function countGroupHeadings(groupLines: string[]): number {
+    let headingCount = 0;
+    for (let lineIndex = 0; lineIndex < groupLines.length; lineIndex++) {
+        if (!groupLines[lineIndex].startsWith("        ")) {
+            headingCount += 1;
+        }
+    }
+    return headingCount;
+}
+
+// The short form for sorting into groups: a prompt, then one line per group with its items.
+export function GroupsForm(props: ShortFormProps) {
+    const [prompt, setPrompt] = useState("");
+    const [groupsText, setGroupsText] = useState("");
+    const [isOrdered, setIsOrdered] = useState(false);
+    const groupLines = toGroupLines(groupsText);
+    const canAdd = prompt.trim().length > 0 && countGroupHeadings(groupLines) >= 2;
+
+    return (
+        <div className="short-form">
+            <h3>Add a groups exercise</h3>
+            <input type="text" value={prompt} placeholder="Prompt, such as 3/3rds: put each part in its third" onChange={(changeEvent) => {
+                setPrompt(changeEvent.target.value);
+            }} />
+            <textarea rows={4} value={groupsText} placeholder={"One group per line: the heading, a colon, then its items.\nLook back: Care, Worship, Loving accountability, Vision\nLook up: New lesson, Practice"} onChange={(changeEvent) => {
+                setGroupsText(changeEvent.target.value);
+            }} />
+            <label className="checkbox-label">
+                <input type="checkbox" checked={isOrdered} onChange={(changeEvent) => {
+                    setIsOrdered(changeEvent.target.checked);
+                }} />
+                The order within each group counts
+            </label>
+            <button type="button" className="secondary-button" disabled={!canAdd} onClick={() => {
+                const orderedText = isOrdered ? " (ordered)" : "";
+                props.onAppend(`groups: ${prompt.trim()}${orderedText}\n${groupLines.join("\n")}`);
+                setPrompt("");
+                setGroupsText("");
+                setIsOrdered(false);
+            }}>Add groups exercise</button>
+        </div>
+    );
+}
+
 // The short form for a diagram: pick a drawing, then type the label for each of its places.
 export function DiagramForm(props: ShortFormProps) {
     const layouts = listDiagramLayouts();
