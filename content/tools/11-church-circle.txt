@@ -1,0 +1,29 @@
+@tool Church Circle
+@part Church formation
+@status unverified
+@source Circle rules from PROMPT.md (Steve Smith, "The Bare Essentials of Helping Groups Become Churches"). The elements and symbols were chosen by Claude from common Church Circle practice; confirm them against your team's version.
+
+Church Circle, Acts 2:42 {prompt: Church Circle: name the four elements of Acts 2:42}
+    Word | Bible | teaching {ref: Acts 2:42} {note: Symbol: a book.}
+    Fellowship | love {ref: Acts 2:42} {note: Symbol: a heart.}
+    Lord's Supper | communion | breaking bread {ref: Acts 2:42} {note: Symbol: a cup.}
+    Prayer | pray {ref: Acts 2:42} {note: Symbol: praying hands.}
+
+Church Circle, the other elements {prompt: Church Circle: name the five other elements}
+    Baptism | baptize {ref: Acts 2:41} {note: Symbol: water.}
+    Giving | give {ref: Acts 2:45} {note: Symbol: a dollar sign.}
+    Praise | worship {ref: Acts 2:47} {note: Symbol: raised hands.}
+    Evangelism | sharing the gospel | share {ref: Acts 2:47} {note: Symbol: an arrow pointing out.}
+    Leaders | leadership {note: Symbol: a smiling face. Leaders are appointed as the church matures (Acts 14:23).}
+
+keyed: Church Circle: what does a dotted circle mean? {precision: phrase}
+    Not yet a church | not a church
+
+keyed: Church Circle: what does a solid circle mean? {precision: phrase}
+    Committed to being a church | committed
+
+keyed: Church Circle: what does a symbol inside the circle mean? {precision: phrase}
+    The group practises that element | practices | practicing
+
+keyed: Church Circle: what does a symbol outside the circle mean? {precision: phrase}
+    The group does not practise that element yet | not practicing | not yet

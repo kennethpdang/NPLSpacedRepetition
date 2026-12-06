@@ -1,0 +1,30 @@
+@tool Father's Heart
+@part Vision
+@status unverified
+@source Your description: a heart with Matthew 24:14, 2 Peter 3:8-10 and Romans 15:19-23 around it, John 15 at the bottom left (the man with a heart) and Matthew 6 at the bottom right (the man praying). Verse text: Berean Standard Bible (public domain); replace it with your translation if you use another.
+
+Father's Heart, around the heart {prompt: Father's Heart: name the three passages around the heart}
+    Matthew 24:14 {note: This gospel of the kingdom will be preached in all the world, and then the end will come.}
+    2 Peter 3:8-10 {note: The Lord is patient, not wanting anyone to perish.}
+    Romans 15:19-23 {note: Paul fully proclaimed the gospel until there were no further opportunities in those regions.}
+
+Father's Heart, beneath the heart (ordered) {prompt: Father's Heart: name the passages at the bottom left and bottom right}
+    John 15 | abide {note: Bottom left, the man with a heart: abide in Jesus and bear much fruit.}
+    Matthew 6 | pray {note: Bottom right, the man praying: pray to your Father in secret.}
+
+exact: Matthew 24:14 {ref: Matthew 24:14}
+    And this gospel of the kingdom will be preached in all the world as a testimony to all nations, and then the end will come.
+
+exact: 2 Peter 3:8-10 {ref: 2 Peter 3:8-10}
+    Beloved, do not let this one thing escape your notice: With the Lord a day is like a thousand years, and a thousand years are like a day.
+    The Lord is not slow in keeping His promise as some understand slowness, but is patient with you, not wanting anyone to perish but everyone to come to repentance.
+    But the Day of the Lord will come like a thief.
+    The heavens will disappear with a roar, the elements will be destroyed by fire, and the earth and its works will be laid bare.
+
+exact: Romans 15:19-23 {ref: Romans 15:19-23}
+    by the power of signs and wonders, and by the power of the Spirit of God.
+    So from Jerusalem all the way around to Illyricum, I have fully proclaimed the gospel of Christ.
+    In this way I have aspired to preach the gospel where Christ was not known, so that I would not be building on someone else's foundation.
+    Rather, as it is written: "Those who were not told about Him will see, and those who have not heard will understand."
+    That is why I have often been hindered from coming to you.
+    But now that there are no further opportunities for me in these regions, and since I have longed for many years to visit you,

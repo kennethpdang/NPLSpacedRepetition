@@ -1,0 +1,11 @@
+@tool 5 T's
+@part Leadership development
+@status unverified
+@source PROMPT.md starter deck. The key questions were chosen by Claude; confirm them against your team's version.
+
+The Strategy Coordinator's 5 T's {prompt: The Strategy Coordinator's 5 T's: name all 5}
+    Target {note: Key question: who, and where, am I trying to reach?}
+    Tools {note: Key question: which simple, reproducible tools will we use?}
+    Teaming {note: Key question: who will I work with?}
+    Training {note: Key question: how will we train people who train others?}
+    Tracking {note: Key question: how will we measure progress, generation by generation?}

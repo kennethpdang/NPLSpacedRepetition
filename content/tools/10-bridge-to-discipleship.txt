@@ -1,0 +1,12 @@
+@tool Bridge to Discipleship
+@part Discipleship
+@status unverified
+@source PROMPT.md starter deck (your wording).
+
+Bridge to Discipleship, next steps for new believers (ordered) {ref: Acts 2:36-42} {prompt: Bridge to Discipleship: name the six next steps for new believers, in order}
+    Jesus is King and Messiah | Lord and Christ {ref: Acts 2:36}
+    Repentance | repent {ref: Acts 2:38}
+    Baptism | baptize {ref: Acts 2:38}
+    Holy Spirit {ref: Acts 2:38}
+    This promise is for you and all those far off {ref: Acts 2:39}
+    Gathering as church {ref: Acts 2:42}

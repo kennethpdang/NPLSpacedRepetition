@@ -1,0 +1,22 @@
+@tool Oikos Map
+@part Entry
+@status unverified
+@source General description chosen by Claude (not your own map). Confirm it against your team's training or replace it.
+
+Oikos Map, how to draw it (ordered) {ref: Mark 5:19} {prompt: Oikos Map: name the six steps to draw it, in order}
+    Put yourself in the center | center {note: Draw yourself in the middle of the page.}
+    Draw your circles of relationship | circles {note: Family, friends, coworkers, neighbors and the groups you are part of.}
+    Write their names | names {note: As many people as you can think of in each circle.}
+    Mark who is far from God | mark {note: Mark each person as a believer, not yet a believer, or not sure.}
+    Pray for them | pray {note: Ask God to prepare them and to show you a person of peace.}
+    Share with them | share {note: Share your story and the gospel, starting with those who are open.}
+
+Oikos Map, the circles {prompt: Oikos Map: name the five circles of relationship}
+    Family
+    Friends
+    Coworkers | classmates | work | school
+    Neighbors
+    Groups | activities | hobbies {note: Teams, clubs, the gym and other places you see the same people regularly.}
+
+keyed: What does the Greek word "oikos" mean?
+    Household | network | relationships {note: A person's household: the family and friends they live among (Acts 10:24; Acts 16:31).}

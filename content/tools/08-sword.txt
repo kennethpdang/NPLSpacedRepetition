@@ -1,0 +1,10 @@
+@tool SWORD
+@part Discipleship
+@status unverified
+@source PROMPT.md starter deck.
+
+SWORD, the four questions (ordered) {prompt: SWORD: name the four questions, in order}
+    Sin to avoid
+    Promise to claim
+    Example to follow
+    Command to obey

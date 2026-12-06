@@ -1,0 +1,16 @@
+@tool 3/3rds
+@part Discipleship
+@status unverified
+@source PROMPT.md starter deck (Three Thirds process).
+
+3/3rds (ordered)
+    Look Back (ordered)
+        Care
+        Worship
+        Accountability
+        Vision
+    Look Up
+        New lesson
+    Look Forward (ordered)
+        Practice
+        Set goals and pray

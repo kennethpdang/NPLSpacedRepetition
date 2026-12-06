@@ -1,0 +1,9 @@
+@tool Precision Harvesting
+@part Leadership development
+@status unverified
+@source "The leadership filters of Jesus", as summarized by Movements in America (movementsinamerica.substack.com). Chosen by Claude; confirm against your team's NPL document.
+
+Precision Harvesting, the leadership filters of Jesus {prompt: Precision Harvesting: name the three filters Jesus used}
+    Hard sayings {ref: John 6:60-66} {note: Hard teaching shows who stays.}
+    Parables {ref: Mark 4:10-11} {note: Those who come back and ask show hunger.}
+    Lordship issues | lordship {ref: Luke 9:23} {note: Will they obey Jesus as Lord, deny themselves and follow? Also Luke 6:46.}

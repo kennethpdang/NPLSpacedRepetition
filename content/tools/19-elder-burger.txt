@@ -1,0 +1,26 @@
+@tool Elder Burger
+@part Leadership development
+@status unverified
+@source Appoint Elders handout (your image). Vision: Matthew 24:13-14. SWORD discussion: Titus 1:5-9.
+
+Elder Burger (ordered) {prompt: Elder Burger: name the three layers, top to bottom}
+    Jesus is head {ref: Colossians 1:18} {note: The top bun.}
+    What elders do {note: The filling.} {prompt: Elder Burger: what do elders do? Name all 3}
+        Manage God's household {ref: Titus 1:7}
+        Hold firmly to Scripture {ref: Titus 1:9}
+        Encourage people to obey {ref: Titus 1:9}
+    Elders {ref: John 12:24-26} {note: The bottom bun.}
+
+Appoint Elders, what elders must be {prompt: Appoint Elders: name the two requirements for elders}
+    Meet the character requirements | character {ref: Titus 1:5-9}
+    Desire to lead | desire {ref: 1 Peter 5:1-2}
+
+Appoint Elders, how to do it (ordered) {prompt: Appoint Elders: name the four steps, in order}
+    Pray and fast for the Holy Spirit to lead | pray and fast {ref: Acts 14:23} {note: Also Acts 20:28.}
+    Go through this study with potential elders | potential elders
+    Go through this study with the church | with the church
+    Apostolic leaders or other elders lead the church to affirm the new elders | affirm
+
+keyed: Appoint Elders: in the SWORD discussion of Titus 1:5-9, which two categories sort an elder's qualities?
+    Personal character | character
+    Skills

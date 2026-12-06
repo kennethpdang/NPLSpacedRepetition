@@ -1,0 +1,17 @@
+@tool Four Fields
+@part Framework
+@status unverified
+@source PROMPT.md starter deck; Nathan and Kari Shank, Four Fields of Kingdom Growth.
+
+Four Fields, the fields (ordered) {ref: Mark 4:26-29}
+    Empty field
+    Seeded field
+    Growing field
+    Harvest field
+
+Four Fields, the five parts (ordered)
+    Entry {note: Empty field: find people of peace.}
+    Gospel {note: Seeded field: share the gospel.}
+    Discipleship {note: Growing field: teach new believers to obey.}
+    Church formation {note: Harvest field: gather new believers into churches.}
+    Leadership development {note: The center: develop leaders who multiply.}

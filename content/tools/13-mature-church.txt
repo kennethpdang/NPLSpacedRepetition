@@ -1,0 +1,26 @@
+@tool Mature church
+@part Church formation
+@status unverified
+@source Handy Guide to Mature Church (your image). Beyond the 1 Head, Jesus, these are marks on the journey, not the starting point for a church nor the final destination.
+
+Mature church, the right hand (ordered) {prompt: Mature church: name the five elements, from 1 to 5}
+    Head {ref: Ephesians 1:22-23} {note: 1 Head. Also Colossians 1:18.} {prompt: Mature church: who is the 1 Head?}
+        Jesus Christ | Jesus
+    Authorities {prompt: Mature church: name the 2 Authorities}
+        Scripture | Word {ref: 2 Timothy 3:16-17}
+        Holy Spirit | Spirit {ref: John 14:26}
+    Servant roles | servants {prompt: Mature church: name the 3 Servant Roles}
+        Priesthood | every believer | priest {ref: 1 Peter 2:9} {note: Every believer. Also Revelation 1:6; Ephesians 4:11.}
+        Elder {ref: 1 Timothy 3:1-7} {note: Also Acts 14:23; Titus 1:5-9.}
+        Deacon {ref: 1 Timothy 3:8-13} {note: Also Acts 6:1-6.}
+    Selfs {prompt: Mature church: name the 4 Selfs}
+        Self-governing {ref: Acts 6:1-7} {note: Also Hebrews 4:16; Hebrews 4:12.}
+        Self-supporting {ref: Acts 2:44-45} {note: Also Acts 4:34-36; 11:29; 2 Corinthians 9:10-15; Philippians 4:14-19; 1 Thessalonians 2:8-9.}
+        Self-reproducing {ref: 1 Thessalonians 1:7-8} {note: Also Acts 19:10; Philemon 1:6.}
+        Self-correcting {ref: 2 Corinthians 10:5} {note: Also 2 Timothy 3:16-17; Acts 17:11.}
+    Parts of kingdom multiplication | parts (ordered) {ref: Mark 4:26-29} {prompt: Mature church: name the 5 Parts of Kingdom Multiplication, in order}
+        Go
+        Gospel
+        Grow
+        Gather
+        Guide {note: Develop elders and new sent ones.}

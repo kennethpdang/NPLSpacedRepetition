@@ -1,0 +1,10 @@
+@tool MAWL
+@part Leadership development
+@status unverified
+@source PROMPT.md starter deck. Notes chosen by Claude.
+
+MAWL (ordered)
+    Model {note: I do, you watch.}
+    Assist {note: You do, I help.}
+    Watch {note: You do, I watch.}
+    Launch | leave {note: You do, and pass it on to someone else.}
