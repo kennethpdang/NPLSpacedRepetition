@@ -3,14 +3,16 @@
 @status unverified
 @source PROMPT.md starter deck (Three Thirds process).
 
-3/3rds (ordered)
-    Look Back (ordered)
-        Care
-        Worship
-        Accountability
-        Vision
+order: Reconstruct a 3/3rds gathering in the correct order
+    Look Back
     Look Up
-        New lesson
-    Look Forward (ordered)
-        Practice
-        Set goals and pray
+    Look Forward
+
+order: 3/3rds: put the whole gathering in order, step by step
+    Care {note: Look Back}
+    Worship {note: Look Back}
+    Accountability {note: Look Back}
+    Vision {note: Look Back}
+    New lesson {note: Look Up}
+    Practice {note: Look Forward}
+    Set goals and pray {note: Look Forward}

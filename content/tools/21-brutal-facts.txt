@@ -1,10 +1,10 @@
 @tool Brutal Facts
 @part Vision
 @status unverified
-@source General description chosen by Claude: face the facts of lostness in an area before asking what it will take (WIGTake). The Calculator tab shows the numbers. Confirm against your team's version.
+@source General description chosen by Claude: face the facts of lostness in an area before asking what it will take (WIGTake). The WIGTake tab shows the numbers. Confirm against your team's version.
 
-Brutal Facts, what to find for an area (ordered) {prompt: Brutal Facts: name the four facts to find for an area, in order}
+order: Brutal Facts: put the four facts to find for an area in order
     Population {note: How many people live in the area.}
-    Believers | evangelicals {note: How many follow Jesus, often given as the evangelical percentage.}
-    Lostness | lost {note: How many do not follow Jesus: population minus believers.}
-    Churches | reproducing churches {note: How many churches there are, and how many are starting new churches.}
+    Believers {note: How many follow Jesus, often given as the evangelical percentage.}
+    Lostness {note: How many do not follow Jesus: population minus believers.}
+    Churches {note: How many churches there are, and how many are starting new churches.}

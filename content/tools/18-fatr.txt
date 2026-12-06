@@ -3,8 +3,8 @@
 @status unverified
 @source PROMPT.md starter deck.
 
-FATR (ordered) {ref: 2 Timothy 2:2}
+order: FATR: put the four marks of a person to invest in, in order {ref: 2 Timothy 2:2}
     Faithful {note: does what they say they'll do}
     Available {note: makes time to be invested in}
     Teachable {note: takes correction}
-    Reproducing | reproducible {note: passes on what they learn}
+    Reproducing {note: passes on what they learn}

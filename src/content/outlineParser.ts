@@ -1,9 +1,14 @@
+import { findDiagramLayout, findRegionAnchor, listDrawingNames, listRegionKeys } from "../diagrams/diagramLayouts";
+import { normalizeForKey } from "../matching/textNormalizer";
 import {
     TOOL_PARTS,
     type ContentProblem,
-    type ExactText,
+    type DiagramExercise,
+    type DiagramRegionLine,
     type KeyedQuestion,
+    type OrderExercise,
     type OutlineLine,
+    type PassageText,
     type Precision,
     type ToolDefinition,
     type ToolPart,
@@ -13,6 +18,7 @@ export const MAXIMUM_ITEMS_PER_CARD = 7;
 
 const ORDERED_MARKER = "(ordered)";
 const ANNOTATION_PATTERN = /\{\s*([a-zA-Z]+)\s*:\s*([^}]*)\}/g;
+const REGION_LINE_PATTERN = /^([a-zA-Z][a-zA-Z0-9-]*)\s*:\s*(.*)$/;
 const TAB_WIDTH = 4;
 
 interface ParsedLineText {
@@ -20,8 +26,9 @@ interface ParsedLineText {
     note: string;
     reference: string;
     customPrompt: string;
+    drawingName: string;
     ordered: boolean;
-    precision: Precision;
+    precision: Precision | null;
 }
 
 interface OutlineStackEntry {
@@ -33,7 +40,9 @@ type OpenBlock =
     | { kind: "none" }
     | { kind: "outline"; stack: OutlineStackEntry[] }
     | { kind: "keyed"; keyedQuestion: KeyedQuestion }
-    | { kind: "exact"; exactText: ExactText };
+    | { kind: "passage"; passage: PassageText }
+    | { kind: "order"; orderExercise: OrderExercise }
+    | { kind: "diagram"; diagramExercise: DiagramExercise };
 
 function measureIndentation(rawLine: string): number {
     let indentation = 0;
@@ -56,8 +65,9 @@ export function parseLineText(rawText: string, lineNumber: number, problems: Con
         note: "",
         reference: "",
         customPrompt: "",
+        drawingName: "",
         ordered: false,
-        precision: "keyword",
+        precision: null,
     };
 
     let remainingText = rawText.replace(ANNOTATION_PATTERN, (wholeMatch: string, annotationName: string, annotationValue: string) => {
@@ -69,6 +79,8 @@ export function parseLineText(rawText: string, lineNumber: number, problems: Con
             parsed.reference = value;
         } else if (annotationKey === "prompt") {
             parsed.customPrompt = value;
+        } else if (annotationKey === "drawing") {
+            parsed.drawingName = value.toLowerCase();
         } else if (annotationKey === "precision") {
             if (value.toLowerCase() === "phrase") {
                 parsed.precision = "phrase";
@@ -84,7 +96,7 @@ export function parseLineText(rawText: string, lineNumber: number, problems: Con
         } else {
             problems.push({
                 lineNumber: lineNumber,
-                message: `Unknown annotation "${wholeMatch}". Known ones are note, ref, prompt and precision.`,
+                message: `Unknown annotation "${wholeMatch}". Known ones are note, ref, prompt, precision and drawing.`,
                 severity: "warning",
             });
         }
@@ -106,6 +118,13 @@ export function parseLineText(rawText: string, lineNumber: number, problems: Con
     return parsed;
 }
 
+function precisionOrDefault(precision: Precision | null, defaultPrecision: Precision): Precision {
+    if (precision === null) {
+        return defaultPrecision;
+    }
+    return precision;
+}
+
 function createOutlineLine(rawText: string, lineNumber: number, problems: ContentProblem[]): OutlineLine {
     const parsed = parseLineText(rawText, lineNumber, problems);
     if (parsed.wordings.length === 0) {
@@ -122,7 +141,7 @@ function createOutlineLine(rawText: string, lineNumber: number, problems: Conten
         reference: parsed.reference,
         customPrompt: parsed.customPrompt,
         ordered: parsed.ordered,
-        precision: parsed.precision,
+        precision: precisionOrDefault(parsed.precision, "keyword"),
         children: [],
         lineNumber: lineNumber,
     };
@@ -135,13 +154,37 @@ function createEmptyTool(fileName: string): ToolDefinition {
         part: "Framework",
         status: "unverified",
         source: "",
+        generateFlashcards: false,
         generateNextCards: false,
         generateReverseCards: false,
         outlineRoots: [],
         keyedQuestions: [],
         exactTexts: [],
+        clozeTexts: [],
+        orderExercises: [],
+        diagramExercises: [],
         problems: [],
     };
+}
+
+function applyOptions(tool: ToolDefinition, optionsText: string, lineNumber: number): void {
+    const optionNames = optionsText.toLowerCase().split(/[\s,]+/);
+    for (let optionIndex = 0; optionIndex < optionNames.length; optionIndex++) {
+        const optionName = optionNames[optionIndex];
+        if (optionName === "flashcards") {
+            tool.generateFlashcards = true;
+        } else if (optionName === "next") {
+            tool.generateNextCards = true;
+        } else if (optionName === "reverse") {
+            tool.generateReverseCards = true;
+        } else if (optionName.length > 0) {
+            tool.problems.push({
+                lineNumber: lineNumber,
+                message: `Unknown option "${optionName}". Known options are flashcards, next and reverse.`,
+                severity: "warning",
+            });
+        }
+    }
 }
 
 function applyHeaderLine(tool: ToolDefinition, headerText: string, lineNumber: number): void {
@@ -173,21 +216,7 @@ function applyHeaderLine(tool: ToolDefinition, headerText: string, lineNumber: n
     } else if (headerName === "source") {
         tool.source = headerValue;
     } else if (headerName === "options") {
-        const optionNames = headerValue.toLowerCase().split(/[\s,]+/);
-        for (let optionIndex = 0; optionIndex < optionNames.length; optionIndex++) {
-            const optionName = optionNames[optionIndex];
-            if (optionName === "next") {
-                tool.generateNextCards = true;
-            } else if (optionName === "reverse") {
-                tool.generateReverseCards = true;
-            } else if (optionName.length > 0) {
-                tool.problems.push({
-                    lineNumber: lineNumber,
-                    message: `Unknown option "${optionName}". Known options are next and reverse.`,
-                    severity: "warning",
-                });
-            }
-        }
+        applyOptions(tool, headerValue, lineNumber);
     } else {
         tool.problems.push({
             lineNumber: lineNumber,
@@ -199,6 +228,58 @@ function applyHeaderLine(tool: ToolDefinition, headerText: string, lineNumber: n
 
 function startsWithKeyword(trimmedLine: string, keyword: string): boolean {
     return trimmedLine.toLowerCase().startsWith(keyword);
+}
+
+function createPassage(blockText: string, lineNumber: number, problems: ContentProblem[]): PassageText {
+    const parsed = parseLineText(blockText, lineNumber, problems);
+    return {
+        title: parsed.wordings.join(" | "),
+        reference: parsed.reference,
+        note: parsed.note,
+        segments: [],
+        lineNumber: lineNumber,
+    };
+}
+
+function createOrderExercise(blockText: string, lineNumber: number, problems: ContentProblem[]): OrderExercise {
+    const parsed = parseLineText(blockText, lineNumber, problems);
+    return {
+        prompt: parsed.wordings.join(" | "),
+        reference: parsed.reference,
+        note: parsed.note,
+        items: [],
+        lineNumber: lineNumber,
+    };
+}
+
+// Diagram labels must match their whole wording unless the block says {precision: keyword}.
+function createDiagramExercise(blockText: string, lineNumber: number, problems: ContentProblem[]): DiagramExercise {
+    const parsed = parseLineText(blockText, lineNumber, problems);
+    return {
+        prompt: parsed.wordings.join(" | "),
+        drawingName: parsed.drawingName,
+        reference: parsed.reference,
+        note: parsed.note,
+        precision: precisionOrDefault(parsed.precision, "phrase"),
+        regions: [],
+        lineNumber: lineNumber,
+    };
+}
+
+function parseRegionLine(trimmedLine: string, lineNumber: number, problems: ContentProblem[]): DiagramRegionLine | null {
+    const match = REGION_LINE_PATTERN.exec(trimmedLine);
+    if (match === null) {
+        problems.push({
+            lineNumber: lineNumber,
+            message: "Start each label with its place in the drawing and a colon, such as \"entry: Entry\".",
+            severity: "error",
+        });
+        return null;
+    }
+    return {
+        regionKey: match[1].toLowerCase(),
+        label: createOutlineLine(match[2], lineNumber, problems),
+    };
 }
 
 function checkOutlineLine(line: OutlineLine, isRoot: boolean, problems: ContentProblem[]): void {
@@ -221,98 +302,111 @@ function checkOutlineLine(line: OutlineLine, isRoot: boolean, problems: ContentP
     }
 }
 
-export function parseToolFile(fileName: string, fileText: string): ToolDefinition {
-    const tool = createEmptyTool(fileName);
-    const rawLines = fileText.split(/\r?\n/);
-    let openBlock: OpenBlock = { kind: "none" };
-
-    for (let lineIndex = 0; lineIndex < rawLines.length; lineIndex++) {
-        const rawLine = rawLines[lineIndex];
-        const lineNumber = lineIndex + 1;
-        const trimmedLine = rawLine.trim();
-
-        if (trimmedLine.length === 0) {
-            continue;
+function checkOrderExercise(orderExercise: OrderExercise, problems: ContentProblem[]): void {
+    if (orderExercise.items.length < 2) {
+        problems.push({
+            lineNumber: orderExercise.lineNumber,
+            message: `"${orderExercise.prompt}" needs at least 2 items beneath it to put in order.`,
+            severity: "warning",
+        });
+    }
+    if (orderExercise.items.length > MAXIMUM_ITEMS_PER_CARD) {
+        problems.push({
+            lineNumber: orderExercise.lineNumber,
+            message: `"${orderExercise.prompt}" has ${orderExercise.items.length} items. Please keep it to at most ${MAXIMUM_ITEMS_PER_CARD}; until then it is split into consecutive cards.`,
+            severity: "warning",
+        });
+    }
+    const seenTexts = new Set<string>();
+    for (let itemIndex = 0; itemIndex < orderExercise.items.length; itemIndex++) {
+        const item = orderExercise.items[itemIndex];
+        const itemKey = normalizeForKey(item.officialText);
+        if (seenTexts.has(itemKey)) {
+            problems.push({
+                lineNumber: item.lineNumber,
+                message: `"${item.officialText}" appears twice, so its two places cannot be told apart.`,
+                severity: "warning",
+            });
         }
-        if (trimmedLine.startsWith("#")) {
-            continue;
-        }
+        seenTexts.add(itemKey);
+    }
+}
 
-        const indentation = measureIndentation(rawLine);
-
-        if (indentation === 0) {
-            if (trimmedLine.startsWith("@")) {
-                applyHeaderLine(tool, trimmedLine, lineNumber);
-                openBlock = { kind: "none" };
-            } else if (startsWithKeyword(trimmedLine, "keyed:")) {
-                const parsed = parseLineText(trimmedLine.slice("keyed:".length), lineNumber, tool.problems);
-                const keyedQuestion: KeyedQuestion = {
-                    question: parsed.wordings.join(" | "),
-                    note: parsed.note,
-                    ordered: parsed.ordered,
-                    precision: parsed.precision,
-                    items: [],
-                    lineNumber: lineNumber,
-                };
-                tool.keyedQuestions.push(keyedQuestion);
-                openBlock = { kind: "keyed", keyedQuestion: keyedQuestion };
-            } else if (startsWithKeyword(trimmedLine, "exact:")) {
-                const parsed = parseLineText(trimmedLine.slice("exact:".length), lineNumber, tool.problems);
-                const exactText: ExactText = {
-                    title: parsed.wordings.join(" | "),
-                    reference: parsed.reference,
-                    note: parsed.note,
-                    segments: [],
-                    lineNumber: lineNumber,
-                };
-                tool.exactTexts.push(exactText);
-                openBlock = { kind: "exact", exactText: exactText };
-            } else {
-                const rootLine = createOutlineLine(trimmedLine, lineNumber, tool.problems);
-                tool.outlineRoots.push(rootLine);
-                openBlock = { kind: "outline", stack: [{ indentation: 0, line: rootLine }] };
-            }
-            continue;
-        }
-
-        if (openBlock.kind === "none") {
-            tool.problems.push({
-                lineNumber: lineNumber,
-                message: "This indented line has no line above it to belong to.",
+function checkDiagramExercise(diagramExercise: DiagramExercise, problems: ContentProblem[]): void {
+    const drawingList = listDrawingNames().join(", ");
+    if (diagramExercise.drawingName.length === 0) {
+        problems.push({
+            lineNumber: diagramExercise.lineNumber,
+            message: `"${diagramExercise.prompt}" needs a drawing, such as {drawing: four-fields}. Drawings: ${drawingList}.`,
+            severity: "error",
+        });
+        return;
+    }
+    const layout = findDiagramLayout(diagramExercise.drawingName);
+    if (layout === null) {
+        problems.push({
+            lineNumber: diagramExercise.lineNumber,
+            message: `Unknown drawing "${diagramExercise.drawingName}". Drawings: ${drawingList}.`,
+            severity: "error",
+        });
+        return;
+    }
+    if (diagramExercise.regions.length === 0) {
+        problems.push({
+            lineNumber: diagramExercise.lineNumber,
+            message: `"${diagramExercise.prompt}" has no labels yet. Add them on indented lines, such as "${layout.anchors[0].regionKey}: …".`,
+            severity: "warning",
+        });
+    }
+    const seenKeys = new Set<string>();
+    for (let regionIndex = 0; regionIndex < diagramExercise.regions.length; regionIndex++) {
+        const region = diagramExercise.regions[regionIndex];
+        if (findRegionAnchor(layout, region.regionKey) === null) {
+            problems.push({
+                lineNumber: region.label.lineNumber,
+                message: `"${region.regionKey}" is not a place in the ${layout.drawingName} drawing. Its places are: ${listRegionKeys(layout).join(", ")}.`,
                 severity: "error",
             });
-        } else if (openBlock.kind === "keyed") {
-            openBlock.keyedQuestion.items.push(createOutlineLine(trimmedLine, lineNumber, tool.problems));
-        } else if (openBlock.kind === "exact") {
-            openBlock.exactText.segments.push(trimmedLine);
-        } else {
-            const stack = openBlock.stack;
-            while (stack.length > 0 && stack[stack.length - 1].indentation >= indentation) {
-                stack.pop();
-            }
-            if (stack.length === 0) {
-                tool.problems.push({
-                    lineNumber: lineNumber,
-                    message: "This line is indented less than the line it belongs to.",
-                    severity: "error",
-                });
-            } else {
-                const childLine = createOutlineLine(trimmedLine, lineNumber, tool.problems);
-                stack[stack.length - 1].line.children.push(childLine);
-                stack.push({ indentation: indentation, line: childLine });
-            }
+        } else if (seenKeys.has(region.regionKey)) {
+            problems.push({
+                lineNumber: region.label.lineNumber,
+                message: `"${region.regionKey}" is labelled twice in this diagram.`,
+                severity: "error",
+            });
+        }
+        seenKeys.add(region.regionKey);
+    }
+}
+
+function checkPassages(passages: PassageText[], problems: ContentProblem[]): void {
+    for (let passageIndex = 0; passageIndex < passages.length; passageIndex++) {
+        const passage = passages[passageIndex];
+        if (passage.segments.length === 0) {
+            problems.push({
+                lineNumber: passage.lineNumber,
+                message: `"${passage.title}" has no text yet. Add it on indented lines beneath.`,
+                severity: "warning",
+            });
         }
     }
+}
 
+function checkTool(tool: ToolDefinition): void {
     if (tool.name.length === 0) {
         tool.problems.push({
             lineNumber: 1,
             message: "The file needs a line such as \"@tool SWORD\" that names the tool.",
             severity: "error",
         });
-        tool.name = fileName;
+        tool.name = tool.fileName;
     }
-
+    if ((tool.generateNextCards || tool.generateReverseCards) && !tool.generateFlashcards) {
+        tool.problems.push({
+            lineNumber: 1,
+            message: "The next and reverse options add to the typed flashcards, so they only work together with the flashcards option.",
+            severity: "warning",
+        });
+    }
     for (let rootIndex = 0; rootIndex < tool.outlineRoots.length; rootIndex++) {
         checkOutlineLine(tool.outlineRoots[rootIndex], true, tool.problems);
     }
@@ -326,16 +420,120 @@ export function parseToolFile(fileName: string, fileText: string): ToolDefinitio
             });
         }
     }
-    for (let exactIndex = 0; exactIndex < tool.exactTexts.length; exactIndex++) {
-        const exactText = tool.exactTexts[exactIndex];
-        if (exactText.segments.length === 0) {
+    for (let orderIndex = 0; orderIndex < tool.orderExercises.length; orderIndex++) {
+        checkOrderExercise(tool.orderExercises[orderIndex], tool.problems);
+    }
+    for (let diagramIndex = 0; diagramIndex < tool.diagramExercises.length; diagramIndex++) {
+        checkDiagramExercise(tool.diagramExercises[diagramIndex], tool.problems);
+    }
+    checkPassages(tool.exactTexts, tool.problems);
+    checkPassages(tool.clozeTexts, tool.problems);
+}
+
+// An unindented line either is a header (@tool), starts a block (keyed:, exact:, cloze:, order:,
+// diagram:) or starts an outline. Indented lines belong to the block or outline above them.
+function openBlockAt(tool: ToolDefinition, trimmedLine: string, lineNumber: number): OpenBlock {
+    if (trimmedLine.startsWith("@")) {
+        applyHeaderLine(tool, trimmedLine, lineNumber);
+        return { kind: "none" };
+    }
+    if (startsWithKeyword(trimmedLine, "keyed:")) {
+        const parsed = parseLineText(trimmedLine.slice("keyed:".length), lineNumber, tool.problems);
+        const keyedQuestion: KeyedQuestion = {
+            question: parsed.wordings.join(" | "),
+            note: parsed.note,
+            ordered: parsed.ordered,
+            precision: precisionOrDefault(parsed.precision, "keyword"),
+            items: [],
+            lineNumber: lineNumber,
+        };
+        tool.keyedQuestions.push(keyedQuestion);
+        return { kind: "keyed", keyedQuestion: keyedQuestion };
+    }
+    if (startsWithKeyword(trimmedLine, "exact:")) {
+        const passage = createPassage(trimmedLine.slice("exact:".length), lineNumber, tool.problems);
+        tool.exactTexts.push(passage);
+        return { kind: "passage", passage: passage };
+    }
+    if (startsWithKeyword(trimmedLine, "cloze:")) {
+        const passage = createPassage(trimmedLine.slice("cloze:".length), lineNumber, tool.problems);
+        tool.clozeTexts.push(passage);
+        return { kind: "passage", passage: passage };
+    }
+    if (startsWithKeyword(trimmedLine, "order:")) {
+        const orderExercise = createOrderExercise(trimmedLine.slice("order:".length), lineNumber, tool.problems);
+        tool.orderExercises.push(orderExercise);
+        return { kind: "order", orderExercise: orderExercise };
+    }
+    if (startsWithKeyword(trimmedLine, "diagram:")) {
+        const diagramExercise = createDiagramExercise(trimmedLine.slice("diagram:".length), lineNumber, tool.problems);
+        tool.diagramExercises.push(diagramExercise);
+        return { kind: "diagram", diagramExercise: diagramExercise };
+    }
+    const rootLine = createOutlineLine(trimmedLine, lineNumber, tool.problems);
+    tool.outlineRoots.push(rootLine);
+    return { kind: "outline", stack: [{ indentation: 0, line: rootLine }] };
+}
+
+function addOutlineChild(stack: OutlineStackEntry[], trimmedLine: string, indentation: number, lineNumber: number, problems: ContentProblem[]): void {
+    while (stack.length > 0 && stack[stack.length - 1].indentation >= indentation) {
+        stack.pop();
+    }
+    if (stack.length === 0) {
+        problems.push({
+            lineNumber: lineNumber,
+            message: "This line is indented less than the line it belongs to.",
+            severity: "error",
+        });
+        return;
+    }
+    const childLine = createOutlineLine(trimmedLine, lineNumber, problems);
+    stack[stack.length - 1].line.children.push(childLine);
+    stack.push({ indentation: indentation, line: childLine });
+}
+
+export function parseToolFile(fileName: string, fileText: string): ToolDefinition {
+    const tool = createEmptyTool(fileName);
+    const rawLines = fileText.split(/\r?\n/);
+    let openBlock: OpenBlock = { kind: "none" };
+
+    for (let lineIndex = 0; lineIndex < rawLines.length; lineIndex++) {
+        const rawLine = rawLines[lineIndex];
+        const lineNumber = lineIndex + 1;
+        const trimmedLine = rawLine.trim();
+
+        if (trimmedLine.length === 0 || trimmedLine.startsWith("#")) {
+            continue;
+        }
+
+        const indentation = measureIndentation(rawLine);
+        if (indentation === 0) {
+            openBlock = openBlockAt(tool, trimmedLine, lineNumber);
+            continue;
+        }
+
+        if (openBlock.kind === "none") {
             tool.problems.push({
-                lineNumber: exactText.lineNumber,
-                message: `"${exactText.title}" has no text yet. Add it on indented lines beneath.`,
-                severity: "warning",
+                lineNumber: lineNumber,
+                message: "This indented line has no line above it to belong to.",
+                severity: "error",
             });
+        } else if (openBlock.kind === "keyed") {
+            openBlock.keyedQuestion.items.push(createOutlineLine(trimmedLine, lineNumber, tool.problems));
+        } else if (openBlock.kind === "passage") {
+            openBlock.passage.segments.push(trimmedLine);
+        } else if (openBlock.kind === "order") {
+            openBlock.orderExercise.items.push(createOutlineLine(trimmedLine, lineNumber, tool.problems));
+        } else if (openBlock.kind === "diagram") {
+            const region = parseRegionLine(trimmedLine, lineNumber, tool.problems);
+            if (region !== null) {
+                openBlock.diagramExercise.regions.push(region);
+            }
+        } else {
+            addOutlineChild(openBlock.stack, trimmedLine, indentation, lineNumber, tool.problems);
         }
     }
 
+    checkTool(tool);
     return tool;
 }

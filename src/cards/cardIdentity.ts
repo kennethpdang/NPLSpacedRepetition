@@ -4,7 +4,8 @@ import { normalizeForKey } from "../matching/textNormalizer";
 // wordings, order and capitalization can change without touching the id, so review history
 // survives those edits. Adding or removing an item changes the id, so the card starts as new.
 
-function hashText(text: string): string {
+// A fast, stable 53-bit hash of a text (cyrb53). Also used to pick which words a cloze card hides.
+export function hashToNumber(text: string): number {
     let firstHash = 0xdeadbeef;
     let secondHash = 0x41c6ce57;
     for (let characterIndex = 0; characterIndex < text.length; characterIndex++) {
@@ -16,8 +17,11 @@ function hashText(text: string): string {
     firstHash ^= Math.imul(secondHash ^ (secondHash >>> 13), 3266489909);
     secondHash = Math.imul(secondHash ^ (secondHash >>> 16), 2246822507);
     secondHash ^= Math.imul(firstHash ^ (firstHash >>> 13), 3266489909);
-    const combinedHash = 4294967296 * (2097151 & secondHash) + (firstHash >>> 0);
-    return combinedHash.toString(36);
+    return 4294967296 * (2097151 & secondHash) + (firstHash >>> 0);
+}
+
+function hashText(text: string): string {
+    return hashToNumber(text).toString(36);
 }
 
 export function buildCardId(kindLabel: string, identityParts: string[]): string {

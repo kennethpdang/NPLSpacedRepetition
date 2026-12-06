@@ -9,6 +9,7 @@ export interface VerdictDetails {
 interface GradeVerdictProps {
     grade: Grade;
     details: VerdictDetails;
+    levelNote?: string;
 }
 
 export function GradeVerdict(props: GradeVerdictProps) {
@@ -18,6 +19,7 @@ export function GradeVerdict(props: GradeVerdictProps) {
                 {GRADE_LABELS[props.grade]}
                 <span className="grade-next"> · {props.details.nextReviewText}</span>
             </div>
+            {props.levelNote !== undefined && props.levelNote.length > 0 ? <p className="level-note">{props.levelNote}</p> : null}
             {props.details.suggestSplit ? (
                 <p className="split-warning">
                     You have missed this card {props.details.failCount} times. Consider splitting it into smaller cards in the Library.

@@ -3,6 +3,9 @@
 @status unverified
 @source PROMPT.md starter deck. The key questions were chosen by Claude; confirm them against your team's version.
 
+# This file makes no cards for now: it has no order, diagram or cloze exercise yet.
+# Add the line "@options flashcards" above to practise its outline as typed flashcards.
+
 The Strategy Coordinator's 5 T's {prompt: The Strategy Coordinator's 5 T's: name all 5}
     Target {note: Key question: who, and where, am I trying to reach?}
     Tools {note: Key question: which simple, reproducible tools will we use?}

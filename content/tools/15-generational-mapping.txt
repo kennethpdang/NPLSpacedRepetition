@@ -3,6 +3,9 @@
 @status unverified
 @source General description chosen by Claude from common generational mapping (GenMapper) practice. Confirm it against your team's version.
 
+# This file makes no cards for now: it has no order, diagram or cloze exercise yet.
+# Add the line "@options flashcards" above to practise its outline and keyed questions as typed flashcards.
+
 Generational mapping, what each circle records {prompt: Generational mapping: name the 7 things each church circle records}
     Leader's name | leader
     Place | location

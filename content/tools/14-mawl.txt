@@ -3,8 +3,8 @@
 @status unverified
 @source PROMPT.md starter deck. Notes chosen by Claude.
 
-MAWL (ordered)
+order: MAWL: put the four steps in order
     Model {note: I do, you watch.}
     Assist {note: You do, I help.}
     Watch {note: You do, I watch.}
-    Launch | leave {note: You do, and pass it on to someone else.}
+    Launch {note: You do, and pass it on to someone else. Also called Leave.}

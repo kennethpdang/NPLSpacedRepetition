@@ -1,0 +1,19 @@
+@tool Identity
+@part Discipleship
+@status unverified
+@source 2 Corinthians 5:17-21, Berean Standard Bible (public domain). The drawing and its six labels were chosen by Claude from the passage; confirm them against your team's version.
+
+diagram: Label who we are in Christ {drawing: identity} {ref: 2 Corinthians 5:17-21}
+    creation: New creation {ref: 2 Corinthians 5:17}
+    reconciled: Reconciled to God {ref: 2 Corinthians 5:18}
+    ministry: Ministry of reconciliation {ref: 2 Corinthians 5:18}
+    message: Message of reconciliation {ref: 2 Corinthians 5:19}
+    ambassadors: Ambassadors for Christ | ambassadors {ref: 2 Corinthians 5:20}
+    righteousness: Righteousness of God {ref: 2 Corinthians 5:21}
+
+cloze: 2 Corinthians 5:17-21 {ref: 2 Corinthians 5:17-21}
+    Therefore if anyone is in Christ, he is a new creation. The old has passed away. Behold, the new has come!
+    All this is from God, who reconciled us to Himself through Christ and gave us the ministry of reconciliation:
+    that God was reconciling the world to Himself in Christ, not counting men's trespasses against them. And He has committed to us the message of reconciliation.
+    Therefore we are ambassadors for Christ, as though God were making His appeal through us. We implore you on behalf of Christ: Be reconciled to God.
+    God made Him who knew no sin to be sin on our behalf, so that in Him we might become the righteousness of God.

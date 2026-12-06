@@ -10,50 +10,58 @@ Three common flashcard formats fail for this material:
 - **Multiple choice** turns into recognizing an answer's look without being able to produce it.
 - **Saying the answer aloud, then ticking a checklist** removes the typing but doubles the time per card, and self-grading is unreliable.
 
+The first version answered with one format for everything: type a few key words of each list. In use, that made every tool the same kind of card, and it helped memory less than hoped. The second version matches the exercise to the material instead.
+
 ## Decisions
 
-1. **Recall, never recognition.** Every card makes you produce the answer, and nothing shows answer options. Choosing from options takes less retrieval effort than producing an answer (Kang, McDermott & Roediger, 2007). Short-answer practice beat multiple-choice practice on later tests in several studies (Butler & Roediger, 2007; McDaniel, Roediger & McDermott, 2007), although others have found the two formats closer (Smith & Karpicke, 2014).
-2. **Typed key words, graded automatically.** For definition-like material, typing an answer beat retrieving it silently (Tauber et al., 2018). Typing only key words keeps a card to about 10 seconds, and a fixed answer key lets simple rules do the grading. That also removes self-grading, which is slow and generous: learners tend to give themselves credit for wrong or partial answers (Rawson & Dunlosky, 2007; Dunlosky et al., 2011).
-3. **One fixed answer per card.** Each answer is a short list in its official wording, so what you retrieve and how it is scored are the same every time.
-4. **Small cards from outlines.** Each branch of a tool's outline becomes one card of at most 7 items, so a big tool means more cards, never longer ones. Explanations are notes you read after answering and never type.
-5. **Verbatim only where wording matters.** Verses and the 15-second testimony use first-letter typing, a common Scripture-memory method that costs one keystroke per word and can be checked exactly. Bible references get their own short cards.
-6. **Spacing and relearning.** Practice testing and distributed practice were the only two techniques rated high utility in Dunlosky et al.'s 2013 review. A missed card is relearned in the same session and again in later sessions, a pattern called successive relearning (Rawson & Dunlosky, 2022). FSRS schedules each card from its automatic grade, aiming at 90% retention by default.
-7. **Content as plain text.** Tools live in outline files separate from review history, so they can be edited, reviewed and versioned like code.
+1. **Match the exercise to the material.** Lists whose order matters become order exercises: tap the items into numbered slots. Tools that are drawn when taught become drawings to label: type each label in its place. Verses and set sentences become fill-in texts: type the missing words. The drawings follow the pictures drawn when teaching, so labelling them rehearses the picture you will actually use.
+2. **Produce the answer where it counts.** Labels and missing words are typed from memory, and nothing offers answer options to choose from. Choosing from options takes less retrieval effort than producing an answer (Kang, McDermott & Roediger, 2007). Short-answer practice beat multiple-choice practice on later tests in several studies (Butler & Roediger, 2007; McDaniel, Roediger & McDermott, 2007), although others have found the two formats closer (Smith & Karpicke, 2014). For definition-like material, typing an answer beat retrieving it silently (Tauber et al., 2018). Order exercises are the exception: they show the items and test their order.
+3. **Fading cues for texts.** A fill-in card hides more words as it gets stronger (a quarter at first, then 40%, 55%, 70%, 85% and every word) and shows more again after a miss. Reducing the cues over successive attempts keeps early retrieval successful while making later retrieval harder, and in the lab it improved memory where plain testing did not (Fiechter & Benjamin, 2018). That study faded cues within one sitting; here each review is one step.
+4. **Harder as it gets stronger.** An order card mixes in one item from another list after each Good review, up to three, so a well-known list still takes thought: you must also decide which items belong. The extra items come from the same tool first, then from the same part of the Four Fields.
+5. **Graded automatically.** Every exercise has a fixed answer key, so simple rules grade it: no mistakes is Good, one slip is Hard, more is Again. That removes self-grading, which is slow and generous: learners tend to give themselves credit for wrong or partial answers (Rawson & Dunlosky, 2007; Dunlosky et al., 2011).
+6. **Small cards.** An order card holds at most 7 items and a fill-in card one line of text, so a big tool means more cards, never longer ones. Explanations are notes you read after answering and never type.
+7. **Spacing and relearning.** Practice testing and distributed practice were the only two techniques rated high utility in Dunlosky et al.'s 2013 review. A missed card is relearned in the same session and again in later sessions, a pattern called successive relearning (Rawson & Dunlosky, 2022). FSRS schedules each card from its automatic grade, aiming at 90% retention by default.
+8. **Content as plain text.** Tools live in files separate from review history, so they can be edited, reviewed and versioned like code. Outlines that have no exercise yet stay in the files as reference.
 
 ## Considered and dropped
 
-- **Speaking or drawing answers and checking them off yourself.** Closer to real use, but too slow, and self-scores run high.
-- **Fading cues** (text that loses words each round). They help when material is hard to learn (Fiechter & Benjamin, 2018), but first-letter typing does the job faster and can be graded automatically. A trace survives in the hint button.
-- **Graded teach-backs and drawings.** Kept only as an optional, ungraded weekly reminder; fluency at teaching a tool comes from using it with people.
+- **Typed key words for every list**, the first version's main card. Quick to grade, but it made every tool the same kind of card and helped memory less than hoped. It is now off by default; `@options flashcards` brings it back for one file.
+- **Dragging items into order.** Tapping an item into the next empty slot is quicker and easier on a phone.
+- **Speaking or drawing answers and checking them off yourself.** Closer to real use, but too slow, and self-scores run high. A freehand drawing cannot be graded automatically; labels on a fixed drawing can.
+- **Graded teach-backs.** Kept only as an optional, ungraded weekly reminder; fluency at teaching a tool comes from using it with people.
 
 ## Content sources
 
 Every seeded tool starts as "unverified". Entries the original prompt left blank ([MINE]) were filled in when the app was built: from your clarifications and the Church Start, Mature Church and Appoint Elders handouts where those exist, otherwise with a general version chosen by Claude and marked as such in the file's `@source` line. Only your own 15-second testimony is still blank.
 
+"Kept as reference" means the lines are in the tool's file but make no cards unless the file has `@options flashcards`.
+
 | Tool | What the starter deck uses | Source | Status |
 |---|---|---|---|
-| Four Fields | Empty, seeded, growing and harvest fields; the five parts | Shank, *Four Fields of Kingdom Growth*; NPL training glossary | Seeded |
-| Oikos Map | Six steps to draw it, five circles of relationship, what "oikos" means | General version chosen by Claude | Seeded, to confirm |
-| 15-second testimony | Before, how I met Jesus, now, closing question | East-West example | Frame seeded; your testimony still blank |
-| 3 Circles | Drawing order and arrow labels; two closing questions | NPL adaptation in *Mission Frontiers*; questions chosen by Claude | Seeded, to confirm |
-| Four Responses | Red, yellow and green light, already a believer, with follow-ups and scenario questions | Everywhere2Everywhere article; your clarification | Seeded |
-| 3/3rds | Look Back, Look Up, Look Forward and their parts | T4T Three Thirds process | Seeded |
-| SWORD | Sin, promise, example, command | NPL training glossary | Seeded |
-| Commands of Christ | Seven commands with a verse and a story each | George Patterson's seven commands, chosen by Claude (lists differ: 7 in one booklet, 9 in the glossary) | Seeded, to confirm |
-| Church Circle | Dotted vs solid circle; symbols inside vs outside; nine elements with symbols and Acts 2 verses | Steve Smith, "The Bare Essentials of Helping Groups Become Churches"; elements chosen by Claude | Seeded, to confirm |
-| Mature church (right hand) | 1 Head, 2 Authorities, 3 Servant Roles, 4 Selfs, 5 Parts of Kingdom Multiplication (Go, Gospel, Grow, Gather, Guide), with references | Handy Guide to Mature Church (your handout) | Seeded |
-| Church start (left hand) | Who, When, Where, Why and What, with references | Handy Guide to Church Start (your handout) | Seeded |
-| MAWL | Model, Assist, Watch, Launch | NPL training glossary | Seeded |
-| Generational mapping | What each church circle records; generations and movement questions | General version chosen by Claude from GenMapper practice | Seeded, to confirm |
-| Father's Heart | Matthew 24:14, 2 Peter 3:8-10 and Romans 15:19-23 around the heart; John 15 and Matthew 6 beneath; verse text | Your description; Berean Standard Bible (public domain) | Seeded |
-| Brutal Facts | Four facts to find for an area | General version chosen by Claude | Seeded, to confirm |
-| WIGTake | "What's it going to take?"; the math from lostness to the 2% and 10% goals; a calculator for showing others | WIGTake Resources; your clarification | Seeded |
-| 5 T's | Target, Tools, Teaming, Training, Tracking, with a key question each as notes | Multiplying Disciples; questions chosen by Claude | Seeded, to confirm |
-| Precision Harvesting | Hard sayings, parables, lordship issues | "Leadership filters of Jesus", as summarized by Movements in America | Seeded, to confirm |
-| Four Phases of Multiplication | Unreached, movement, formalizing, institutional | Not found under this name; nearest match below | Seeded, to confirm |
-| Bridge to Discipleship | Six next steps from Acts 2:36-42 | Your wording | Seeded |
-| FATR | Faithful, Available, Teachable, Reproducing; 2 Timothy 2:2 | Multiplying Disciples; one sermon uses "Reproducible" | Seeded |
-| Elder Burger | Jesus is head; manage God's household, hold firmly to Scripture, encourage people to obey; elders; plus Appoint Elders requirements and steps | Appoint Elders handout (yours) | Seeded |
+| Four Fields | Two drawings: the five parts, and the four field names | Shank, *Four Fields of Kingdom Growth*; NPL training glossary; layout from your mockup | Seeded |
+| Tools by part | No exercise yet; which tools belong to each part, kept as reference | PROMPT.md starter deck | Seeded |
+| Oikos Map | Six steps to draw it, in order; five circles of relationship and what "oikos" means, kept as reference | General version chosen by Claude | Seeded, to confirm |
+| 15-second testimony | Before, how I met Jesus, now, closing question, in order; a fill-in block for your own testimony | East-West example | Frame seeded; your testimony still blank |
+| 3 Circles | Drawing with seven labels; the drawing order; two closing questions as fill-in | NPL adaptation in *Mission Frontiers*; layout and questions chosen by Claude | Seeded, to confirm |
+| Four Responses | Red, yellow and green light and already a believer, each with its next steps, as fill-in; scenario questions kept as reference | Everywhere2Everywhere article; your clarification; next steps chosen by Claude | Seeded, to confirm |
+| 3/3rds | Look Back, Look Up, Look Forward in order, and the whole gathering step by step | T4T Three Thirds process; your mockup | Seeded |
+| SWORD | Sin, promise, example, command, in order | NPL training glossary | Seeded |
+| Commands of Christ | Seven commands in order, with a verse and a story each | George Patterson's seven commands, chosen by Claude (lists differ: 7 in one booklet, 9 in the glossary) | Seeded, to confirm |
+| Identity | Drawing with six labels around "in Christ", one per verse of 2 Corinthians 5:17-21; the passage as fill-in | Your request; Berean Standard Bible (public domain); drawing and labels chosen by Claude | Seeded, to confirm |
+| Bridge to Discipleship | Six next steps from Acts 2:36-42, in order | Your wording | Seeded |
+| Church Circle | No exercise yet; dotted vs solid circle, symbols inside vs outside, nine elements with symbols and Acts 2 verses, kept as reference | Steve Smith, "The Bare Essentials of Helping Groups Become Churches"; elements chosen by Claude | Seeded, to confirm |
+| Church start (left hand) | Who, When, Where, Why and What, in order, with references | Handy Guide to Church Start (your handout) | Seeded |
+| Mature church (right hand) | 1 Head, 2 Authorities, 3 Servant Roles, 4 Selfs, 5 Parts of Kingdom Multiplication, in order with details as notes; the 5 Parts (Go, Gospel, Grow, Gather, Guide) in order; the full outline with references, kept as reference | Handy Guide to Mature Church (your handout) | Seeded |
+| MAWL | Model, Assist, Watch, Launch, in order | NPL training glossary | Seeded |
+| Generational mapping | No exercise yet; what each church circle records and three questions on generations and movements, kept as reference | General version chosen by Claude from GenMapper practice | Seeded, to confirm |
+| 5 T's | No exercise yet; Target, Tools, Teaming, Training, Tracking with a key question each, kept as reference | Multiplying Disciples; questions chosen by Claude | Seeded, to confirm |
+| Precision Harvesting | No exercise yet; hard sayings, parables, lordship issues, kept as reference | "Leadership filters of Jesus", as summarized by Movements in America | Seeded, to confirm |
+| FATR | Faithful, Available, Teachable, Reproducing, in order; 2 Timothy 2:2 | Multiplying Disciples; one sermon uses "Reproducible" | Seeded |
+| Elder Burger | Drawing: Jesus is head; manage God's household, hold firmly to Scripture, encourage people to obey; elders. Appoint Elders: what elders must be, as fill-in, and the four steps, in order | Appoint Elders handout (yours); drawing by Claude | Seeded |
+| Father's Heart | Matthew 24:14, 2 Peter 3:8-10 and Romans 15:19-23 as fill-in; John 15 and Matthew 6 beneath the heart, kept as reference | Your description; Berean Standard Bible (public domain) | Seeded |
+| Brutal Facts | Four facts to find for an area, in order | General version chosen by Claude | Seeded, to confirm |
+| WIGTake | "What's it going to take?": the six steps of the math in order, three key facts as fill-in, and a calculator for showing others | WIGTake Resources; your clarification | Seeded |
+| Four Phases of Multiplication | Unreached, movement, formalizing, institutional, in order | Not found under this name; nearest match below | Seeded, to confirm |
 
 The nearest matches for "Four Phases of Multiplication" are the **4 Stages of a Movement** (unreached, movement, formalizing, institutional; Smith, Mims & Stevens, 2015) and the **3 Phases of Movement** in the e3 and NPL materials (multiplication of churches, pastoral development, doctrinal development).
 

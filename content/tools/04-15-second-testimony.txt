@@ -3,12 +3,12 @@
 @status unverified
 @source PROMPT.md starter deck. Your own testimony is left empty for you to write.
 
-15-second testimony, the frame (ordered)
+order: 15-second testimony: put the frame in order
     Life before Jesus
     How I met Jesus
     Life now
     Closing question {note: For example: "Do you have a story like that?"}
 
 # Write your testimony on indented lines beneath this line, about 25 words per line.
-# Each line becomes one exact-text card, plus a whole-testimony card once every line is learned.
-exact: My 15-second testimony
+# Each line becomes one fill-in card: a few words are hidden at first, and more as you get better.
+cloze: My 15-second testimony

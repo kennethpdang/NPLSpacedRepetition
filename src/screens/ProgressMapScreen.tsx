@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { isListCard, type Deck } from "../cards/cardTypes";
+import { answerItemsOf, type Deck } from "../cards/cardTypes";
 import type { ToolPart } from "../content/contentTypes";
 import { itemKeyOf } from "../matching/listMatcher";
 import { getRetrievability } from "../scheduling/fsrsScheduler";
@@ -57,23 +57,22 @@ function findWeakestItems(deck: Deck, userData: UserData, toolName: string, now:
             continue;
         }
         const retrievability = getRetrievability(progress.fsrsCard, now, userData.settings.desiredRetention);
-        if (isListCard(card)) {
-            const itemKeys = Object.keys(progress.itemMissCounts);
-            for (let keyIndex = 0; keyIndex < itemKeys.length; keyIndex++) {
-                const missedCount = progress.itemMissCounts[itemKeys[keyIndex]];
-                const seenCount = progress.itemSeenCounts[itemKeys[keyIndex]] === undefined ? missedCount : progress.itemSeenCounts[itemKeys[keyIndex]];
-                let itemLabel = itemKeys[keyIndex];
-                for (let itemIndex = 0; itemIndex < card.items.length; itemIndex++) {
-                    if (itemKeyOf(card.items[itemIndex]) === itemKeys[keyIndex]) {
-                        itemLabel = card.items[itemIndex].officialText;
-                    }
+        const cardItems = answerItemsOf(card);
+        const itemKeys = Object.keys(progress.itemMissCounts);
+        for (let keyIndex = 0; keyIndex < itemKeys.length; keyIndex++) {
+            const missedCount = progress.itemMissCounts[itemKeys[keyIndex]];
+            const seenCount = progress.itemSeenCounts[itemKeys[keyIndex]] === undefined ? missedCount : progress.itemSeenCounts[itemKeys[keyIndex]];
+            let itemLabel = itemKeys[keyIndex];
+            for (let itemIndex = 0; itemIndex < cardItems.length; itemIndex++) {
+                if (itemKeyOf(cardItems[itemIndex]) === itemKeys[keyIndex]) {
+                    itemLabel = cardItems[itemIndex].officialText;
                 }
-                weakItems.push({
-                    label: itemLabel,
-                    detail: `missed ${missedCount} of ${seenCount} times · ${card.prompt}`,
-                    weakness: 1 + missedCount / Math.max(1, seenCount),
-                });
             }
+            weakItems.push({
+                label: itemLabel,
+                detail: `missed ${missedCount} of ${seenCount} times · ${card.prompt}`,
+                weakness: 1 + missedCount / Math.max(1, seenCount),
+            });
         }
         if (progress.pendingRelearn || retrievability < userData.settings.desiredRetention) {
             weakItems.push({
@@ -113,7 +112,7 @@ export function ProgressMapScreen(props: ProgressMapScreenProps) {
                     }}
                 >
                     <span className="tool-chip-name">{tool.name}{isConfirmed ? "" : " *"}</span>
-                    <span className="tool-chip-count">{strength.strongCount}/{strength.activeCount} strong</span>
+                    <span className="tool-chip-count">{strength.activeCount === 0 ? "no exercises yet" : `${strength.strongCount}/${strength.activeCount} strong`}</span>
                     <span className="strength-bar">
                         <span className="strength-fill" style={{ width: `${Math.round(share * 100)}%` }} />
                     </span>

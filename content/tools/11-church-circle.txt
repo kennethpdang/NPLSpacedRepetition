@@ -3,6 +3,9 @@
 @status unverified
 @source Circle rules from PROMPT.md (Steve Smith, "The Bare Essentials of Helping Groups Become Churches"). The elements and symbols were chosen by Claude from common Church Circle practice; confirm them against your team's version.
 
+# This file makes no cards for now: it has no order, diagram or cloze exercise yet.
+# Add the line "@options flashcards" above to practise its outline and keyed questions as typed flashcards.
+
 Church Circle, Acts 2:42 {prompt: Church Circle: name the four elements of Acts 2:42}
     Word | Bible | teaching {ref: Acts 2:42} {note: Symbol: a book.}
     Fellowship | love {ref: Acts 2:42} {note: Symbol: a heart.}

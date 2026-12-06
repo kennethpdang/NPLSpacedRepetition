@@ -20,6 +20,7 @@ export interface CardProgress {
     lastGrade: Grade | "";
     itemSeenCounts: Record<string, number>;
     itemMissCounts: Record<string, number>;
+    exerciseLevel: number;
 }
 
 export interface ReviewRecord {
@@ -79,6 +80,7 @@ export function createEmptyProgress(): CardProgress {
         lastGrade: "",
         itemSeenCounts: {},
         itemMissCounts: {},
+        exerciseLevel: 0,
     };
 }
 
