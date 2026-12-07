@@ -1,5 +1,6 @@
 import type { AnswerItem, DiagramCard, ListCard } from "../cards/cardTypes";
 import type { Grade } from "../scheduling/gradeTypes";
+import { gradeSorting, type GroupsGradeResult } from "./groupsMatcher";
 import { gradeListAnswer, itemKeyOf, type CardCorrections, type ItemCorrections, type ListGradeResult } from "./listMatcher";
 import { gradeByMistakes } from "./mistakeGrading";
 import { normalizeForKey, toContentWords, toWordForm, wordsMatch, type WordForm } from "./textNormalizer";
@@ -13,8 +14,11 @@ export interface RegionResult {
     matchedAnyLabel: boolean;
 }
 
+// correctCount and totalCount count the labels and, on a grown card, the details too.
 export interface DiagramGradeResult {
     regionResults: RegionResult[];
+    labelCorrectCount: number;
+    detailResult: GroupsGradeResult | null;
     correctCount: number;
     totalCount: number;
     grade: Grade;
@@ -93,8 +97,10 @@ function namesOnlyThisLabel(labelResult: ListGradeResult, regionIndex: number, l
     return true;
 }
 
-// A label is right when what was typed in its place names that label and no other label.
-export function gradeDiagram(card: DiagramCard, typedTexts: Record<string, string>, corrections: CardCorrections): DiagramGradeResult {
+// A label is right when what was typed in its place names that label and no other label. On a grown
+// card, placedDetailKeys holds, for each label with details, the item key in each of its detail slots
+// (null for an empty slot), and every detail not under its label (or not in order there) is one mistake.
+export function gradeDiagram(card: DiagramCard, typedTexts: Record<string, string>, corrections: CardCorrections, placedDetailKeys: Array<Array<string | null>> = []): DiagramGradeResult {
     const labelCard = buildLabelCard(card);
     const regionResults: RegionResult[] = [];
     let correctCount = 0;
@@ -125,11 +131,16 @@ export function gradeDiagram(card: DiagramCard, typedTexts: Record<string, strin
             matchedAnyLabel: matchedAnyLabel,
         });
     }
+    const detailResult = card.details.length > 0 ? gradeSorting(card.details, placedDetailKeys) : null;
+    const totalCount = card.regions.length + (detailResult === null ? 0 : detailResult.totalCount);
+    const allCorrectCount = correctCount + (detailResult === null ? 0 : detailResult.correctCount);
     return {
         regionResults: regionResults,
-        correctCount: correctCount,
-        totalCount: card.regions.length,
-        grade: gradeByMistakes(card.regions.length - correctCount, card.regions.length),
+        labelCorrectCount: correctCount,
+        detailResult: detailResult,
+        correctCount: allCorrectCount,
+        totalCount: totalCount,
+        grade: gradeByMistakes(totalCount - allCorrectCount, totalCount),
     };
 }
 

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { isListCard, type Deck, type StudyCard } from "../cards/cardTypes";
 import { ClozeCardReview } from "../components/ClozeCardReview";
 import { DiagramCardReview } from "../components/DiagramCardReview";
+import { DiagramDetailsCardReview } from "../components/DiagramDetailsCardReview";
 import { ExactCardReview } from "../components/ExactCardReview";
 import { GroupsCardReview } from "../components/GroupsCardReview";
 import type { VerdictDetails } from "../components/GradeVerdict";
@@ -10,6 +11,7 @@ import { OrderCardReview } from "../components/OrderCardReview";
 import { ReferenceCardReview } from "../components/ReferenceCardReview";
 import { StudyView } from "../components/StudyView";
 import type { CardCorrections } from "../matching/listMatcher";
+import { becomesKnownWith, describeGrowth } from "../scheduling/cardStages";
 import { applyGrade, describeInterval } from "../scheduling/fsrsScheduler";
 import type { Grade } from "../scheduling/gradeTypes";
 import { SPLIT_SUGGESTION_FAIL_COUNT, type ReviewOutcome } from "../scheduling/reviewRecorder";
@@ -117,9 +119,11 @@ export function ReviewScreen(props: ReviewScreenProps) {
 
     function verdictFor(grade: Grade): VerdictDetails {
         const failCountAfter = (progress === undefined ? 0 : progress.failCount) + (grade === "again" ? 1 : 0);
+        const now = new Date();
         let nextReviewText = "comes back in a few cards";
-        if (grade !== "again") {
-            const now = new Date();
+        if (becomesKnownWith(card, props.deck, props.userData, grade, now)) {
+            nextReviewText = "comes back grown";
+        } else if (grade !== "again") {
             const previewCard = applyGrade(progress === undefined ? null : progress.fsrsCard, grade, now, props.userData.settings.desiredRetention);
             nextReviewText = `next review ${describeInterval(previewCard, now)}`;
         }
@@ -127,6 +131,7 @@ export function ReviewScreen(props: ReviewScreenProps) {
             nextReviewText: nextReviewText,
             suggestSplit: failCountAfter >= SPLIT_SUGGESTION_FAIL_COUNT,
             failCount: failCountAfter,
+            growthNote: describeGrowth(card, props.deck, props.userData, grade, now),
         };
     }
 
@@ -139,6 +144,20 @@ export function ReviewScreen(props: ReviewScreenProps) {
         cardBody = <OrderCardReview key={`review-${currentIndex}`} card={card} exerciseLevel={exerciseLevel} verdictFor={verdictFor} onContinue={handleContinue} />;
     } else if (card.kind === "groups") {
         cardBody = <GroupsCardReview key={`review-${currentIndex}`} card={card} exerciseLevel={exerciseLevel} verdictFor={verdictFor} onContinue={handleContinue} />;
+    } else if (card.kind === "diagram" && card.details.length > 0) {
+        cardBody = (
+            <DiagramDetailsCardReview
+                key={`review-${currentIndex}`}
+                card={card}
+                exerciseLevel={exerciseLevel}
+                corrections={corrections}
+                onCorrectionsChange={(updatedCorrections) => {
+                    props.onCorrectionsChange(card.id, updatedCorrections);
+                }}
+                verdictFor={verdictFor}
+                onContinue={handleContinue}
+            />
+        );
     } else if (card.kind === "diagram") {
         cardBody = (
             <DiagramCardReview
@@ -190,6 +209,7 @@ export function ReviewScreen(props: ReviewScreenProps) {
                 <div className="card-meta">
                     <span className="tool-name">{card.toolName}</span>
                     <span className="card-type">{cardTypeLabel(card)}</span>
+                    {card.stage !== undefined ? <span className="badge stage">Stage {card.stage.stageNumber} of {card.stage.stageCount}</span> : null}
                     {isToolConfirmed(props.deck, props.userData, card.toolName) ? null : <span className="badge unverified">Unverified</span>}
                 </div>
                 <h2 className="card-prompt">{promptText(card)}</h2>

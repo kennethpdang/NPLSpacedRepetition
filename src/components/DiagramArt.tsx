@@ -10,6 +10,7 @@ import {
     COMMANDS_ROW_HEIGHT,
     commandsPassageLineY,
     commandsRowTop,
+    handFingerNumber,
     HAND_VIEW_BOX_WIDTH,
     IDENTITY_COLUMN_CENTERS,
     IDENTITY_ICON_CENTER_Y,
@@ -720,7 +721,7 @@ function HandArt(props: HandArtProps) {
         const finger = RIGHT_HAND_FINGERS[fingerIndex];
         const badgeX = props.isLeftHand ? HAND_VIEW_BOX_WIDTH - finger.tipX : finger.tipX;
         const badgeY = finger.tipY + 2;
-        const fingerNumber = props.isLeftHand ? RIGHT_HAND_FINGERS.length - fingerIndex : fingerIndex + 1;
+        const fingerNumber = handFingerNumber(props.isLeftHand, fingerIndex);
         badges.push(<circle key={`badge-${fingerIndex}`} cx={badgeX} cy={badgeY} r={12} className="diagram-step-badge" />);
         badges.push(
             <text key={`number-${fingerIndex}`} x={badgeX} y={badgeY + 5} textAnchor="middle" className="diagram-step-number">

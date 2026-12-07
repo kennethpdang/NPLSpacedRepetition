@@ -3,19 +3,18 @@
 @status unverified
 @source PROMPT.md starter deck (NPL adaptation of 3 Circles), with Jesus coming down and going up (defeating sin and death) from your feedback. The drawing's layout and the closing questions were chosen by Claude; replace them with your team's version.
 
+# The card grows. First the seven labels. Once they are known, the card comes back with how Jesus came
+# down and went up, indented under Jesus, to label as well.
 diagram: Label the 3 Circles {drawing: three-circles}
     design: God's design
     brokenness: Brokenness {note: Start where people are: the brokenness they see in the world and in their lives.}
     jesus: Jesus | gospel
+        down: Came down | Jesus came down | came to earth {ref: Philippians 2:6-8} {note: God sent Jesus. He came down, lived a perfect life and died on the cross for our sin.}
+        up: Rose again, defeating sin and death | rose again defeating sin and death | went up, defeating sin and death | rose, defeating sin and death {ref: 1 Corinthians 15:3-4} {note: He rose from the dead, defeating sin and death.}
     sin: Sin
     repent: Repent and believe
     recover: Recover and pursue | grow
     go: Go
-
-diagram: 3 Circles: label how Jesus came down and went up {drawing: three-circles}
-    jesus: Jesus | gospel
-    down: Came down | Jesus came down | came to earth {ref: Philippians 2:6-8} {note: God sent Jesus. He came down, lived a perfect life and died on the cross for our sin.}
-    up: Rose again, defeating sin and death | rose again defeating sin and death | went up, defeating sin and death | rose, defeating sin and death {ref: 1 Corinthians 15:3-4} {note: He rose from the dead, defeating sin and death.}
 
 order: 3 Circles: put the seven steps in drawing order
     Brokenness {note: Start where people are: the brokenness they see in the world and in their lives.}

@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { answerItemsOf, type Deck } from "../cards/cardTypes";
 import type { ToolPart } from "../content/contentTypes";
 import { itemKeyOf } from "../matching/listMatcher";
+import { findStageStatus, isCardInPlay, type StageStatus } from "../scheduling/cardStages";
 import { getRetrievability } from "../scheduling/fsrsScheduler";
-import { isActiveCard, isIntroduced, isStrong } from "../scheduling/sessionBuilder";
+import { isIntroduced, isStrong } from "../scheduling/sessionBuilder";
 import type { UserData } from "../storage/userDataStore";
 import { isDesktopLayout } from "./screenLayout";
 
@@ -26,17 +27,18 @@ interface WeakItem {
 
 const WEAK_ITEM_LIMIT = 6;
 
-function measureTool(deck: Deck, userData: UserData, toolName: string, now: Date): ToolStrength {
+// Counts only the cards in play, so a card that has grown counts once, as the stage it is at now.
+function measureTool(deck: Deck, userData: UserData, stageStatus: StageStatus, toolName: string, now: Date): ToolStrength {
     const toolCards = deck.cardsByTool[toolName];
     let strongCount = 0;
     let activeCount = 0;
     for (let cardIndex = 0; cardIndex < toolCards.length; cardIndex++) {
-        const progress = userData.cardProgress[toolCards[cardIndex].id];
-        if (!isActiveCard(progress)) {
+        const card = toolCards[cardIndex];
+        if (!isCardInPlay(card, stageStatus, userData)) {
             continue;
         }
         activeCount += 1;
-        if (isStrong(progress, now, userData.settings.desiredRetention)) {
+        if (isStrong(userData.cardProgress[card.id], now, userData.settings.desiredRetention)) {
             strongCount += 1;
         }
     }
@@ -48,13 +50,13 @@ function measureTool(deck: Deck, userData: UserData, toolName: string, now: Date
 }
 
 // Items missed most often first, then cards most likely to be forgotten.
-function findWeakestItems(deck: Deck, userData: UserData, toolName: string, now: Date): WeakItem[] {
+function findWeakestItems(deck: Deck, userData: UserData, stageStatus: StageStatus, toolName: string, now: Date): WeakItem[] {
     const weakItems: WeakItem[] = [];
     const toolCards = deck.cardsByTool[toolName];
     for (let cardIndex = 0; cardIndex < toolCards.length; cardIndex++) {
         const card = toolCards[cardIndex];
         const progress = userData.cardProgress[card.id];
-        if (!isActiveCard(progress) || !isIntroduced(progress) || progress === undefined || progress.fsrsCard === null) {
+        if (!isCardInPlay(card, stageStatus, userData) || !isIntroduced(progress) || progress === undefined || progress.fsrsCard === null) {
             continue;
         }
         const retrievability = getRetrievability(progress.fsrsCard, now, userData.settings.desiredRetention);
@@ -93,6 +95,7 @@ export function ProgressMapScreen(props: ProgressMapScreenProps) {
     const [selectedTool, setSelectedTool] = useState<string | null>(null);
     const detailElementRef = useRef<HTMLElement | null>(null);
     const now = new Date();
+    const stageStatus = findStageStatus(props.deck, props.userData);
 
     // On phones the detail card is below the map, so bring it into view after a tool is chosen.
     useEffect(() => {
@@ -111,7 +114,7 @@ export function ProgressMapScreen(props: ProgressMapScreenProps) {
             if (tool.part !== part) {
                 continue;
             }
-            const strength = measureTool(props.deck, props.userData, tool.name, now);
+            const strength = measureTool(props.deck, props.userData, stageStatus, tool.name, now);
             const share = strength.activeCount === 0 ? 0 : strength.strongCount / strength.activeCount;
             const isConfirmed = tool.status === "verified" || props.userData.confirmedTools[tool.name] === true;
             chips.push(
@@ -144,7 +147,7 @@ export function ProgressMapScreen(props: ProgressMapScreenProps) {
         </div>
     );
     if (selectedTool !== null) {
-        const weakItems = findWeakestItems(props.deck, props.userData, selectedTool, now);
+        const weakItems = findWeakestItems(props.deck, props.userData, stageStatus, selectedTool, now);
         const weakRows = [];
         for (let itemIndex = 0; itemIndex < weakItems.length; itemIndex++) {
             weakRows.push(

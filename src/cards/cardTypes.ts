@@ -9,6 +9,17 @@ export interface AnswerItem {
     reference: string;
 }
 
+// A card that grows is one card to the learner, made of stages. Each stage is a card of its own with
+// its own schedule, and holds everything of the stage before it plus the next layer of detail. A later
+// stage starts once the stage before it is known, and from then on the earlier stage stops coming up.
+export interface CardStage {
+    chainKey: string;
+    stageNumber: number;
+    stageCount: number;
+    // What this stage adds to the one before it, such as "15 details under the labels". Empty for stage 1.
+    addedDescription: string;
+}
+
 interface CardBase {
     id: string;
     kind: CardKind;
@@ -16,6 +27,7 @@ interface CardBase {
     prompt: string;
     introductionRank: number;
     estimatedSeconds: number;
+    stage?: CardStage;
 }
 
 // List recall, keyed questions, and the optional "what comes next?" and reverse cards
@@ -61,14 +73,21 @@ export interface OrderCard extends CardBase {
     distractorCandidates: AnswerItem[];
 }
 
-export interface GroupAnswer {
-    heading: AnswerItem;
+// The items that belong together in one group of slots. When the group is ordered, they must also be
+// in this order.
+export interface SortingGroupAnswer {
     items: AnswerItem[];
+    ordered: boolean;
+}
+
+export interface GroupAnswer extends SortingGroupAnswer {
+    heading: AnswerItem;
 }
 
 // Sorting into groups: the items are shown shuffled and dropped into the slots of their group,
-// in order within the group when the card is ordered. Like an order card, it mixes in items
-// from other lists as it gets stronger, and those must be left out.
+// in order within the group when the group is ordered. ordered says the whole card is in order,
+// numbered on through the groups. Like an order card, it mixes in items from other lists as it
+// gets stronger, and those must be left out.
 export interface GroupsCard extends CardBase {
     kind: "groups";
     groups: GroupAnswer[];
@@ -83,14 +102,23 @@ export interface DiagramRegionAnswer {
     item: AnswerItem;
 }
 
-// Diagram reconstruction: each label is typed into its place on a drawing.
+// The details that go under one label of a drawing, such as Scripture and the Holy Spirit under Authorities.
+export interface DiagramDetailGroup extends SortingGroupAnswer {
+    regionKey: string;
+}
+
+// Diagram reconstruction: each label is typed into its place on a drawing. A grown card also has details:
+// they are shown shuffled and dragged under their labels, and like a groups card it mixes in items from
+// other lists as it gets stronger.
 export interface DiagramCard extends CardBase {
     kind: "diagram";
     drawingName: string;
     regions: DiagramRegionAnswer[];
+    details: DiagramDetailGroup[];
     precision: Precision;
     reference: string;
     note: string;
+    distractorCandidates: AnswerItem[];
 }
 
 // Progressive cloze: some words of the text are blanks, and more become blanks as the card gets stronger.
@@ -114,10 +142,43 @@ export interface Deck {
     cardsById: Record<string, StudyCard>;
     cardsByTool: Record<string, StudyCard[]>;
     toolsByName: Record<string, ToolDefinition>;
+    // The card ids of each card that grows, from its first stage to its last.
+    stageChains: Record<string, string[]>;
 }
 
 export function isListCard(card: StudyCard): card is ListCard {
     return card.kind === "list" || card.kind === "keyed" || card.kind === "next" || card.kind === "reverse";
+}
+
+// The cards whose items are shown shuffled and placed: order and groups cards, and drawings with details.
+export type SortingCard = OrderCard | GroupsCard | DiagramCard;
+
+export function hasSortedItems(card: StudyCard): card is SortingCard {
+    return card.kind === "order" || card.kind === "groups" || (card.kind === "diagram" && card.details.length > 0);
+}
+
+function appendItems(targetItems: AnswerItem[], itemsToAdd: AnswerItem[]): void {
+    for (let itemIndex = 0; itemIndex < itemsToAdd.length; itemIndex++) {
+        targetItems.push(itemsToAdd[itemIndex]);
+    }
+}
+
+// Every detail of a drawing's grown card, label by label.
+export function detailItemsOf(card: DiagramCard): AnswerItem[] {
+    const detailItems: AnswerItem[] = [];
+    for (let groupIndex = 0; groupIndex < card.details.length; groupIndex++) {
+        appendItems(detailItems, card.details[groupIndex].items);
+    }
+    return detailItems;
+}
+
+// The items a sorting card shows shuffled to be placed: an order card's items, a groups card's items and
+// a grown drawing's details (its labels are typed, not placed).
+export function placedItemsOf(card: SortingCard): AnswerItem[] {
+    if (card.kind === "diagram") {
+        return detailItemsOf(card);
+    }
+    return answerItemsOf(card);
 }
 
 // The answer items a card checks one by one, used to track which items are missed most.
@@ -128,10 +189,7 @@ export function answerItemsOf(card: StudyCard): AnswerItem[] {
     if (card.kind === "groups") {
         const groupedItems: AnswerItem[] = [];
         for (let groupIndex = 0; groupIndex < card.groups.length; groupIndex++) {
-            const groupItems = card.groups[groupIndex].items;
-            for (let itemIndex = 0; itemIndex < groupItems.length; itemIndex++) {
-                groupedItems.push(groupItems[itemIndex]);
-            }
+            appendItems(groupedItems, card.groups[groupIndex].items);
         }
         return groupedItems;
     }
@@ -140,6 +198,7 @@ export function answerItemsOf(card: StudyCard): AnswerItem[] {
         for (let regionIndex = 0; regionIndex < card.regions.length; regionIndex++) {
             regionItems.push(card.regions[regionIndex].item);
         }
+        appendItems(regionItems, detailItemsOf(card));
         return regionItems;
     }
     return [];

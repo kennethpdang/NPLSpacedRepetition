@@ -1,4 +1,4 @@
-import type { DiagramExercise, GroupsExercise, KeyedQuestion, OrderExercise, OutlineLine, PassageText, ToolDefinition } from "../content/contentTypes";
+import type { DiagramExercise, DiagramRegionLine, GroupsExercise, KeyedQuestion, OrderExercise, OutlineLine, PassageText, ToolDefinition } from "../content/contentTypes";
 import { MAXIMUM_ITEMS_PER_CARD } from "../content/outlineParser";
 import { splitLongSegment, splitPassageWords } from "../matching/exactTextMatcher";
 import { splitChapterAndVerse } from "../matching/referenceMatcher";
@@ -6,10 +6,14 @@ import { normalizeForKey } from "../matching/textNormalizer";
 import { buildCardId, sortedItemKeys } from "./cardIdentity";
 import {
     answerItemsOf,
+    hasSortedItems,
+    placedItemsOf,
     type AnswerItem,
+    type CardStage,
     type ClozeCard,
     type Deck,
     type DiagramCard,
+    type DiagramDetailGroup,
     type DiagramRegionAnswer,
     type ExactCard,
     type GroupAnswer,
@@ -17,6 +21,7 @@ import {
     type ListCard,
     type OrderCard,
     type ReferenceCard,
+    type SortingCard,
     type StudyCard,
 } from "./cardTypes";
 import { buildHidingOrder } from "./clozeHiding";
@@ -31,6 +36,7 @@ const GROUPS_CARD_BASE_SECONDS = 4;
 const GROUPS_CARD_SECONDS_PER_ITEM = 2.5;
 const DIAGRAM_CARD_BASE_SECONDS = 5;
 const DIAGRAM_CARD_SECONDS_PER_LABEL = 4;
+const DIAGRAM_CARD_SECONDS_PER_DETAIL = 2.5;
 const CLOZE_CARD_BASE_SECONDS = 5;
 const CLOZE_CARD_SECONDS_PER_WORD = 1;
 const CONTEXT_WORD_COUNT = 6;
@@ -50,9 +56,6 @@ interface FlashcardGroups {
     keyedCards: StudyCard[];
     extraCards: StudyCard[];
 }
-
-// The cards that can mix in items from other lists as they get stronger.
-type SortingCard = OrderCard | GroupsCard;
 
 // The cards of one exercise block, kept with the line the block starts on.
 interface ExerciseBlock {
@@ -290,6 +293,7 @@ function collectOrderCards(tool: ToolDefinition, orderExercise: OrderExercise): 
 
 // A groups card is known by its headings and the items of each, so moving an item to another
 // group makes a new card. Without (ordered), reordering items or groups keeps the history.
+// (ordered) on the block line puts the whole card in order; on a heading, only that group.
 function collectGroupsCards(tool: ToolDefinition, groupsExercise: GroupsExercise): GroupsCard[] {
     const groups: GroupAnswer[] = [];
     const identityParts: string[] = [];
@@ -299,13 +303,15 @@ function collectGroupsCards(tool: ToolDefinition, groupsExercise: GroupsExercise
         if (groupLine.children.length === 0) {
             continue;
         }
+        const isGroupOrdered = groupsExercise.ordered || groupLine.ordered;
         groups.push({
             heading: toAnswerItem(groupLine),
             items: toAnswerItems(groupLine.children),
+            ordered: isGroupOrdered,
         });
         itemCount += groupLine.children.length;
         const itemTexts = officialTextsOf(groupLine.children);
-        const itemKeys = groupsExercise.ordered ? itemTexts : sortedItemKeys(itemTexts);
+        const itemKeys = isGroupOrdered ? itemTexts : sortedItemKeys(itemTexts);
         identityParts.push(normalizeForKey(groupLine.officialText) + " " + itemKeys.join(" ␞ "));
     }
     if (groups.length < 2) {
@@ -331,35 +337,230 @@ function collectGroupsCards(tool: ToolDefinition, groupsExercise: GroupsExercise
     ];
 }
 
+function toRegionAnswers(regionLines: DiagramRegionLine[]): DiagramRegionAnswer[] {
+    const regions: DiagramRegionAnswer[] = [];
+    for (let regionIndex = 0; regionIndex < regionLines.length; regionIndex++) {
+        regions.push({
+            regionKey: regionLines[regionIndex].regionKey,
+            item: toAnswerItem(regionLines[regionIndex].label),
+        });
+    }
+    return regions;
+}
+
+// The details under each label that has some, in the order of the labels. (ordered) on a label
+// puts its details in order.
+function toDetailGroups(regionLines: DiagramRegionLine[]): DiagramDetailGroup[] {
+    const detailGroups: DiagramDetailGroup[] = [];
+    for (let regionIndex = 0; regionIndex < regionLines.length; regionIndex++) {
+        const label = regionLines[regionIndex].label;
+        if (label.children.length > 0) {
+            detailGroups.push({
+                regionKey: regionLines[regionIndex].regionKey,
+                items: toAnswerItems(label.children),
+                ordered: label.ordered,
+            });
+        }
+    }
+    return detailGroups;
+}
+
+// A drawing's card is known by its labels and their places, and a grown card also by the details under
+// each label. Without details this is the same identity a drawing has always had, so the first stage of
+// a card that grows keeps the history of the card it was before.
+function diagramIdentityParts(regions: DiagramRegionAnswer[], details: DiagramDetailGroup[]): string[] {
+    const identityLabels: string[] = [];
+    for (let regionIndex = 0; regionIndex < regions.length; regionIndex++) {
+        identityLabels.push(`${regions[regionIndex].regionKey} ${regions[regionIndex].item.officialText}`);
+    }
+    const identityParts = sortedItemKeys(identityLabels);
+    for (let groupIndex = 0; groupIndex < details.length; groupIndex++) {
+        const detailGroup = details[groupIndex];
+        const detailTexts: string[] = [];
+        for (let itemIndex = 0; itemIndex < detailGroup.items.length; itemIndex++) {
+            detailTexts.push(detailGroup.items[itemIndex].officialText);
+        }
+        const detailKeys = detailGroup.ordered ? detailTexts : sortedItemKeys(detailTexts);
+        identityParts.push(`${detailGroup.regionKey} details${detailGroup.ordered ? " in order" : ""} ${detailKeys.join(" ␞ ")}`);
+    }
+    return identityParts;
+}
+
+function countWithNoun(count: number, singular: string, plural: string): string {
+    return `${count} ${count === 1 ? singular : plural}`;
+}
+
+// "Head", "Head and Authorities", "Head, Authorities and Selfs".
+function joinNames(names: string[]): string {
+    if (names.length <= 1) {
+        return names.join("");
+    }
+    return `${names.slice(0, names.length - 1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+// What a grown stage adds to the stage before it, such as "2 more labels", "4 details under Selfs" or,
+// when every label gets details at once, "5 details under the labels".
+function describeAddition(addedLabelCount: number, detailCount: number, detailLabelNames: string[], labelCount: number): string {
+    const additions: string[] = [];
+    if (addedLabelCount > 0) {
+        additions.push(countWithNoun(addedLabelCount, "more label", "more labels"));
+    }
+    if (detailCount > 0) {
+        const placeText = detailLabelNames.length === labelCount ? "the labels" : joinNames(detailLabelNames);
+        additions.push(`${countWithNoun(detailCount, "detail", "details")} under ${placeText}`);
+    }
+    return additions.join(" and ");
+}
+
+function createDiagramCard(tool: ToolDefinition, diagramExercise: DiagramExercise, regions: DiagramRegionAnswer[], details: DiagramDetailGroup[], stage: CardStage | undefined): DiagramCard {
+    let detailCount = 0;
+    for (let groupIndex = 0; groupIndex < details.length; groupIndex++) {
+        detailCount += details[groupIndex].items.length;
+    }
+    const diagramCard: DiagramCard = {
+        id: buildCardId("diagram", [tool.name, diagramExercise.drawingName].concat(diagramIdentityParts(regions, details))),
+        kind: "diagram",
+        toolName: tool.name,
+        prompt: detailCount > 0 ? `${diagramExercise.prompt}, then put each detail under its label` : diagramExercise.prompt,
+        introductionRank: 0,
+        estimatedSeconds: DIAGRAM_CARD_BASE_SECONDS + DIAGRAM_CARD_SECONDS_PER_LABEL * regions.length + DIAGRAM_CARD_SECONDS_PER_DETAIL * detailCount,
+        drawingName: diagramExercise.drawingName,
+        regions: regions,
+        details: details,
+        precision: diagramExercise.precision,
+        reference: diagramExercise.reference,
+        note: diagramExercise.note,
+        distractorCandidates: [],
+    };
+    if (stage !== undefined) {
+        diagramCard.stage = stage;
+    }
+    return diagramCard;
+}
+
+// The most one stage of a growing drawing adds to the stage before it, labels and details together:
+// about as many as a sort card holds.
+export const MAXIMUM_ADDITIONS_PER_STAGE = 12;
+
+// What one first-stage label brings when the card grows: the places indented under it and its details.
+interface LabelAddition {
+    regionLine: DiagramRegionLine;
+    addedRegionCount: number;
+    detailCount: number;
+}
+
+function findLabelAdditions(diagramExercise: DiagramExercise, firstStageLines: DiagramRegionLine[]): LabelAddition[] {
+    const labelAdditions: LabelAddition[] = [];
+    for (let labelIndex = 0; labelIndex < firstStageLines.length; labelIndex++) {
+        const regionLine = firstStageLines[labelIndex];
+        let addedRegionCount = 0;
+        for (let regionIndex = 0; regionIndex < diagramExercise.regions.length; regionIndex++) {
+            if (diagramExercise.regions[regionIndex].parentRegionKey === regionLine.regionKey) {
+                addedRegionCount += 1;
+            }
+        }
+        if (addedRegionCount > 0 || regionLine.label.children.length > 0) {
+            labelAdditions.push({
+                regionLine: regionLine,
+                addedRegionCount: addedRegionCount,
+                detailCount: regionLine.label.children.length,
+            });
+        }
+    }
+    return labelAdditions;
+}
+
+// Splits the additions, label by label in their order, into the stages after the first, each adding at
+// most MAXIMUM_ADDITIONS_PER_STAGE. One label's additions always stay in one stage.
+function splitIntoStages(labelAdditions: LabelAddition[]): LabelAddition[][] {
+    const stages: LabelAddition[][] = [];
+    let currentStage: LabelAddition[] = [];
+    let currentSize = 0;
+    for (let additionIndex = 0; additionIndex < labelAdditions.length; additionIndex++) {
+        const labelAddition = labelAdditions[additionIndex];
+        const additionSize = labelAddition.addedRegionCount + labelAddition.detailCount;
+        if (currentStage.length > 0 && currentSize + additionSize > MAXIMUM_ADDITIONS_PER_STAGE) {
+            stages.push(currentStage);
+            currentStage = [];
+            currentSize = 0;
+        }
+        currentStage.push(labelAddition);
+        currentSize += additionSize;
+    }
+    if (currentStage.length > 0) {
+        stages.push(currentStage);
+    }
+    return stages;
+}
+
+function describeStageAddition(stageAdditions: LabelAddition[], labelCount: number): string {
+    let addedLabelCount = 0;
+    let detailCount = 0;
+    const detailLabelNames: string[] = [];
+    for (let additionIndex = 0; additionIndex < stageAdditions.length; additionIndex++) {
+        const labelAddition = stageAdditions[additionIndex];
+        addedLabelCount += labelAddition.addedRegionCount;
+        detailCount += labelAddition.detailCount;
+        if (labelAddition.detailCount > 0) {
+            detailLabelNames.push(labelAddition.regionLine.label.officialText);
+        }
+    }
+    return describeAddition(addedLabelCount, detailCount, detailLabelNames, labelCount);
+}
+
+// A drawing is one card. When its labels have lines indented under them, the card grows: stage 1 has the
+// labels, and each later stage asks for everything of the stage before it and adds what is indented under
+// a few more labels, at most MAXIMUM_ADDITIONS_PER_STAGE at a time: the places added under them, to label
+// too, and their details, to put under them.
 function collectDiagramCards(tool: ToolDefinition, diagramExercise: DiagramExercise): DiagramCard[] {
-    if (diagramExercise.regions.length === 0) {
+    const firstStageLines: DiagramRegionLine[] = [];
+    for (let regionIndex = 0; regionIndex < diagramExercise.regions.length; regionIndex++) {
+        if (diagramExercise.regions[regionIndex].parentRegionKey.length === 0) {
+            firstStageLines.push(diagramExercise.regions[regionIndex]);
+        }
+    }
+    if (firstStageLines.length === 0) {
         return [];
     }
-    const regions: DiagramRegionAnswer[] = [];
-    const identityLabels: string[] = [];
-    for (let regionIndex = 0; regionIndex < diagramExercise.regions.length; regionIndex++) {
-        const regionLine = diagramExercise.regions[regionIndex];
-        regions.push({
-            regionKey: regionLine.regionKey,
-            item: toAnswerItem(regionLine.label),
-        });
-        identityLabels.push(`${regionLine.regionKey} ${regionLine.label.officialText}`);
+    const laterStages = splitIntoStages(findLabelAdditions(diagramExercise, firstStageLines));
+    if (laterStages.length === 0) {
+        return [createDiagramCard(tool, diagramExercise, toRegionAnswers(firstStageLines), [], undefined)];
     }
-    return [
-        {
-            id: buildCardId("diagram", [tool.name, diagramExercise.drawingName].concat(sortedItemKeys(identityLabels))),
-            kind: "diagram",
-            toolName: tool.name,
-            prompt: diagramExercise.prompt,
-            introductionRank: 0,
-            estimatedSeconds: DIAGRAM_CARD_BASE_SECONDS + DIAGRAM_CARD_SECONDS_PER_LABEL * regions.length,
-            drawingName: diagramExercise.drawingName,
-            regions: regions,
-            precision: diagramExercise.precision,
-            reference: diagramExercise.reference,
-            note: diagramExercise.note,
-        },
+    const chainKey = `${tool.fileName}:${diagramExercise.lineNumber}`;
+    const stageCount = laterStages.length + 1;
+    const stageCards: DiagramCard[] = [
+        createDiagramCard(tool, diagramExercise, toRegionAnswers(firstStageLines), [], {
+            chainKey: chainKey,
+            stageNumber: 1,
+            stageCount: stageCount,
+            addedDescription: "",
+        }),
     ];
+    const grownLabelKeys = new Set<string>();
+    for (let stageIndex = 0; stageIndex < laterStages.length; stageIndex++) {
+        const stageAdditions = laterStages[stageIndex];
+        for (let additionIndex = 0; additionIndex < stageAdditions.length; additionIndex++) {
+            grownLabelKeys.add(stageAdditions[additionIndex].regionLine.regionKey);
+        }
+        const stageRegionLines: DiagramRegionLine[] = [];
+        const grownLabelLines: DiagramRegionLine[] = [];
+        for (let regionIndex = 0; regionIndex < diagramExercise.regions.length; regionIndex++) {
+            const regionLine = diagramExercise.regions[regionIndex];
+            if (regionLine.parentRegionKey.length === 0 || grownLabelKeys.has(regionLine.parentRegionKey)) {
+                stageRegionLines.push(regionLine);
+            }
+            if (grownLabelKeys.has(regionLine.regionKey)) {
+                grownLabelLines.push(regionLine);
+            }
+        }
+        stageCards.push(createDiagramCard(tool, diagramExercise, toRegionAnswers(stageRegionLines), toDetailGroups(grownLabelLines), {
+            chainKey: chainKey,
+            stageNumber: stageIndex + 2,
+            stageCount: stageCount,
+            addedDescription: describeStageAddition(stageAdditions, firstStageLines.length),
+        }));
+    }
+    return stageCards;
 }
 
 function lastWords(text: string, wordCount: number): string {
@@ -597,8 +798,9 @@ export function generateCardsForTool(tool: ToolDefinition): StudyCard[] {
     return orderedCards;
 }
 
-function isSortingCard(card: StudyCard): card is SortingCard {
-    return card.kind === "order" || card.kind === "groups";
+// True for two stages of one card that grows: a later stage's details are not another list.
+function isStageOfSameCard(otherCard: StudyCard, card: StudyCard): boolean {
+    return otherCard.stage !== undefined && card.stage !== undefined && otherCard.stage.chainKey === card.stage.chainKey;
 }
 
 function preferenceOf(otherCard: SortingCard, card: SortingCard, deck: Deck): number {
@@ -613,9 +815,9 @@ function preferenceOf(otherCard: SortingCard, card: SortingCard, deck: Deck): nu
     return 2;
 }
 
-// Items an order or groups card can mix in once it gets stronger: items of the other order and
-// groups cards, taken first from the same tool, then from tools in the same part of the Four Fields,
-// then from any tool.
+// Items an order, groups or grown diagram card can mix in once it gets stronger: the placed items of the
+// other sorting cards (never a drawing's labels), taken first from the same tool, then from tools in the
+// same part of the Four Fields, then from any tool. Nothing the card itself asks for, labels included.
 function collectDistractorCandidates(card: SortingCard, deck: Deck): AnswerItem[] {
     const usedKeys = new Set<string>();
     const cardItems = answerItemsOf(card);
@@ -630,10 +832,10 @@ function collectDistractorCandidates(card: SortingCard, deck: Deck): AnswerItem[
     for (let preference = 0; preference <= 2; preference++) {
         for (let cardIndex = 0; cardIndex < deck.cards.length; cardIndex++) {
             const otherCard = deck.cards[cardIndex];
-            if (!isSortingCard(otherCard) || otherCard.id === card.id || preferenceOf(otherCard, card, deck) !== preference) {
+            if (!hasSortedItems(otherCard) || otherCard.id === card.id || isStageOfSameCard(otherCard, card) || preferenceOf(otherCard, card, deck) !== preference) {
                 continue;
             }
-            const otherItems = answerItemsOf(otherCard);
+            const otherItems = placedItemsOf(otherCard);
             for (let itemIndex = 0; itemIndex < otherItems.length; itemIndex++) {
                 const itemKey = normalizeForKey(otherItems[itemIndex].officialText);
                 if (usedKeys.has(itemKey)) {
@@ -657,6 +859,7 @@ export function buildDeck(tools: ToolDefinition[]): Deck {
         cardsById: {},
         cardsByTool: {},
         toolsByName: {},
+        stageChains: {},
     };
     for (let toolIndex = 0; toolIndex < tools.length; toolIndex++) {
         const tool = tools[toolIndex];
@@ -675,13 +878,27 @@ export function buildDeck(tools: ToolDefinition[]): Deck {
             deck.cards.push(card);
             deck.cardsById[uniqueId] = card;
             deck.cardsByTool[tool.name].push(card);
+            if (card.stage !== undefined) {
+                addToStageChain(deck, card.stage, uniqueId);
+            }
         }
     }
     for (let cardIndex = 0; cardIndex < deck.cards.length; cardIndex++) {
         const card = deck.cards[cardIndex];
-        if (isSortingCard(card)) {
+        if (hasSortedItems(card)) {
             card.distractorCandidates = collectDistractorCandidates(card, deck);
         }
     }
     return deck;
+}
+
+function addToStageChain(deck: Deck, stage: CardStage, cardId: string): void {
+    if (deck.stageChains[stage.chainKey] === undefined) {
+        const emptyChain: string[] = [];
+        for (let stageIndex = 0; stageIndex < stage.stageCount; stageIndex++) {
+            emptyChain.push("");
+        }
+        deck.stageChains[stage.chainKey] = emptyChain;
+    }
+    deck.stageChains[stage.chainKey][stage.stageNumber - 1] = cardId;
 }

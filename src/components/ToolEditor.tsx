@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { generateCardsForTool } from "../cards/cardGenerator";
-import { answerItemsOf, type StudyCard } from "../cards/cardTypes";
+import { answerItemsOf, type AnswerItem, type DiagramCard, type StudyCard } from "../cards/cardTypes";
 import type { ContentFile, ToolDefinition } from "../content/contentTypes";
 import { parseToolFile } from "../content/outlineParser";
 import type { CardCorrections, ItemCorrections } from "../matching/listMatcher";
+import type { StageStatus } from "../scheduling/cardStages";
 import type { CardProgress, UserData } from "../storage/userDataStore";
 import { downloadTextFile } from "./fileDownload";
 import { ClozeForm, DiagramForm, ExactTextForm, GroupsForm, KeyedQuestionForm, OrderForm } from "./ShortForms";
@@ -15,6 +16,7 @@ interface ToolEditorProps {
     repositoryText: string | undefined;
     savedCards: StudyCard[];
     userData: UserData;
+    stageStatus: StageStatus;
     onSaveText: (fileName: string, text: string) => void;
     onResetText: (fileName: string) => void;
     onDeleteFile: (fileName: string) => void;
@@ -24,17 +26,70 @@ interface ToolEditorProps {
     onClose: () => void;
 }
 
-function describeCardState(progress: CardProgress | undefined): string {
+// Where a stage of a card that grows stands, or "" for a card in play or one that does not grow.
+function describeStageState(card: StudyCard, stageStatus: StageStatus): string {
+    if (card.stage === undefined) {
+        return "";
+    }
+    if (stageStatus.grownCardIds.has(card.id)) {
+        return `Grown into stage ${card.stage.stageNumber + 1}`;
+    }
+    if (stageStatus.readyCardIds.has(card.id)) {
+        return "Ready: comes up as a new card";
+    }
+    if (stageStatus.waitingCardIds.has(card.id)) {
+        return `Starts once stage ${card.stage.stageNumber - 1} is known`;
+    }
+    return "";
+}
+
+function describeCardState(card: StudyCard, progress: CardProgress | undefined, stageStatus: StageStatus): string {
     if (progress !== undefined && progress.deleted) {
         return "Deleted";
     }
     if (progress !== undefined && progress.suspended) {
         return "Suspended";
     }
+    const stageState = describeStageState(card, stageStatus);
+    if (stageState.length > 0) {
+        return stageState;
+    }
     if (progress === undefined || progress.fsrsCard === null) {
         return "New";
     }
     return `Due ${new Date(progress.fsrsCard.due).toLocaleDateString()}`;
+}
+
+function describeKind(card: StudyCard): string {
+    if (card.stage === undefined) {
+        return card.kind;
+    }
+    return `${card.kind} · stage ${card.stage.stageNumber} of ${card.stage.stageCount}`;
+}
+
+function joinItemTexts(items: AnswerItem[], ordered: boolean): string {
+    const itemTexts: string[] = [];
+    for (let itemIndex = 0; itemIndex < items.length; itemIndex++) {
+        itemTexts.push(items[itemIndex].officialText);
+    }
+    return itemTexts.join(ordered ? " → " : ", ");
+}
+
+// Each label of a drawing, followed by its details when the card has grown.
+function describeDiagramAnswer(card: DiagramCard): string {
+    const regionTexts: string[] = [];
+    for (let regionIndex = 0; regionIndex < card.regions.length; regionIndex++) {
+        const region = card.regions[regionIndex];
+        let regionText = region.item.officialText;
+        for (let groupIndex = 0; groupIndex < card.details.length; groupIndex++) {
+            const detailGroup = card.details[groupIndex];
+            if (detailGroup.regionKey === region.regionKey) {
+                regionText = `${regionText}: ${joinItemTexts(detailGroup.items, detailGroup.ordered)}`;
+            }
+        }
+        regionTexts.push(regionText);
+    }
+    return regionTexts.join(card.details.length > 0 ? " · " : "; ");
 }
 
 function describeAnswer(card: StudyCard): string {
@@ -48,13 +103,12 @@ function describeAnswer(card: StudyCard): string {
         const groupTexts: string[] = [];
         for (let groupIndex = 0; groupIndex < card.groups.length; groupIndex++) {
             const group = card.groups[groupIndex];
-            const itemTexts: string[] = [];
-            for (let itemIndex = 0; itemIndex < group.items.length; itemIndex++) {
-                itemTexts.push(group.items[itemIndex].officialText);
-            }
-            groupTexts.push(`${group.heading.officialText}: ${itemTexts.join(card.ordered ? " → " : ", ")}`);
+            groupTexts.push(`${group.heading.officialText}: ${joinItemTexts(group.items, group.ordered)}`);
         }
         return groupTexts.join(" · ");
+    }
+    if (card.kind === "diagram") {
+        return describeDiagramAnswer(card);
     }
     const items = answerItemsOf(card);
     const texts: string[] = [];
@@ -62,6 +116,15 @@ function describeAnswer(card: StudyCard): string {
         texts.push(items[itemIndex].officialText);
     }
     return texts.join(card.kind === "order" ? " → " : "; ");
+}
+
+function hasGrowingCard(cards: StudyCard[]): boolean {
+    for (let cardIndex = 0; cardIndex < cards.length; cardIndex++) {
+        if (cards[cardIndex].stage !== undefined) {
+            return true;
+        }
+    }
+    return false;
 }
 
 function hasFlashcardContent(tool: ToolDefinition): boolean {
@@ -159,11 +222,11 @@ export function ToolEditor(props: ToolEditorProps) {
         cardRows.push(
             <li key={card.id} className={isDeleted || isSuspended ? "card-row inactive" : "card-row"}>
                 <div className="card-row-main">
-                    <span className="card-row-kind">{card.kind}</span>
+                    <span className="card-row-kind">{describeKind(card)}</span>
                     <span className="card-row-prompt">{card.prompt}</span>
                     <span className="card-row-answer">{describeAnswer(card)}</span>
                     <span className="card-row-state">
-                        {describeCardState(progress)}
+                        {describeCardState(card, progress, props.stageStatus)}
                         {failCount >= 4 ? ` · missed ${failCount} times: consider splitting` : ""}
                     </span>
                 </div>
@@ -223,8 +286,9 @@ export function ToolEditor(props: ToolEditorProps) {
                 <p className="small-print">
                     Each block is one exercise, with its lines indented beneath it: "order:" lists items in their correct order,
                     "groups:" lists group headings with their items indented beneath each (add "(ordered)" when the order within a
-                    group counts), "diagram:" labels a drawing ("entry: Entry"), and "cloze:" holds text to fill in, one card per line. On a line,
-                    "|" adds another accepted wording, {"{note: …}"} adds a note and {"{ref: …}"} a Bible reference.
+                    group counts), "diagram:" labels a drawing ("entry: Entry"), and "cloze:" holds text to fill in, one card per line.
+                    Lines indented under a diagram label make the card grow: once its labels are known, it comes back with those details
+                    to drag under their labels. On a line, "|" adds another accepted wording, {"{note: …}"} adds a note and {"{ref: …}"} a Bible reference.
                     Edits save on this device; use Download file to copy them into content/tools in the repository.
                 </p>
                 {hasFlashcardContent(draftTool) && !draftTool.generateFlashcards ? (
@@ -235,7 +299,9 @@ export function ToolEditor(props: ToolEditorProps) {
                 <textarea className="outline-editor" rows={16} value={draftText} spellCheck={false} onChange={(changeEvent) => {
                     setDraftText(changeEvent.target.value);
                 }} />
-                <p className="save-status">{saveStatus} {draftCards.length} {draftCards.length === 1 ? "card" : "cards"} from this text.</p>
+                <p className="save-status">
+                    {saveStatus} {draftCards.length} {draftCards.length === 1 ? "card" : "cards"} from this text{hasGrowingCard(draftCards) ? ", counting each stage of a card that grows" : ""}.
+                </p>
                 {problemRows.length > 0 ? <ul className="problem-list">{problemRows}</ul> : null}
             </section>
 

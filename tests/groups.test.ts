@@ -91,7 +91,24 @@ describe("sorting into groups", () => {
     });
 
     it("ignores the order within a group unless the block says (ordered)", () => {
-        const card = findGroupsCard("Mature church: put each one under its number");
+        const card = groupsCardFromText([
+            "@tool Mature church",
+            "groups: Mature church: put each one under its number on the right hand",
+            "    1 Head",
+            "        Jesus Christ",
+            "    2 Authorities",
+            "        Scripture",
+            "        Holy Spirit",
+            "    3 Servant roles",
+            "        Priesthood of every believer",
+            "        Elder",
+            "        Deacon",
+            "    4 Selfs",
+            "        Self-governing",
+            "        Self-supporting",
+            "        Self-reproducing",
+            "        Self-correcting",
+        ].join("\n"));
         expect(card.ordered).toBe(false);
         const reordered = gradeGroups(card, placeTexts([
             ["Jesus Christ"],
@@ -191,12 +208,21 @@ describe("the reworked testimony and 3 Circles", () => {
         expect(card.regions.length).toBe(5);
     });
 
-    it("adds Jesus coming down and going up, defeating sin and death, to 3 Circles", () => {
-        const card = findCardByPrompt("3 Circles: label how Jesus came down and went up") as DiagramCard;
-        const labels: string[] = [];
-        for (let regionIndex = 0; regionIndex < card.regions.length; regionIndex++) {
-            labels.push(card.regions[regionIndex].item.officialText);
+    it("adds Jesus coming down and going up, defeating sin and death, once the 3 Circles are known", () => {
+        const stageLabels: string[][] = [];
+        for (let cardIndex = 0; cardIndex < starterDeck.cards.length; cardIndex++) {
+            const card = starterDeck.cards[cardIndex];
+            if (card.kind === "diagram" && card.prompt === "Label the 3 Circles") {
+                const labels: string[] = [];
+                for (let regionIndex = 0; regionIndex < card.regions.length; regionIndex++) {
+                    labels.push(card.regions[regionIndex].item.officialText);
+                }
+                stageLabels.push(labels);
+            }
         }
-        expect(labels).toEqual(["Jesus", "Came down", "Rose again, defeating sin and death"]);
+        expect(stageLabels).toEqual([
+            ["God's design", "Brokenness", "Jesus", "Sin", "Repent and believe", "Recover and pursue", "Go"],
+            ["God's design", "Brokenness", "Jesus", "Came down", "Rose again, defeating sin and death", "Sin", "Repent and believe", "Recover and pursue", "Go"],
+        ]);
     });
 });

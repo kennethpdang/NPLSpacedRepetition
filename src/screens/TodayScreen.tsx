@@ -1,8 +1,9 @@
 import type { Deck, StudyCard } from "../cards/cardTypes";
 import { ReviewForecastChart } from "../components/ReviewForecastChart";
+import { findStageStatus, isCardInPlay, type StageStatus } from "../scheduling/cardStages";
 import { needsSplitSuggestion } from "../scheduling/reviewRecorder";
 import { buildReviewForecast, FORECAST_DAY_COUNT, findNextReview, summarizeDeckProgress, type NextReview } from "../scheduling/reviewOutlook";
-import { countCardsNotStarted, countIntroducedToday, isActiveCard, isLearned, type SessionPlan } from "../scheduling/sessionBuilder";
+import { countCardsNotStarted, countIntroducedToday, isLearned, type SessionPlan } from "../scheduling/sessionBuilder";
 import type { UserData } from "../storage/userDataStore";
 
 const DAYS_BETWEEN_REHEARSALS = 7;
@@ -49,7 +50,7 @@ function countWithNoun(count: number, singular: string, plural: string): string 
     return `${count} ${count === 1 ? singular : plural}`;
 }
 
-function findFullyLearnedTools(deck: Deck, userData: UserData): string[] {
+function findFullyLearnedTools(deck: Deck, userData: UserData, stageStatus: StageStatus): string[] {
     const learnedTools: string[] = [];
     for (let toolIndex = 0; toolIndex < deck.tools.length; toolIndex++) {
         const toolName = deck.tools[toolIndex].name;
@@ -57,12 +58,12 @@ function findFullyLearnedTools(deck: Deck, userData: UserData): string[] {
         let activeCount = 0;
         let allLearned = true;
         for (let cardIndex = 0; cardIndex < toolCards.length; cardIndex++) {
-            const progress = userData.cardProgress[toolCards[cardIndex].id];
-            if (!isActiveCard(progress)) {
+            const card = toolCards[cardIndex];
+            if (!isCardInPlay(card, stageStatus, userData)) {
                 continue;
             }
             activeCount += 1;
-            if (!isLearned(progress)) {
+            if (!isLearned(userData.cardProgress[card.id])) {
                 allLearned = false;
             }
         }
@@ -81,7 +82,7 @@ function pickRehearsalTool(deck: Deck, userData: UserData, now: Date): string | 
             return null;
         }
     }
-    const learnedTools = findFullyLearnedTools(deck, userData);
+    const learnedTools = findFullyLearnedTools(deck, userData, findStageStatus(deck, userData));
     if (learnedTools.length === 0) {
         return null;
     }
@@ -90,11 +91,12 @@ function pickRehearsalTool(deck: Deck, userData: UserData, now: Date): string | 
 }
 
 function findCardsToSplit(deck: Deck, userData: UserData): StudyCard[] {
+    const stageStatus = findStageStatus(deck, userData);
     const flaggedCards: StudyCard[] = [];
     for (let cardIndex = 0; cardIndex < deck.cards.length; cardIndex++) {
-        const progress = userData.cardProgress[deck.cards[cardIndex].id];
-        if (isActiveCard(progress) && needsSplitSuggestion(progress)) {
-            flaggedCards.push(deck.cards[cardIndex]);
+        const card = deck.cards[cardIndex];
+        if (isCardInPlay(card, stageStatus, userData) && needsSplitSuggestion(userData.cardProgress[card.id])) {
+            flaggedCards.push(card);
         }
     }
     return flaggedCards;

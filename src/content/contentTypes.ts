@@ -77,13 +77,18 @@ export interface GroupsExercise {
     lineNumber: number;
 }
 
-// One label of a diagram: block, written as "regionKey: Label".
+// One label of a diagram: block, written as "regionKey: Label". A label line indented under another
+// label is a place the card adds when it grows. Lines indented under a label without a place of the
+// drawing are its details, kept in label.children: once the card grows, they are put under it.
 export interface DiagramRegionLine {
     regionKey: string;
     label: OutlineLine;
+    // The place of the label this one is indented under, or "" for a label of the card's first stage.
+    parentRegionKey: string;
 }
 
-// A diagram: block. Its labels are typed onto a drawing.
+// A diagram: block. Its labels are typed onto a drawing. When some labels have lines indented
+// beneath them, the block makes a card that grows: first the labels, then the labels and those lines.
 export interface DiagramExercise {
     prompt: string;
     drawingName: string;

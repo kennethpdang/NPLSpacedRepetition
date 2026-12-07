@@ -5,6 +5,7 @@ import { getContentFiles, getRepositoryFiles, parseAllTools } from "../src/conte
 import { parseToolFile } from "../src/content/outlineParser";
 import { acceptWordForItem, gradeListAnswer, rejectMatchForItem } from "../src/matching/listMatcher";
 import { referencesMatch, verseMatches } from "../src/matching/referenceMatcher";
+import { previousStageOf } from "../src/scheduling/cardStages";
 import { recordReview } from "../src/scheduling/reviewRecorder";
 import { buildSessionPlan, isDue, reinsertAfterAgain } from "../src/scheduling/sessionBuilder";
 import { createEmptyUserData } from "../src/storage/userDataStore";
@@ -151,6 +152,19 @@ describe("the prompt's checks", () => {
         const allCards = starterDeck.cards.concat(flashcardDeck.cards);
         for (let cardIndex = 0; cardIndex < allCards.length; cardIndex++) {
             const card = allCards[cardIndex];
+            // A later stage of a card that grows asks again for everything its stage before knew, and adds at
+            // most a sort card's worth: 12 labels and details at most, and at most 7 details under one label.
+            if (card.kind === "diagram" && card.stage !== undefined && card.stage.stageNumber > 1) {
+                const previousStage = previousStageOf(card, starterDeck);
+                expect(previousStage, card.prompt).not.toBeNull();
+                if (previousStage !== null) {
+                    expect(answerItemsOf(card).length - answerItemsOf(previousStage).length, card.prompt).toBeLessThanOrEqual(12);
+                }
+                for (let groupIndex = 0; groupIndex < card.details.length; groupIndex++) {
+                    expect(card.details[groupIndex].items.length, card.prompt).toBeLessThanOrEqual(7);
+                }
+                continue;
+            }
             // A groups card shows its items already split into groups: at most 7 in a group, 12 in all.
             if (card.kind === "groups") {
                 for (let groupIndex = 0; groupIndex < card.groups.length; groupIndex++) {

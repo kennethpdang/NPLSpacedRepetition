@@ -1,6 +1,8 @@
 import type { Deck } from "../cards/cardTypes";
 import type { CardProgress, UserData } from "../storage/userDataStore";
-import { isActiveCard, isDue, isIntroduced, isSameLocalDay, isStrong, type SessionEntry } from "./sessionBuilder";
+import { findStageStatus, isCardInPlay } from "./cardStages";
+import { isActiveCard, isDue, isIntroduced, isSameLocalDay, isStrong } from "./cardStatus";
+import type { SessionEntry } from "./sessionBuilder";
 
 // What is coming up: reviews per day, the next review day, overall progress,
 // and extra practice for days when nothing is due.
@@ -50,8 +52,9 @@ function reviewDayOf(progress: CardProgress | undefined, now: Date): number | nu
     return localDaysBetween(now, new Date(progress.fsrsCard.due));
 }
 
-// Reviews on each of the next days, today first. New cards are not counted.
+// Reviews on each of the next days, today first. New cards are not counted, nor stages a card has grown out of.
 export function buildReviewForecast(deck: Deck, userData: UserData, now: Date, dayCount: number): DayForecast[] {
+    const stageStatus = findStageStatus(deck, userData);
     const forecast: DayForecast[] = [];
     for (let dayIndex = 0; dayIndex < dayCount; dayIndex++) {
         const dayDate = startOfLocalDay(now);
@@ -62,7 +65,11 @@ export function buildReviewForecast(deck: Deck, userData: UserData, now: Date, d
         });
     }
     for (let cardIndex = 0; cardIndex < deck.cards.length; cardIndex++) {
-        const reviewDay = reviewDayOf(userData.cardProgress[deck.cards[cardIndex].id], now);
+        const card = deck.cards[cardIndex];
+        if (!isCardInPlay(card, stageStatus, userData)) {
+            continue;
+        }
+        const reviewDay = reviewDayOf(userData.cardProgress[card.id], now);
         if (reviewDay !== null && reviewDay < dayCount) {
             forecast[reviewDay].cardCount += 1;
         }
@@ -72,10 +79,15 @@ export function buildReviewForecast(deck: Deck, userData: UserData, now: Date, d
 
 // The first day after today with reviews, or null when no card has been started.
 export function findNextReview(deck: Deck, userData: UserData, now: Date): NextReview | null {
+    const stageStatus = findStageStatus(deck, userData);
     let earliestDay = -1;
     let cardCount = 0;
     for (let cardIndex = 0; cardIndex < deck.cards.length; cardIndex++) {
-        const reviewDay = reviewDayOf(userData.cardProgress[deck.cards[cardIndex].id], now);
+        const card = deck.cards[cardIndex];
+        if (!isCardInPlay(card, stageStatus, userData)) {
+            continue;
+        }
+        const reviewDay = reviewDayOf(userData.cardProgress[card.id], now);
         if (reviewDay === null || reviewDay === 0) {
             continue;
         }
@@ -98,15 +110,18 @@ export function findNextReview(deck: Deck, userData: UserData, now: Date): NextR
     };
 }
 
+// A card that grows counts once, as the stage of it in play.
 export function summarizeDeckProgress(deck: Deck, userData: UserData, now: Date): DeckProgress {
+    const stageStatus = findStageStatus(deck, userData);
     const deckProgress: DeckProgress = {
         activeCount: 0,
         startedCount: 0,
         strongCount: 0,
     };
     for (let cardIndex = 0; cardIndex < deck.cards.length; cardIndex++) {
-        const progress = userData.cardProgress[deck.cards[cardIndex].id];
-        if (!isActiveCard(progress)) {
+        const card = deck.cards[cardIndex];
+        const progress = userData.cardProgress[card.id];
+        if (!isCardInPlay(card, stageStatus, userData)) {
             continue;
         }
         deckProgress.activeCount += 1;
@@ -135,11 +150,12 @@ interface EarlyCandidate {
 // Extra practice when nothing is due: the started cards that come up soonest.
 // Cards already answered today are left out, since a second try the same day adds little.
 export function buildPractiseEarlyEntries(deck: Deck, userData: UserData, now: Date, cardCount: number): SessionEntry[] {
+    const stageStatus = findStageStatus(deck, userData);
     const candidates: EarlyCandidate[] = [];
     for (let cardIndex = 0; cardIndex < deck.cards.length; cardIndex++) {
         const cardId = deck.cards[cardIndex].id;
         const progress = userData.cardProgress[cardId];
-        if (progress === undefined || progress.fsrsCard === null || !isActiveCard(progress)) {
+        if (progress === undefined || progress.fsrsCard === null || !isCardInPlay(deck.cards[cardIndex], stageStatus, userData)) {
             continue;
         }
         if (isDue(progress, now) || wasReviewedToday(progress, now)) {

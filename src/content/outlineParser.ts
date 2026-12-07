@@ -18,6 +18,9 @@ import {
 export const MAXIMUM_ITEMS_PER_CARD = 7;
 // A groups exercise shows all its items at once, so it may hold more than a list, but not many more.
 export const MAXIMUM_ITEMS_PER_GROUPS_CARD = 12;
+// The details a drawing's grown card puts under its labels. They come once its labels are known, and
+// each group of them is small, so a drawing may hold more than a groups exercise.
+export const MAXIMUM_DETAILS_PER_DIAGRAM = 20;
 
 const ORDERED_MARKER = "(ordered)";
 const ANNOTATION_PATTERN = /\{\s*([a-zA-Z]+)\s*:\s*([^}]*)\}/g;
@@ -46,7 +49,17 @@ type OpenBlock =
     | { kind: "passage"; passage: PassageText }
     | { kind: "order"; orderExercise: OrderExercise }
     | { kind: "groups"; groupsExercise: GroupsExercise; groupIndentation: number }
-    | { kind: "diagram"; diagramExercise: DiagramExercise };
+    | DiagramBlock;
+
+// An open diagram: block. The first label sets the indentation of the labels; a line indented further
+// belongs to the last label above it.
+interface DiagramBlock {
+    kind: "diagram";
+    diagramExercise: DiagramExercise;
+    labelIndentation: number;
+    lastLabelRegion: DiagramRegionLine | null;
+    detailIndentation: number;
+}
 
 function measureIndentation(rawLine: string): number {
     let indentation = 0;
@@ -305,7 +318,7 @@ function createDiagramExercise(blockText: string, lineNumber: number, problems: 
     };
 }
 
-function parseRegionLine(trimmedLine: string, lineNumber: number, problems: ContentProblem[]): DiagramRegionLine | null {
+function parseRegionLine(trimmedLine: string, parentRegionKey: string, lineNumber: number, problems: ContentProblem[]): DiagramRegionLine | null {
     const match = REGION_LINE_PATTERN.exec(trimmedLine);
     if (match === null) {
         problems.push({
@@ -318,7 +331,80 @@ function parseRegionLine(trimmedLine: string, lineNumber: number, problems: Cont
     return {
         regionKey: match[1].toLowerCase(),
         label: createOutlineLine(match[2], lineNumber, problems),
+        parentRegionKey: parentRegionKey,
     };
+}
+
+// True when a line starts with a place of the drawing and a colon, such as "down: Came down".
+function namesPlaceOfDrawing(trimmedLine: string, drawingName: string): boolean {
+    const match = REGION_LINE_PATTERN.exec(trimmedLine);
+    const layout = findDiagramLayout(drawingName);
+    if (match === null || layout === null) {
+        return false;
+    }
+    return findRegionAnchor(layout, match[1].toLowerCase()) !== null;
+}
+
+// The first indented line of a diagram: block is a label and sets the indentation of the labels after it.
+// A line indented further belongs to the label above it, and the card shows it once it grows: a place of
+// the drawing and a colon make it one more label to type, and any other line is a detail of that label,
+// put under it by dragging. Details have one level; a line indented deeper still counts as one of them.
+function addDiagramLine(openBlock: DiagramBlock, trimmedLine: string, indentation: number, lineNumber: number, problems: ContentProblem[]): void {
+    if (openBlock.labelIndentation === -1) {
+        openBlock.labelIndentation = indentation;
+    }
+    const diagramExercise = openBlock.diagramExercise;
+    if (indentation < openBlock.labelIndentation) {
+        problems.push({
+            lineNumber: lineNumber,
+            message: "This line is indented less than the first label. Indent every label the same, and its details further.",
+            severity: "error",
+        });
+        return;
+    }
+    if (indentation === openBlock.labelIndentation) {
+        const region = parseRegionLine(trimmedLine, "", lineNumber, problems);
+        openBlock.lastLabelRegion = region;
+        openBlock.detailIndentation = -1;
+        if (region !== null) {
+            diagramExercise.regions.push(region);
+        }
+        return;
+    }
+    const parentRegion = openBlock.lastLabelRegion;
+    if (parentRegion === null) {
+        problems.push({
+            lineNumber: lineNumber,
+            message: "This line is indented under a label, but there is no label above it.",
+            severity: "error",
+        });
+        return;
+    }
+    if (openBlock.detailIndentation === -1) {
+        openBlock.detailIndentation = indentation;
+    } else if (indentation > openBlock.detailIndentation) {
+        problems.push({
+            lineNumber: lineNumber,
+            message: `Details have one level. This line counts as another detail of "${parentRegion.label.officialText}".`,
+            severity: "warning",
+        });
+    }
+    if (namesPlaceOfDrawing(trimmedLine, diagramExercise.drawingName)) {
+        const addedRegion = parseRegionLine(trimmedLine, parentRegion.regionKey, lineNumber, problems);
+        if (addedRegion !== null) {
+            diagramExercise.regions.push(addedRegion);
+        }
+        return;
+    }
+    parentRegion.label.children.push(createOutlineLine(trimmedLine, lineNumber, problems));
+}
+
+export function countDiagramDetails(diagramExercise: DiagramExercise): number {
+    let detailCount = 0;
+    for (let regionIndex = 0; regionIndex < diagramExercise.regions.length; regionIndex++) {
+        detailCount += diagramExercise.regions[regionIndex].label.children.length;
+    }
+    return detailCount;
 }
 
 function checkOutlineLine(line: OutlineLine, isRoot: boolean, problems: ContentProblem[]): void {
@@ -466,6 +552,21 @@ function checkDiagramExercise(diagramExercise: DiagramExercise, problems: Conten
             });
         }
         seenKeys.add(region.regionKey);
+        if (region.label.children.length > MAXIMUM_ITEMS_PER_CARD) {
+            problems.push({
+                lineNumber: region.label.lineNumber,
+                message: `"${region.label.officialText}" has ${region.label.children.length} details under it. Please keep it to at most ${MAXIMUM_ITEMS_PER_CARD}.`,
+                severity: "warning",
+            });
+        }
+    }
+    const detailCount = countDiagramDetails(diagramExercise);
+    if (detailCount > MAXIMUM_DETAILS_PER_DIAGRAM) {
+        problems.push({
+            lineNumber: diagramExercise.lineNumber,
+            message: `"${diagramExercise.prompt}" has ${detailCount} details under its labels. Please keep it to at most ${MAXIMUM_DETAILS_PER_DIAGRAM}, so its grown card stays quick to answer.`,
+            severity: "warning",
+        });
     }
 }
 
@@ -567,7 +668,7 @@ function openBlockAt(tool: ToolDefinition, trimmedLine: string, lineNumber: numb
     if (startsWithKeyword(trimmedLine, "diagram:")) {
         const diagramExercise = createDiagramExercise(trimmedLine.slice("diagram:".length), lineNumber, tool.problems);
         tool.diagramExercises.push(diagramExercise);
-        return { kind: "diagram", diagramExercise: diagramExercise };
+        return { kind: "diagram", diagramExercise: diagramExercise, labelIndentation: -1, lastLabelRegion: null, detailIndentation: -1 };
     }
     const rootLine = createOutlineLine(trimmedLine, lineNumber, tool.problems);
     tool.outlineRoots.push(rootLine);
@@ -626,10 +727,7 @@ export function parseToolFile(fileName: string, fileText: string): ToolDefinitio
         } else if (openBlock.kind === "groups") {
             addGroupsLine(openBlock, trimmedLine, indentation, lineNumber, tool.problems);
         } else if (openBlock.kind === "diagram") {
-            const region = parseRegionLine(trimmedLine, lineNumber, tool.problems);
-            if (region !== null) {
-                openBlock.diagramExercise.regions.push(region);
-            }
+            addDiagramLine(openBlock, trimmedLine, indentation, lineNumber, tool.problems);
         } else {
             addOutlineChild(openBlock.stack, trimmedLine, indentation, lineNumber, tool.problems);
         }

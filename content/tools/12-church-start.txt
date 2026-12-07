@@ -1,18 +1,18 @@
 @tool Church start
 @part Church formation
 @status unverified
-@source Handy Guide to Church Start (your image): five questions that must be answered in the mind of the church starter and the person of peace as a new church begins.
+@source Handy Guide to Church Start (your image): five questions that must be answered in the mind of the church starter and the person of peace as a new church begins. Each question's passage is the first one your image gives for it, except for Where?: its first passage, Acts 2:46, is also the one for When?, so Romans 16:1-5 (the church that meets in their house) was chosen by Claude.
 
+# The card grows. First the five fingers are labelled with their questions. Once they are known, the
+# card comes back with each question's passage to drag under its finger.
 diagram: Church start: label each finger of the left hand {drawing: left-hand}
     pinky: Who? | Who is the church? {note: 1 Who is the church? 1 Corinthians 12:12-31; Ephesians 5:22-33; 1 Peter 2:4-10; Acts 2:41; Acts 2:36-37.}
+        1 Corinthians 12:12-31 {note: Also Ephesians 5:22-33; 1 Peter 2:4-10; Acts 2:41; Acts 2:36-37.}
     ring: When? | When does the church gather? {note: 2 When does the church gather? Acts 2:46; Hebrews 10:24-25.}
+        Acts 2:46 {note: Also Hebrews 10:24-25.}
     middle: Where? | Where does the church gather? {note: 3 Where does the church gather? Acts 2:46; 5:42; 16:40; 17:5-7; 18:7; 19:9; 20:20; Romans 16:1-5; 1 Corinthians 16:19; Colossians 4:15; Philemon 1:1-2.}
+        Romans 16:1-5 {note: Also Acts 2:46; 5:42; 16:40; 17:5-7; 18:7; 19:9; 20:20; 1 Corinthians 16:19; Colossians 4:15; Philemon 1:1-2.}
     index: Why? | Why does the church gather? {note: 4 Why does the church gather? 1 Corinthians 10:31; Hebrews 10:24-25.}
+        1 Corinthians 10:31 {note: Also Hebrews 10:24-25.}
     thumb: What? | What does the church do? {note: 5 What does the church do? Acts 2:36-47.}
-
-order: Church start: put the five questions in order, as on the left hand
-    Who is the church? {ref: 1 Corinthians 12:12-31} {note: Also Ephesians 5:22-33; 1 Peter 2:4-10; Acts 2:41; Acts 2:36-37.}
-    When does the church gather? {ref: Acts 2:46} {note: Also Hebrews 10:24-25.}
-    Where does the church gather? {ref: Acts 2:46} {note: Also Acts 5:42; 16:40; 17:5-7; 18:7; 19:9; 20:20; Romans 16:1-5; 1 Corinthians 16:19; Colossians 4:15; Philemon 1:1-2.}
-    Why does the church gather? {ref: 1 Corinthians 10:31} {note: Also Hebrews 10:24-25.}
-    What does the church do? {ref: Acts 2:36-47}
+        Acts 2:36-47

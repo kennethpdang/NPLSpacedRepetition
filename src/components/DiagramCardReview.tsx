@@ -1,10 +1,11 @@
 import { useCallback, useState } from "react";
 import type { DiagramCard } from "../cards/cardTypes";
-import { acceptWordingForRegion, gradeDiagram } from "../matching/diagramMatcher";
+import { gradeDiagram } from "../matching/diagramMatcher";
 import type { CardCorrections } from "../matching/listMatcher";
 import type { Grade } from "../scheduling/gradeTypes";
 import type { ReviewOutcome } from "../scheduling/reviewRecorder";
 import { DiagramBoard, diagramInputId } from "./DiagramBoard";
+import { DiagramLabelResults } from "./DiagramLabelResults";
 import { GradeVerdict, type VerdictDetails } from "./GradeVerdict";
 import { useEnterKey } from "./useEnterKey";
 
@@ -85,39 +86,13 @@ export function DiagramCardReview(props: DiagramCardReviewProps) {
         );
     }
 
-    const labelRows = [];
-    for (let resultIndex = 0; resultIndex < result.regionResults.length; resultIndex++) {
-        const regionResult = result.regionResults[resultIndex];
-        const canAcceptWording = !regionResult.correct && !regionResult.matchedAnyLabel && regionResult.typedText.trim().length > 0;
-        labelRows.push(
-            <li key={regionResult.regionKey} className={regionResult.correct ? "item-row recalled" : "item-row missed"}>
-                <span className="item-mark">{regionResult.correct ? "✓" : "✗"}</span>
-                <div className="item-text">
-                    <span>{regionResult.item.officialText}</span>
-                    {regionResult.item.reference.length > 0 ? <span className="item-reference"> · {regionResult.item.reference}</span> : null}
-                    {!regionResult.correct ? (
-                        <div className="item-note">
-                            You typed: {regionResult.typedText.trim().length > 0 ? regionResult.typedText : "(nothing)"}
-                            {canAcceptWording ? (
-                                <button type="button" className="link-button" onClick={() => {
-                                    props.onCorrectionsChange(acceptWordingForRegion(props.corrections, regionResult.itemKey, regionResult.typedText));
-                                }}>Count my wording as right</button>
-                            ) : null}
-                        </div>
-                    ) : null}
-                    {regionResult.item.note.length > 0 ? <div className="item-note">{regionResult.item.note}</div> : null}
-                </div>
-            </li>,
-        );
-    }
-
     return (
         <div className="diagram-card exercise-split">
             <div className="exercise-pane">{board}</div>
             <div className="result exercise-pane">
                 <div className="score">{result.correctCount} / {result.totalCount} labels</div>
                 <GradeVerdict grade={result.grade} details={props.verdictFor(result.grade)} />
-                <ul className="item-list">{labelRows}</ul>
+                <DiagramLabelResults regionResults={result.regionResults} corrections={props.corrections} onCorrectionsChange={props.onCorrectionsChange} />
                 {props.card.reference.length > 0 ? <p className="item-note">{props.card.reference}</p> : null}
                 {props.card.note.length > 0 ? <p className="item-note">{props.card.note}</p> : null}
                 <button type="button" className="primary-button wide" autoFocus onClick={handleContinue}>Continue</button>

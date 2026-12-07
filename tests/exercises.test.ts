@@ -41,6 +41,17 @@ function findDiagramCard(promptStart: string): DiagramCard {
     return findCard("diagram", promptStart) as DiagramCard;
 }
 
+// A stage of a drawing that grows, found by its first stage's prompt.
+function findDiagramStage(promptStart: string, stageNumber: number): DiagramCard {
+    for (let cardIndex = 0; cardIndex < starterDeck.cards.length; cardIndex++) {
+        const card = starterDeck.cards[cardIndex];
+        if (card.kind === "diagram" && card.prompt.startsWith(promptStart) && card.stage !== undefined && card.stage.stageNumber === stageNumber) {
+            return card;
+        }
+    }
+    throw new Error(`No stage ${stageNumber} of a drawing starts with "${promptStart}"`);
+}
+
 function findClozeCard(promptStart: string): ClozeCard {
     return findCard("cloze", promptStart) as ClozeCard;
 }
@@ -175,8 +186,13 @@ describe("ordered reconstruction", () => {
     });
 
     it("mixes in items from other lists only as the card gets stronger, nearest lists first", () => {
-        const partsCard = findOrderCard("Mature church: put the 5 Parts");
-        expect(partsCard.distractorCandidates[0].officialText).toBe("Jesus Christ");
+        // The Mature church hand, grown: its first extra item is a passage from Church start, in the same part,
+        // and never one of the 5 Parts, which its own next stage adds.
+        const grownHand = findDiagramStage("Mature church: label each finger", 2);
+        expect(grownHand.distractorCandidates[0].officialText).toBe("1 Corinthians 12:12-31");
+        const candidateTexts = textsOf(grownHand.distractorCandidates);
+        expect(candidateTexts).not.toContain("Go");
+        expect(candidateTexts).not.toContain("Head");
         const swordCard = findOrderCard("SWORD");
         const swordTexts = textsOf(swordCard.items);
         for (let candidateIndex = 0; candidateIndex < swordCard.distractorCandidates.length; candidateIndex++) {
@@ -310,11 +326,15 @@ describe("diagram reconstruction", () => {
     });
 
     it("counts a label whose own wording names another label, as Jesus in Jesus came down", () => {
-        const card = findDiagramCard("3 Circles: label how Jesus came down");
+        const card = findDiagramStage("Label the 3 Circles", 2);
         const result = gradeDiagram(card, { jesus: "Jesus", down: "Jesus came down", up: "Rose again, defeating sin and death" }, {});
         expect(result.correctCount).toBe(3);
         const wrongPlace = gradeDiagram(card, { jesus: "Jesus came down" }, {});
-        expect(wrongPlace.regionResults[0].correct).toBe(false);
+        for (let resultIndex = 0; resultIndex < wrongPlace.regionResults.length; resultIndex++) {
+            if (wrongPlace.regionResults[resultIndex].regionKey === "jesus") {
+                expect(wrongPlace.regionResults[resultIndex].correct).toBe(false);
+            }
+        }
     });
 
     it("never takes a word of one label for a misspelling of another", () => {
