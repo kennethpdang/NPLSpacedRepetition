@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from "react";
+import { useState, type ChangeEvent, type ReactNode } from "react";
 import { downloadTextFile } from "../components/fileDownload";
 import {
     createBackupText,
@@ -12,6 +12,8 @@ import {
 interface SettingsScreenProps {
     userData: UserData;
     contentFiles: Record<string, string>;
+    // The account: who is signed in, sign out and delete. Empty when progress is kept in this browser only.
+    accountCard: ReactNode;
     onSettingsChange: (settings: Settings) => void;
     onRestore: (userData: UserData) => void;
     onResetProgress: () => void;
@@ -57,6 +59,8 @@ export function SettingsScreen(props: SettingsScreenProps) {
             </header>
 
             <div className="settings-grid">
+                {props.accountCard}
+
                 <section className="card">
                     <h2 className="card-title">Study</h2>
                     <label className="setting">
@@ -99,8 +103,8 @@ export function SettingsScreen(props: SettingsScreenProps) {
                 <section className="card">
                     <h2 className="card-title">Backup and restore</h2>
                     <p className="small-print">
-                        Progress is saved in this browser. A backup file holds everything: review history ({reviewCount} answers so far),
-                        settings, accepted wordings, Library edits and a copy of every content file.
+                        A backup file holds everything: review history ({reviewCount} answers so far), settings, accepted wordings,
+                        Library edits and a copy of every content file.
                     </p>
                     <button type="button" className="secondary-button" onClick={() => {
                         downloadTextFile(`npl-trainer-backup-${today}.json`, createBackupText(props.userData, props.contentFiles), "application/json");
@@ -111,7 +115,7 @@ export function SettingsScreen(props: SettingsScreenProps) {
                     </label>
                     {restoreCandidate !== null ? (
                         <div className="notice">
-                            <p>This backup has {restoreCandidate.reviewHistory.length} answers. Restoring replaces the progress in this browser.</p>
+                            <p>This backup has {restoreCandidate.reviewHistory.length} answers. Restoring replaces all your current progress with it.</p>
                             <button type="button" className="primary-button" onClick={() => {
                                 props.onRestore(restoreCandidate);
                                 setRestoreCandidate(null);
