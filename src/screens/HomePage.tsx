@@ -282,6 +282,7 @@ export function HomePage(props: HomePageProps) {
                         NPL Trainer
                     </span>
                     <span>An independent study aid for the tools taught by No Place Left and e3 Partners.</span>
+                    <InternalLink to="/privacy" className="home-footer-link">Privacy</InternalLink>
                 </div>
             </footer>
         </div>

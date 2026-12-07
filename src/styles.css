@@ -2956,6 +2956,36 @@ input[type="file"] {
     padding: 1.75rem 1.5rem;
 }
 
+.auth-card-wide {
+    max-width: 680px;
+}
+
+.policy-text {
+    margin-bottom: 1.5rem;
+    color: var(--color-text-secondary);
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+.policy-text h2 {
+    margin: 1.5rem 0 0.5rem;
+    color: var(--color-text);
+    font-size: 1.05rem;
+}
+
+.policy-text p,
+.policy-text li {
+    margin-bottom: 0.6rem;
+}
+
+.policy-text ul {
+    padding-left: 1.25rem;
+}
+
+.policy-text strong {
+    color: var(--color-text);
+}
+
 .auth-title {
     font-size: 1.5rem;
     margin-bottom: 0.4rem;
@@ -3551,6 +3581,14 @@ input[type="file"] {
 .home-footer-brand .brand-mark {
     width: 22px;
     height: 22px;
+}
+
+.home-footer-link {
+    color: var(--color-text-secondary);
+}
+
+.home-footer-link:hover {
+    color: var(--color-text);
 }
 
 @media (max-width: 520px) {
