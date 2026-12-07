@@ -1,12 +1,12 @@
 @tool Bridge to Discipleship
 @part Discipleship
 @status unverified
-@source PROMPT.md starter deck (your wording).
+@source Your wording and your Acts 2:36-42 whiteboard, as six drawings in order: the cross with a crown (this Jesus you crucified is Lord and Saviour), repent, baptism, the Holy Spirit, the promise for you, your children and all whom the Lord calls, and the healthy church circle (Acts 2:42). The drawings were made by Claude from your sketch: a turn-around arrow for repent, water for baptism, a flame (Acts 2:3) for the Holy Spirit and one circle branching into many for the promise.
 
-order: Bridge to Discipleship: put the six next steps for new believers in order {ref: Acts 2:36-42}
-    Jesus is King and Messiah {ref: Acts 2:36}
-    Repentance {ref: Acts 2:38}
-    Baptism {ref: Acts 2:38}
-    Holy Spirit {ref: Acts 2:38}
-    This promise is for you and all those far off {ref: Acts 2:39}
-    Gathering as church {ref: Acts 2:42}
+diagram: Bridge to Discipleship: label the six drawings, in order {drawing: bridge-to-discipleship} {ref: Acts 2:36-42}
+    lord: Jesus is Lord and Saviour | Jesus is Lord and Savior | Jesus is Lord | Lord and Saviour | Lord and Savior | Lord and Christ | Lord and Messiah | King and Messiah {ref: Acts 2:36} {note: "Let all Israel know for certain that God has made this Jesus, whom you crucified, both Lord and Christ."}
+    repent: Repent | repentance {ref: Acts 2:38} {note: Turn from your sin and turn to God.}
+    baptism: Be baptized | baptism | baptise | baptize | baptized {ref: Acts 2:38} {note: Be baptized in the name of Jesus Christ for the forgiveness of your sins.}
+    spirit: Receive the Holy Spirit | Holy Spirit | Spirit {ref: Acts 2:38} {note: You will receive the gift of the Holy Spirit.}
+    promise: The promise is for you, your children and all whom the Lord calls | promise | children | all whom the Lord calls | far off {ref: Acts 2:39} {note: The promise is for you and your children and for all who are far off, as many as the Lord our God will call.}
+    church: Healthy church | church | church circle | gathering as church {ref: Acts 2:42} {note: They devoted themselves to the apostles' teaching, to fellowship, to the breaking of bread and to prayer.}

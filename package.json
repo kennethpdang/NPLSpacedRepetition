@@ -18,6 +18,7 @@
   },
   "homepage": "https://github.com/kennethpdang/nplspacedrepetition#readme",
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "ts-fsrs": "^5.4.2"

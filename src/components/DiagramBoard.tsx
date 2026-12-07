@@ -1,6 +1,7 @@
 import type { DiagramCard } from "../cards/cardTypes";
 import { findDiagramLayout, findRegionAnchor } from "../diagrams/diagramLayouts";
 import type { RegionResult } from "../matching/diagramMatcher";
+import { AutoGrowTextArea } from "./AutoGrowTextArea";
 import { DiagramArt } from "./DiagramArt";
 
 export type DiagramBoardMode = "answer" | "result" | "study";
@@ -61,19 +62,15 @@ export function DiagramBoard(props: DiagramBoardProps) {
             const typedText = props.typedTexts[region.regionKey] === undefined ? "" : props.typedTexts[region.regionKey];
             const isLastRegion = regionIndex === props.card.regions.length - 1;
             slotContent = (
-                <input
+                <AutoGrowTextArea
                     id={diagramInputId(props.card.id, region.regionKey)}
                     className="diagram-input"
-                    type="text"
                     value={typedText}
-                    onChange={(changeEvent) => {
-                        props.onTypedTextChange(region.regionKey, changeEvent.target.value);
+                    onValueChange={(text) => {
+                        props.onTypedTextChange(region.regionKey, text);
                     }}
-                    onKeyDown={(keyboardEvent) => {
-                        if (keyboardEvent.key === "Enter") {
-                            keyboardEvent.preventDefault();
-                            props.onRegionEnter(regionIndex);
-                        }
+                    onEnter={() => {
+                        props.onRegionEnter(regionIndex);
                     }}
                     autoFocus={regionIndex === 0}
                     autoComplete="off"
@@ -97,7 +94,7 @@ export function DiagramBoard(props: DiagramBoardProps) {
             );
         }
         placedElements.push(
-            <div key={`slot-${region.regionKey}`} className="diagram-slot" style={slotStyle}>
+            <div key={`slot-${region.regionKey}`} className={props.mode === "answer" ? "diagram-slot answering" : "diagram-slot"} style={slotStyle}>
                 {slotContent}
             </div>,
         );

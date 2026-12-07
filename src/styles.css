@@ -3,44 +3,62 @@
    Sections: tokens, base, app shell, shared pieces, Today, review, exercises, map, library, settings. */
 
 :root {
-    /* Surfaces and text */
-    --color-background: #f4f3ee;
-    --color-surface: #ffffff;
-    --color-surface-sunken: #f8f7f3;
-    --color-text: #18211d;
-    --color-text-secondary: #46524c;
-    --color-muted: #69736e;
-    --color-line: #e7e3da;
-    --color-border: #d8d3c6;
+    color-scheme: dark;
 
-    /* Brand: a deep field green with a wheat accent */
-    --color-primary: #1d5a43;
-    --color-primary-strong: #154635;
-    --color-primary-light: #e3eee8;
-    --color-primary-soft: #f1f6f3;
-    --color-accent: #d29a33;
-    --color-accent-soft: #fbf2df;
-    --color-accent-text: #835a0e;
+    /* Surfaces and text: near-black, after Vercel's dark theme */
+    --color-background: #000000;
+    --color-surface: #0a0a0a;
+    --color-surface-sunken: #111111;
+    --color-surface-raised: #1a1a1a;
+    --color-text: #ededed;
+    --color-text-secondary: #a1a1a1;
+    --color-muted: #8f8f8f;
+    --color-line: #1f1f1f;
+    --color-border: #2e2e2e;
+    --color-border-strong: #454545;
 
-    /* Chart marks and meters (one hue: fill and a lighter track) */
-    --color-data: #1d7f55;
-    --color-data-track: #dcece3;
+    /* Brand: white on black, with a blue accent for focus, links and charts */
+    --color-primary: #ededed;
+    --color-primary-strong: #cccccc;
+    --color-on-primary: #0a0a0a;
+    --color-primary-light: #1f1f1f;
+    --color-primary-soft: #111111;
+    --color-link: #52a8ff;
+    --color-focus-ring: rgba(82, 168, 255, 0.45);
+    --color-accent: #ffb224;
+    --color-accent-soft: rgba(255, 178, 36, 0.1);
+    --color-accent-border: rgba(255, 178, 36, 0.3);
+    --color-accent-text: #ffb224;
+
+    /* Chart marks and meters (one hue: fill and a darker track) */
+    --color-data: #3291ff;
+    --color-data-track: #10233d;
 
     /* Grades */
-    --color-again: #b42318;
-    --color-again-soft: #fdeceb;
-    --color-hard: #9a5800;
-    --color-hard-soft: #fdf2e2;
-    --color-good: #1e7a48;
-    --color-good-soft: #e6f3eb;
+    --color-again: #ff6166;
+    --color-again-soft: rgba(255, 97, 102, 0.1);
+    --color-again-border: rgba(255, 97, 102, 0.35);
+    --color-hard: #ffb224;
+    --color-hard-soft: rgba(255, 178, 36, 0.1);
+    --color-good: #62c073;
+    --color-good-soft: rgba(98, 192, 115, 0.1);
+    --color-good-border: rgba(98, 192, 115, 0.35);
 
-    --shadow-card: 0 1px 2px rgba(20, 36, 28, 0.05), 0 2px 10px rgba(20, 36, 28, 0.04);
-    --radius-large: 16px;
-    --radius: 12px;
-    --radius-small: 8px;
+    /* Drawings */
+    --color-diagram-ink: #ededed;
+    --color-diagram-soil: #c9a46a;
+    --color-diagram-sprout: #7fb069;
+    --color-diagram-gold: #ffb224;
+    --color-diagram-water: #52a8ff;
+    --color-diagram-fire: #ff8a3d;
+
+    --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.02), 0 2px 8px rgba(0, 0, 0, 0.5);
+    --radius-large: 12px;
+    --radius: 8px;
+    --radius-small: 6px;
     --sidebar-width: 248px;
 
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     font-size: 16px;
     line-height: 1.5;
     color: var(--color-text);
@@ -90,7 +108,7 @@ button {
 }
 
 :focus-visible {
-    outline: 3px solid rgba(29, 127, 85, 0.35);
+    outline: 2px solid var(--color-link);
     outline-offset: 2px;
 }
 
@@ -113,7 +131,7 @@ button {
     align-items: center;
     gap: 0.6rem;
     padding: calc(0.6rem + env(safe-area-inset-top)) 1rem 0.6rem;
-    background: rgba(244, 243, 238, 0.9);
+    background: rgba(0, 0, 0, 0.8);
     backdrop-filter: saturate(180%) blur(12px);
     -webkit-backdrop-filter: saturate(180%) blur(12px);
     border-bottom: 1px solid var(--color-line);
@@ -143,7 +161,7 @@ button {
     z-index: 20;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    background: rgba(255, 255, 255, 0.94);
+    background: rgba(0, 0, 0, 0.85);
     backdrop-filter: saturate(180%) blur(12px);
     -webkit-backdrop-filter: saturate(180%) blur(12px);
     border-top: 1px solid var(--color-line);
@@ -207,12 +225,11 @@ button {
 }
 
 .brand-mark-field {
-    fill: #ffffff;
-    opacity: 0.92;
+    fill: var(--color-on-primary);
 }
 
 .brand-mark-center {
-    fill: var(--color-accent);
+    fill: var(--color-data);
     stroke: var(--color-primary);
     stroke-width: 2;
 }
@@ -385,9 +402,9 @@ button {
 
 .primary-button {
     background: var(--color-primary);
-    color: #ffffff;
+    color: var(--color-on-primary);
     border: 1px solid var(--color-primary);
-    box-shadow: 0 1px 2px rgba(21, 70, 53, 0.2);
+    box-shadow: none;
 }
 
 .primary-button:hover:not(:disabled) {
@@ -449,7 +466,7 @@ button {
 }
 
 .ghost-button:hover {
-    background: rgba(24, 33, 29, 0.06);
+    background: rgba(255, 255, 255, 0.06);
     color: var(--color-text);
 }
 
@@ -516,7 +533,14 @@ textarea:focus,
 select:focus {
     outline: none;
     border-color: var(--color-data);
-    box-shadow: 0 0 0 3px rgba(29, 127, 85, 0.15);
+    box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+/* A text box that keeps its width and grows taller as you type (AutoGrowTextArea). */
+textarea.auto-grow {
+    display: block;
+    resize: none;
+    overflow: hidden;
 }
 
 input[type="range"] {
@@ -573,20 +597,20 @@ input[type="file"] {
 
 .badge.unverified {
     background: var(--color-accent-soft);
-    border-color: #f1dfb8;
+    border-color: var(--color-accent-border);
     color: var(--color-accent-text);
 }
 
 .badge.confirmed {
     background: var(--color-good-soft);
-    border-color: #cfe7d8;
+    border-color: var(--color-good-border);
     color: var(--color-good);
 }
 
 .badge.edited {
-    background: #eef1fa;
-    border-color: #dce3f5;
-    color: #2d4a94;
+    background: rgba(82, 168, 255, 0.1);
+    border-color: rgba(82, 168, 255, 0.3);
+    color: var(--color-link);
 }
 
 .badge-row {
@@ -846,7 +870,7 @@ input[type="file"] {
     transform: translateX(-50%);
     white-space: nowrap;
     background: var(--color-text);
-    color: #ffffff;
+    color: var(--color-background);
     border-radius: 6px;
     font-size: 0.75rem;
     font-weight: 600;
@@ -1090,7 +1114,7 @@ input[type="file"] {
 }
 
 .passage-word.hidden {
-    color: #b9b2a4;
+    color: #5e5e5e;
     letter-spacing: 1px;
 }
 
@@ -1218,7 +1242,7 @@ input[type="file"] {
     height: 1.9rem;
     border: none;
     border-radius: 50%;
-    color: #ffffff;
+    color: var(--color-background);
     font-size: 0.95rem;
     font-weight: 700;
     cursor: pointer;
@@ -1339,12 +1363,12 @@ input[type="file"] {
 }
 
 .order-slot.in-order {
-    border-color: #a9d3b9;
+    border-color: var(--color-good-border);
     background: var(--color-good-soft);
 }
 
 .order-slot.out-of-order {
-    border-color: #eab3ae;
+    border-color: var(--color-again-border);
     background: var(--color-again-soft);
 }
 
@@ -1394,7 +1418,7 @@ input[type="file"] {
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: 999px;
-    box-shadow: 0 1px 2px rgba(20, 36, 28, 0.06);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
     color: var(--color-text);
     font-size: 0.95rem;
     font-weight: 600;
@@ -1526,7 +1550,7 @@ input[type="file"] {
 .order-chip.group-chip.selected:hover {
     background: var(--color-primary);
     border-color: var(--color-primary);
-    color: #ffffff;
+    color: var(--color-on-primary);
 }
 
 .order-chip.group-chip.is-dragging {
@@ -1540,7 +1564,7 @@ input[type="file"] {
     transform: translate(-50%, -50%) rotate(-2deg);
     border-color: var(--color-primary);
     color: var(--color-primary);
-    box-shadow: 0 10px 24px rgba(20, 36, 28, 0.2);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
     white-space: nowrap;
 }
 
@@ -1606,12 +1630,12 @@ input[type="file"] {
         z-index: 5;
         margin: 1.25rem -1rem -1.5rem;
         padding: 0.8rem 1rem calc(0.9rem + env(safe-area-inset-bottom));
-        background: rgba(255, 255, 255, 0.96);
+        background: rgba(10, 10, 10, 0.92);
         backdrop-filter: blur(10px);
         -webkit-backdrop-filter: blur(10px);
         border-top: 1px solid var(--color-line);
         border-radius: 0 0 var(--radius-large) var(--radius-large);
-        box-shadow: 0 -6px 16px rgba(20, 36, 28, 0.06);
+        box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.06);
     }
 
     /* One row of items that scrolls sideways, so the tray stays short and the groups stay in view. */
@@ -1639,6 +1663,7 @@ input[type="file"] {
 /* Diagram reconstruction */
 
 .diagram-board {
+    --diagram-input-padding-y: 0.3rem;
     position: relative;
     width: 100%;
     max-width: 460px;
@@ -1652,7 +1677,7 @@ input[type="file"] {
 }
 
 .diagram-field {
-    fill: #fbf9f4;
+    fill: var(--color-surface-sunken);
     stroke: var(--color-border);
     stroke-width: 2;
 }
@@ -1664,13 +1689,13 @@ input[type="file"] {
 }
 
 .diagram-bun {
-    fill: #f3e2c3;
+    fill: rgba(255, 178, 36, 0.16);
     stroke: var(--color-primary);
     stroke-width: 3;
 }
 
 .diagram-outline {
-    fill: #ffffff;
+    fill: var(--color-surface);
     stroke: var(--color-primary);
     stroke-width: 3;
     stroke-linejoin: round;
@@ -1691,7 +1716,7 @@ input[type="file"] {
 }
 
 .diagram-circle {
-    fill: #fbf9f4;
+    fill: var(--color-surface-sunken);
     stroke: var(--color-primary);
     stroke-width: 3;
 }
@@ -1740,6 +1765,128 @@ input[type="file"] {
     stroke-linecap: round;
 }
 
+.diagram-ink-fill {
+    fill: var(--color-diagram-ink);
+}
+
+.diagram-soil-stroke {
+    fill: none;
+    stroke: var(--color-diagram-soil);
+}
+
+.diagram-soil-fill {
+    fill: var(--color-diagram-soil);
+}
+
+.diagram-sprout-stroke {
+    fill: none;
+    stroke: var(--color-diagram-sprout);
+}
+
+.diagram-thin-line {
+    fill: none;
+    stroke: var(--color-diagram-ink);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+}
+
+.diagram-small-outline {
+    fill: none;
+    stroke: var(--color-diagram-ink);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* SWORD */
+
+.diagram-blade {
+    fill: var(--color-surface-raised);
+    stroke: var(--color-diagram-ink);
+    stroke-width: 3;
+    stroke-linejoin: round;
+}
+
+/* Bridge to Discipleship */
+
+.diagram-step-badge {
+    fill: var(--color-primary);
+}
+
+.diagram-step-number {
+    fill: var(--color-on-primary);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.diagram-step-arrow {
+    stroke: var(--color-border-strong);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+}
+
+.diagram-step-arrowhead {
+    fill: var(--color-border-strong);
+}
+
+.diagram-crown {
+    fill: rgba(255, 178, 36, 0.18);
+    stroke: var(--color-diagram-gold);
+    stroke-width: 3;
+    stroke-linejoin: round;
+}
+
+.diagram-cross {
+    stroke: var(--color-diagram-ink);
+    stroke-width: 7;
+    stroke-linecap: round;
+}
+
+.diagram-water {
+    fill: none;
+    stroke: var(--color-diagram-water);
+    stroke-width: 4;
+    stroke-linecap: round;
+}
+
+.diagram-flame {
+    fill: rgba(255, 138, 61, 0.16);
+    stroke: var(--color-diagram-fire);
+    stroke-width: 3;
+    stroke-linejoin: round;
+}
+
+.diagram-flame-core {
+    fill: rgba(255, 178, 36, 0.35);
+    stroke: var(--color-diagram-gold);
+    stroke-width: 2;
+}
+
+.diagram-node {
+    fill: var(--color-surface-raised);
+    stroke: var(--color-diagram-ink);
+    stroke-width: 2.5;
+}
+
+.diagram-church {
+    fill: var(--color-surface-sunken);
+    stroke: var(--color-diagram-ink);
+    stroke-width: 3.5;
+}
+
+.diagram-heart {
+    fill: rgba(255, 97, 102, 0.2);
+    stroke: var(--color-again);
+    stroke-width: 2.2;
+    stroke-linejoin: round;
+}
+
+.diagram-bread {
+    fill: rgba(201, 164, 106, 0.25);
+    stroke: var(--color-diagram-soil);
+    stroke-width: 2.2;
+}
+
 .diagram-slot {
     position: absolute;
     display: flex;
@@ -1750,17 +1897,28 @@ input[type="file"] {
 .diagram-board .diagram-input {
     width: 100%;
     font-size: 16px;
-    padding: 0.3rem 0.35rem;
+    line-height: 1.25;
+    padding: var(--diagram-input-padding-y) 0.35rem;
     border-radius: var(--radius-small);
-    background: #ffffff;
+    background: var(--color-surface);
     text-align: center;
-    box-shadow: 0 1px 2px rgba(20, 36, 28, 0.08);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
 }
 
-/* A small box grows while it is being typed in, so a long label stays readable. */
+/* While answering, a slot is one line tall and centred on its place, so a long answer grows downward. */
+.diagram-slot.answering {
+    z-index: 1;
+    height: calc(1.25rem + 2 * var(--diagram-input-padding-y) + 2px);
+    align-items: flex-start;
+}
+
+/* The slot in use sits above its neighbours and the Bible references, so a long answer stays readable. */
+.diagram-slot:focus-within {
+    z-index: 3;
+}
+
+/* A box keeps its width and grows taller as you type; the box in use sits above its neighbours. */
 .diagram-board .diagram-input:focus {
-    flex: none;
-    min-width: 7rem;
     position: relative;
     z-index: 2;
 }
@@ -1769,7 +1927,7 @@ input[type="file"] {
 .diagram-label {
     flex: none;
     min-width: 100%;
-    background: #ffffff;
+    background: var(--color-surface);
     border: 2px solid var(--color-primary);
     border-radius: var(--radius-small);
     font-size: 0.85rem;
@@ -1792,7 +1950,7 @@ input[type="file"] {
 .diagram-caption {
     position: absolute;
     transform: translate(-50%, -50%);
-    background: rgba(255, 255, 255, 0.85);
+    background: rgba(0, 0, 0, 0.75);
     border-radius: 4px;
     color: var(--color-muted);
     font-size: 0.72rem;
@@ -1860,8 +2018,8 @@ input[type="file"] {
 }
 
 .vision-frame {
-    background: #fcf8ee;
-    border: 1px solid #eedcb6;
+    background: var(--color-accent-soft);
+    border: 1px solid var(--color-accent-border);
     border-radius: 20px;
     padding: 1rem;
 }
@@ -2357,8 +2515,12 @@ input[type="file"] {
     }
 
     /* Shorter boxes, so the rows of a drawing such as the 15-second testimony do not touch. */
+    .diagram-board {
+        --diagram-input-padding-y: 0.2rem;
+    }
+
     .diagram-board .diagram-input {
-        padding: 0.2rem 0.3rem;
+        padding: var(--diagram-input-padding-y) 0.3rem;
     }
 
     .card-prompt {

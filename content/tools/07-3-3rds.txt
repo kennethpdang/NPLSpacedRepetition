@@ -1,7 +1,7 @@
 @tool 3/3rds
 @part Discipleship
 @status unverified
-@source Your 3/3rds whiteboard: Look back (1 Care, 2 Worship, 3 Loving accountability, 4 Vision), Look up (5 New lesson, 6 Practice) and Look forward (7 Set goals, 8 Commission and pray). The notes were chosen by Claude; confirm them against your team's version.
+@source Your 3/3rds whiteboard: Look back (1 Care, 2 Worship, 3 Loving accountability, 4 Vision), Look up (5 New lesson, 6 Close Bible and retell, 7 Practice, 8 Communion when the group is a church) and Look forward (9 Set goals, 10 Commission and pray). Communion comes only when the group is a church, not a Commands of Christ group or a DBS; its place at the end of Look up was chosen by Claude. The notes were chosen by Claude; confirm them against your team's version.
 
 groups: 3/3rds: put each part of the gathering in its third (ordered)
     Look back
@@ -10,8 +10,10 @@ groups: 3/3rds: put each part of the gathering in its third (ordered)
         Loving accountability {note: Did you obey last week's lesson? Did you share it with someone?}
         Vision {note: Cast vision to reach others and start new groups.}
     Look up
-        New lesson {note: Read the passage and discuss it, for example with the SWORD questions.}
+        New lesson {note: Read the new passage aloud together.}
+        Close Bible and retell | retell {note: Close your Bibles and retell the passage in your own words. Then discuss it with the SWORD questions.}
         Practice {note: Practise teaching the lesson or sharing it, so everyone can pass it on.}
+        Communion (church only) | communion | Lord's Supper {note: Only when the group is a church, not a Commands of Christ group or a DBS: break bread together and remember Jesus (Acts 2:42; 1 Corinthians 11:23-26).}
     Look forward
         Set goals {note: How will you obey this week, and who will you share it with?}
         Commission and pray | commission | pray {note: Pray over each other and send everyone out.}

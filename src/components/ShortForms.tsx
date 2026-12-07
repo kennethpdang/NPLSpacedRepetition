@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { findDiagramLayout, listDiagramLayouts } from "../diagrams/diagramLayouts";
+import { AutoGrowTextArea } from "./AutoGrowTextArea";
 
 interface ShortFormProps {
     onAppend: (blockText: string) => void;
@@ -28,12 +29,8 @@ export function KeyedQuestionForm(props: ShortFormProps) {
     return (
         <div className="short-form">
             <h3>Add a keyed question</h3>
-            <input type="text" value={question} placeholder="Question" onChange={(changeEvent) => {
-                setQuestion(changeEvent.target.value);
-            }} />
-            <textarea rows={3} value={answers} placeholder={"One answer item per line, at most 7.\nAdd | for other accepted wordings."} onChange={(changeEvent) => {
-                setAnswers(changeEvent.target.value);
-            }} />
+            <AutoGrowTextArea singleLine value={question} placeholder="Question" onValueChange={setQuestion} />
+            <AutoGrowTextArea rows={3} value={answers} placeholder={"One answer item per line, at most 7.\nAdd | for other accepted wordings."} onValueChange={setAnswers} />
             <label className="checkbox-label">
                 <input type="checkbox" checked={usePhrasePrecision} onChange={(changeEvent) => {
                     setUsePhrasePrecision(changeEvent.target.checked);
@@ -62,15 +59,9 @@ export function ExactTextForm(props: ShortFormProps) {
     return (
         <div className="short-form">
             <h3>Add an exact text</h3>
-            <input type="text" value={title} placeholder="Title, such as John 3:16 or My testimony" onChange={(changeEvent) => {
-                setTitle(changeEvent.target.value);
-            }} />
-            <input type="text" value={reference} placeholder="Bible reference (optional)" onChange={(changeEvent) => {
-                setReference(changeEvent.target.value);
-            }} />
-            <textarea rows={4} value={passage} placeholder={"The exact text. Put each verse or sentence on its own line;\nlines over about 25 words are split automatically."} onChange={(changeEvent) => {
-                setPassage(changeEvent.target.value);
-            }} />
+            <AutoGrowTextArea singleLine value={title} placeholder="Title, such as John 3:16 or My testimony" onValueChange={setTitle} />
+            <AutoGrowTextArea singleLine value={reference} placeholder="Bible reference (optional)" onValueChange={setReference} />
+            <AutoGrowTextArea rows={4} value={passage} placeholder={"The exact text. Put each verse or sentence on its own line;\nlines over about 25 words are split automatically."} onValueChange={setPassage} />
             <button type="button" className="secondary-button" disabled={!canAdd} onClick={() => {
                 const referenceText = reference.trim().length > 0 ? ` {ref: ${reference.trim()}}` : "";
                 props.onAppend(`exact: ${title.trim()}${referenceText}\n${passageLines.join("\n")}`);
@@ -92,12 +83,8 @@ export function OrderForm(props: ShortFormProps) {
     return (
         <div className="short-form">
             <h3>Add an order exercise</h3>
-            <input type="text" value={prompt} placeholder="Prompt, such as SWORD: put the four questions in order" onChange={(changeEvent) => {
-                setPrompt(changeEvent.target.value);
-            }} />
-            <textarea rows={4} value={items} placeholder={"The items in their correct order, one per line, at most 7."} onChange={(changeEvent) => {
-                setItems(changeEvent.target.value);
-            }} />
+            <AutoGrowTextArea singleLine value={prompt} placeholder="Prompt, such as SWORD: put the four questions in order" onValueChange={setPrompt} />
+            <AutoGrowTextArea rows={4} value={items} placeholder={"The items in their correct order, one per line, at most 7."} onValueChange={setItems} />
             <button type="button" className="secondary-button" disabled={!canAdd} onClick={() => {
                 props.onAppend(`order: ${prompt.trim()}\n${itemLines.join("\n")}`);
                 setPrompt("");
@@ -156,12 +143,8 @@ export function GroupsForm(props: ShortFormProps) {
     return (
         <div className="short-form">
             <h3>Add a groups exercise</h3>
-            <input type="text" value={prompt} placeholder="Prompt, such as 3/3rds: put each part in its third" onChange={(changeEvent) => {
-                setPrompt(changeEvent.target.value);
-            }} />
-            <textarea rows={4} value={groupsText} placeholder={"One group per line: the heading, a colon, then its items.\nLook back: Care, Worship, Loving accountability, Vision\nLook up: New lesson, Practice"} onChange={(changeEvent) => {
-                setGroupsText(changeEvent.target.value);
-            }} />
+            <AutoGrowTextArea singleLine value={prompt} placeholder="Prompt, such as 3/3rds: put each part in its third" onValueChange={setPrompt} />
+            <AutoGrowTextArea rows={4} value={groupsText} placeholder={"One group per line: the heading, a colon, then its items.\nLook back: Care, Worship, Loving accountability, Vision\nLook up: New lesson, Practice"} onValueChange={setGroupsText} />
             <label className="checkbox-label">
                 <input type="checkbox" checked={isOrdered} onChange={(changeEvent) => {
                     setIsOrdered(changeEvent.target.checked);
@@ -197,9 +180,9 @@ export function DiagramForm(props: ShortFormProps) {
                 labelLines.push(`    ${anchor.regionKey}: ${label.trim()}`);
             }
             labelInputs.push(
-                <input key={anchor.regionKey} type="text" value={label} placeholder={`${anchor.regionKey}: ${anchor.description}`} onChange={(changeEvent) => {
+                <AutoGrowTextArea key={anchor.regionKey} singleLine value={label} placeholder={`${anchor.regionKey}: ${anchor.description}`} onValueChange={(text) => {
                     const updatedLabels = { ...labels };
-                    updatedLabels[anchor.regionKey] = changeEvent.target.value;
+                    updatedLabels[anchor.regionKey] = text;
                     setLabels(updatedLabels);
                 }} />,
             );
@@ -219,9 +202,7 @@ export function DiagramForm(props: ShortFormProps) {
                 setDrawingName(changeEvent.target.value);
                 setLabels({});
             }}>{drawingOptions}</select>
-            <input type="text" value={prompt} placeholder="Prompt, such as Label the Four Fields" onChange={(changeEvent) => {
-                setPrompt(changeEvent.target.value);
-            }} />
+            <AutoGrowTextArea singleLine value={prompt} placeholder="Prompt, such as Label the Four Fields" onValueChange={setPrompt} />
             {labelInputs}
             <button type="button" className="secondary-button" disabled={!canAdd} onClick={() => {
                 props.onAppend(`diagram: ${prompt.trim()} {drawing: ${drawingName}}\n${labelLines.join("\n")}`);
@@ -243,15 +224,9 @@ export function ClozeForm(props: ShortFormProps) {
     return (
         <div className="short-form">
             <h3>Add a fill-in text</h3>
-            <input type="text" value={title} placeholder="Title, such as John 3:16 or My testimony" onChange={(changeEvent) => {
-                setTitle(changeEvent.target.value);
-            }} />
-            <input type="text" value={reference} placeholder="Bible reference (optional)" onChange={(changeEvent) => {
-                setReference(changeEvent.target.value);
-            }} />
-            <textarea rows={4} value={passage} placeholder={"The text. Put each verse or sentence on its own line; each line is one card.\nA few words are hidden at first, and more as you get better."} onChange={(changeEvent) => {
-                setPassage(changeEvent.target.value);
-            }} />
+            <AutoGrowTextArea singleLine value={title} placeholder="Title, such as John 3:16 or My testimony" onValueChange={setTitle} />
+            <AutoGrowTextArea singleLine value={reference} placeholder="Bible reference (optional)" onValueChange={setReference} />
+            <AutoGrowTextArea rows={4} value={passage} placeholder={"The text. Put each verse or sentence on its own line; each line is one card.\nA few words are hidden at first, and more as you get better."} onValueChange={setPassage} />
             <button type="button" className="secondary-button" disabled={!canAdd} onClick={() => {
                 const referenceText = reference.trim().length > 0 ? ` {ref: ${reference.trim()}}` : "";
                 props.onAppend(`cloze: ${title.trim()}${referenceText}\n${passageLines.join("\n")}`);

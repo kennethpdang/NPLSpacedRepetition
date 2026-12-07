@@ -105,7 +105,72 @@ const TESTIMONY_LAYOUT: DiagramLayout = {
     ],
 };
 
-const DIAGRAM_LAYOUTS: DiagramLayout[] = [FOUR_FIELDS_LAYOUT, THREE_CIRCLES_LAYOUT, ELDER_BURGER_LAYOUT, IDENTITY_LAYOUT, TESTIMONY_LAYOUT];
+// The SWORD questions on a sword: an arrow up from the tip, one down from the handle,
+// and one out from each side of the crossguard.
+const SWORD_LAYOUT: DiagramLayout = {
+    drawingName: "sword",
+    title: "SWORD",
+    viewBoxWidth: 560,
+    viewBoxHeight: 476,
+    anchors: [
+        { regionKey: "god", description: "above the arrow up from the tip", centerX: 280, centerY: 30, width: 220, labelWidth: 260, captionOffsetY: 0 },
+        { regionKey: "mankind", description: "below the arrow down from the handle", centerX: 280, centerY: 448, width: 220, labelWidth: 260, captionOffsetY: 0 },
+        { regionKey: "avoid", description: "beside the arrow out to the left", centerX: 92, centerY: 290, width: 160, labelWidth: 168, captionOffsetY: 0 },
+        { regionKey: "follow", description: "beside the arrow out to the right", centerX: 468, centerY: 290, width: 160, labelWidth: 168, captionOffsetY: 0 },
+    ],
+};
+
+// The six Bridge to Discipleship drawings: three across and two rows, read like a page. Each step
+// has its number and Bible reference on one line, its drawing below that, and its label under the drawing.
+export const BRIDGE_COLUMN_CENTERS = [100, 300, 500];
+export const BRIDGE_ROW_STEP_LINES = [34, 304];
+export const BRIDGE_ROW_ICON_CENTERS = [104, 374];
+const BRIDGE_ROW_LABEL_CENTERS = [204, 474];
+const BRIDGE_STEPS = [
+    { regionKey: "lord", description: "step 1: the cross with a crown" },
+    { regionKey: "repent", description: "step 2: the arrow that turns around" },
+    { regionKey: "baptism", description: "step 3: the water" },
+    { regionKey: "spirit", description: "step 4: the flame" },
+    { regionKey: "promise", description: "step 5: one circle branching into many" },
+    { regionKey: "church", description: "step 6: the church circle" },
+];
+
+function buildBridgeAnchors(): RegionAnchor[] {
+    const anchors: RegionAnchor[] = [];
+    for (let stepIndex = 0; stepIndex < BRIDGE_STEPS.length; stepIndex++) {
+        const rowIndex = Math.floor(stepIndex / BRIDGE_COLUMN_CENTERS.length);
+        const columnIndex = stepIndex % BRIDGE_COLUMN_CENTERS.length;
+        const labelCenterY = BRIDGE_ROW_LABEL_CENTERS[rowIndex];
+        anchors.push({
+            regionKey: BRIDGE_STEPS[stepIndex].regionKey,
+            description: BRIDGE_STEPS[stepIndex].description,
+            centerX: BRIDGE_COLUMN_CENTERS[columnIndex],
+            centerY: labelCenterY,
+            width: 176,
+            labelWidth: 190,
+            captionOffsetY: BRIDGE_ROW_STEP_LINES[rowIndex] - labelCenterY,
+        });
+    }
+    return anchors;
+}
+
+const BRIDGE_TO_DISCIPLESHIP_LAYOUT: DiagramLayout = {
+    drawingName: "bridge-to-discipleship",
+    title: "Bridge to Discipleship",
+    viewBoxWidth: 600,
+    viewBoxHeight: 504,
+    anchors: buildBridgeAnchors(),
+};
+
+const DIAGRAM_LAYOUTS: DiagramLayout[] = [
+    FOUR_FIELDS_LAYOUT,
+    THREE_CIRCLES_LAYOUT,
+    ELDER_BURGER_LAYOUT,
+    IDENTITY_LAYOUT,
+    TESTIMONY_LAYOUT,
+    SWORD_LAYOUT,
+    BRIDGE_TO_DISCIPLESHIP_LAYOUT,
+];
 
 export function listDiagramLayouts(): DiagramLayout[] {
     return DIAGRAM_LAYOUTS;
