@@ -1662,12 +1662,32 @@ input[type="file"] {
 
 /* Diagram reconstruction */
 
+/* A drawing is drawn in horizontal bands (see diagramLayouts.ts). In each band the drawing and its
+   boxes share one grid cell, placed by margins in percent of the width, so the band is as tall as
+   the drawing or as its tallest box, whichever is taller. A box that grows past its band makes the
+   band taller and pushes the bands below down; in a band that grows up, the room opens above it. */
 .diagram-board {
     --diagram-input-padding-y: 0.3rem;
+    container-type: inline-size;
     position: relative;
     width: 100%;
     max-width: 460px;
     margin: 0 auto;
+}
+
+.diagram-band {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.diagram-band > * {
+    grid-area: 1 / 1;
+    align-self: start;
+    justify-self: start;
+}
+
+.diagram-band.grows-up > * {
+    align-self: end;
 }
 
 .diagram-art {
@@ -1887,11 +1907,132 @@ input[type="file"] {
     stroke-width: 2.2;
 }
 
+/* Identity */
+
+.diagram-heading {
+    fill: var(--color-text);
+    font-size: 21px;
+    font-weight: 650;
+}
+
+.diagram-box-text {
+    fill: var(--color-primary);
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+}
+
+.diagram-shine {
+    stroke: var(--color-diagram-gold);
+    stroke-width: 3;
+    stroke-linecap: round;
+}
+
+.diagram-figure {
+    fill: none;
+    stroke: var(--color-diagram-ink);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.diagram-figure-head {
+    fill: var(--color-surface);
+    stroke: var(--color-diagram-ink);
+    stroke-width: 3.5;
+}
+
+.diagram-world {
+    fill: var(--color-surface-sunken);
+    stroke: var(--color-diagram-ink);
+    stroke-width: 3;
+}
+
+.diagram-small-arrow {
+    stroke: var(--color-diagram-ink);
+    stroke-width: 3;
+    stroke-linecap: round;
+}
+
+.diagram-small-cross {
+    stroke: var(--color-diagram-ink);
+    stroke-width: 4;
+    stroke-linecap: round;
+}
+
+.diagram-globe {
+    fill: rgba(82, 168, 255, 0.12);
+    stroke: var(--color-diagram-water);
+    stroke-width: 3;
+}
+
+.diagram-globe-line {
+    fill: none;
+    stroke: var(--color-diagram-water);
+    stroke-width: 2.2;
+}
+
+/* Commands of Christ */
+
+.diagram-money {
+    fill: var(--color-diagram-gold);
+    font-size: 26px;
+    font-weight: 700;
+}
+
+.diagram-cup {
+    fill: rgba(255, 97, 102, 0.25);
+    stroke: var(--color-diagram-ink);
+    stroke-width: 2.2;
+    stroke-linejoin: round;
+}
+
+/* The hands of Church start and Mature church. The fingers and palm are drawn twice: a wide
+   outline first, then the fill on top, so only the outline around the whole hand shows. */
+
+.diagram-hand-outline {
+    stroke: var(--color-diagram-ink);
+    stroke-linecap: round;
+}
+
+.diagram-hand-fill {
+    stroke: var(--color-surface-raised);
+    stroke-linecap: round;
+}
+
+.diagram-hand-palm-outline {
+    fill: var(--color-diagram-ink);
+    stroke: var(--color-diagram-ink);
+    stroke-linejoin: round;
+}
+
+.diagram-hand-fill-shape {
+    fill: var(--color-surface-raised);
+}
+
+.diagram-palm-text {
+    fill: var(--color-diagram-gold);
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
 .diagram-slot {
-    position: absolute;
+    --diagram-slot-half-height: calc((1.25rem + 2 * var(--diagram-input-padding-y) + 2px) / 2);
+    position: relative;
+    z-index: 1;
     display: flex;
     justify-content: center;
-    transform: translate(-50%, -50%);
+    align-items: flex-start;
+}
+
+.diagram-band.grows-up .diagram-slot {
+    align-items: flex-end;
+}
+
+/* A shown label is shorter than a text box, so it is centred on the same place by its own height. */
+.diagram-slot.labelled {
+    --diagram-slot-half-height: calc((0.85rem * 1.2 + 0.4rem + 4px) / 2);
 }
 
 .diagram-board .diagram-input {
@@ -1905,22 +2046,16 @@ input[type="file"] {
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
 }
 
-/* While answering, a slot is one line tall and centred on its place, so a long answer grows downward. */
-.diagram-slot.answering {
-    z-index: 1;
-    height: calc(1.25rem + 2 * var(--diagram-input-padding-y) + 2px);
-    align-items: flex-start;
+/* A box with something drawn close below it stops growing there and scrolls instead:
+   its growth room is in drawing units, and 100cqw is the drawing's width on screen. */
+.diagram-slot.limited .diagram-input {
+    max-height: calc(var(--diagram-slot-half-height) + var(--diagram-growth-room) * 100cqw / var(--diagram-view-box-width));
+    overflow-y: auto;
 }
 
-/* The slot in use sits above its neighbours and the Bible references, so a long answer stays readable. */
+/* The slot in use sits above its neighbours, so its focus ring is never hidden. */
 .diagram-slot:focus-within {
     z-index: 3;
-}
-
-/* A box keeps its width and grows taller as you type; the box in use sits above its neighbours. */
-.diagram-board .diagram-input:focus {
-    position: relative;
-    z-index: 2;
 }
 
 /* Its maximum width comes from the drawing's layout (labelWidth), set on the element. */
@@ -1947,13 +2082,28 @@ input[type="file"] {
     color: var(--color-again);
 }
 
+/* A Bible reference sits on a row as wide as the drawing, centred on its point by the space on each
+   side of it (see captionSpaceStyle), but never past an edge. The row has no height, so it never
+   makes a band taller, and the reference is centred on the row's line. */
+.diagram-caption-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 0;
+}
+
+.diagram-caption-space {
+    min-width: 0;
+}
+
 .diagram-caption {
-    position: absolute;
-    transform: translate(-50%, -50%);
+    flex: none;
     background: rgba(0, 0, 0, 0.75);
     border-radius: 4px;
     color: var(--color-muted);
     font-size: 0.72rem;
+    line-height: 1.4;
     white-space: nowrap;
     padding: 0 0.2rem;
 }
@@ -2517,6 +2667,13 @@ input[type="file"] {
     /* Shorter boxes, so the rows of a drawing such as the 15-second testimony do not touch. */
     .diagram-board {
         --diagram-input-padding-y: 0.2rem;
+    }
+
+    /* On a phone the drawing also takes the card's side padding, so its labels have more room. */
+    .review-card .diagram-board {
+        width: calc(100% + 1.7rem);
+        max-width: none;
+        margin: 0 -0.85rem;
     }
 
     .diagram-board .diagram-input {

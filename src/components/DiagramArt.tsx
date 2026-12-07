@@ -1,6 +1,19 @@
 // The pictures behind the diagram exercises, drawn in SVG. Label positions are in diagramLayouts.ts.
 
-import { BRIDGE_COLUMN_CENTERS, BRIDGE_ROW_ICON_CENTERS, BRIDGE_ROW_STEP_LINES } from "../diagrams/diagramLayouts";
+import { memo } from "react";
+import {
+    BRIDGE_COLUMN_CENTERS,
+    BRIDGE_ROW_ICON_CENTERS,
+    BRIDGE_ROW_STEP_LINES,
+    COMMANDS_BADGE_CENTER_X,
+    COMMANDS_ICON_CENTER_X,
+    COMMANDS_ROW_HEIGHT,
+    commandsPassageLineY,
+    commandsRowTop,
+    HAND_VIEW_BOX_WIDTH,
+    IDENTITY_COLUMN_CENTERS,
+    IDENTITY_ICON_CENTER_Y,
+} from "../diagrams/diagramLayouts";
 
 // Colours come from CSS classes (diagram-ink-fill, diagram-soil-stroke and so on), so the drawings follow the theme.
 
@@ -69,19 +82,28 @@ function FourFieldsArt() {
     return <g>{shapes}</g>;
 }
 
-function ElderBurgerArt() {
+// A circle of people, drawn as dots: God's household, or a church.
+function CircleOfDots(props: IconPlacementProps) {
     const dots = [];
     for (let rowIndex = 0; rowIndex < 3; rowIndex++) {
         for (let columnIndex = 0; columnIndex < 3; columnIndex++) {
-            dots.push(<circle key={`dot-${rowIndex}-${columnIndex}`} cx={69 + 11 * columnIndex} cy={139 + 11 * rowIndex} r={3.4} className="diagram-ink-fill" />);
+            dots.push(<circle key={`dot-${rowIndex}-${columnIndex}`} cx={props.centerX - 11 + 11 * columnIndex} cy={props.centerY - 11 + 11 * rowIndex} r={3.4} className="diagram-ink-fill" />);
         }
     }
     return (
         <g>
+            <circle cx={props.centerX} cy={props.centerY} r={30} className="diagram-outline" />
+            {dots}
+        </g>
+    );
+}
+
+function ElderBurgerArt() {
+    return (
+        <g>
             <path d="M24 112 Q200 52 376 112 Z" className="diagram-bun" />
             <path d="M24 318 Q200 378 376 318 Z" className="diagram-bun" />
-            <circle cx={80} cy={150} r={30} className="diagram-outline" />
-            {dots}
+            <CircleOfDots centerX={80} centerY={150} />
             <path d="M200 136 L170 128 L170 172 L200 180 Z" className="diagram-outline" />
             <path d="M200 136 L230 128 L230 172 L200 180 Z" className="diagram-outline" />
             <path d="M302 136 Q302 162 322 162 L348 162" className="diagram-line" />
@@ -168,26 +190,114 @@ function TestimonyArt(props: TestimonyArtProps) {
     );
 }
 
-function IdentityArt() {
-    const spokeEnds = [
-        [200, 62],
-        [322, 148],
-        [322, 302],
-        [200, 390],
-        [78, 302],
-        [78, 148],
-    ];
-    const spokes = [];
-    for (let spokeIndex = 0; spokeIndex < spokeEnds.length; spokeIndex++) {
-        spokes.push(<line key={`spoke-${spokeIndex}`} x1={200} y1={225} x2={spokeEnds[spokeIndex][0]} y2={spokeEnds[spokeIndex][1]} className="diagram-spoke" />);
+// Identity from 2 Corinthians 5:17-21, after the whiteboard: the passage, the IDENTITY box, and an
+// arrow down to each of three drawings: a person made new (new creation), the world under a crown with
+// Jesus coming down, the cross and rising up (restored), and a globe (ambassador).
+function NewCreationFigure(props: IconPlacementProps) {
+    const centerX = props.centerX;
+    const centerY = props.centerY;
+    // Short rays around the head and shoulders: made new.
+    const rays = [];
+    const rayCount = 7;
+    for (let rayIndex = 0; rayIndex < rayCount; rayIndex++) {
+        const angle = Math.PI * (0.9 + (1.2 * rayIndex) / (rayCount - 1));
+        const innerRadius = 38;
+        const outerRadius = 50;
+        rays.push(
+            <line
+                key={`ray-${rayIndex}`}
+                x1={centerX + innerRadius * Math.cos(angle)}
+                y1={centerY - 4 + innerRadius * Math.sin(angle)}
+                x2={centerX + outerRadius * Math.cos(angle)}
+                y2={centerY - 4 + outerRadius * Math.sin(angle)}
+                className="diagram-shine"
+            />,
+        );
     }
     return (
         <g>
-            {spokes}
-            <circle cx={200} cy={225} r={54} className="diagram-center" />
-            <circle cx={200} cy={207} r={12} className="diagram-outline" />
-            <path d="M178 248 Q178 225 200 225 Q222 225 222 248" className="diagram-outline" />
-            <text x={200} y={266} textAnchor="middle" className="diagram-text">in Christ</text>
+            {rays}
+            <circle cx={centerX} cy={centerY - 26} r={11} className="diagram-figure-head" />
+            <line x1={centerX} y1={centerY - 15} x2={centerX} y2={centerY + 14} className="diagram-figure" />
+            <line x1={centerX - 18} y1={centerY - 4} x2={centerX + 18} y2={centerY - 4} className="diagram-figure" />
+            <polyline points={`${centerX - 13},${centerY + 38} ${centerX},${centerY + 14} ${centerX + 13},${centerY + 38}`} className="diagram-figure" />
+        </g>
+    );
+}
+
+function RestoredWorld(props: IconPlacementProps) {
+    const centerX = props.centerX;
+    const centerY = props.centerY;
+    const crownPoints = [
+        [centerX - 30, centerY - 34],
+        [centerX - 36, centerY - 68],
+        [centerX - 16, centerY - 50],
+        [centerX, centerY - 74],
+        [centerX + 16, centerY - 50],
+        [centerX + 36, centerY - 68],
+        [centerX + 30, centerY - 34],
+    ];
+    const crownPointText = [];
+    for (let pointIndex = 0; pointIndex < crownPoints.length; pointIndex++) {
+        crownPointText.push(`${crownPoints[pointIndex][0]},${crownPoints[pointIndex][1]}`);
+    }
+    const worldY = centerY + 6;
+    const waveY = worldY - 20;
+    return (
+        <g>
+            <polygon points={crownPointText.join(" ")} className="diagram-crown" />
+            <ellipse cx={centerX} cy={worldY} rx={54} ry={40} className="diagram-world" />
+            <path d={`M ${centerX - 66} ${waveY} q 9 -8 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0`} className="diagram-thin-line" />
+            <line x1={centerX - 30} y1={worldY - 12} x2={centerX - 30} y2={worldY + 24} className="diagram-small-arrow" markerEnd="url(#identity-arrowhead)" />
+            <line x1={centerX - 8} y1={worldY - 14} x2={centerX - 8} y2={worldY + 32} className="diagram-small-cross" />
+            <line x1={centerX - 19} y1={worldY - 2} x2={centerX + 3} y2={worldY - 2} className="diagram-small-cross" />
+            <line x1={centerX + 13} y1={worldY + 28} x2={centerX + 13} y2={worldY - 10} className="diagram-small-arrow" markerEnd="url(#identity-arrowhead)" />
+            <line x1={centerX + 31} y1={worldY + 24} x2={centerX + 31} y2={worldY - 10} className="diagram-small-arrow" markerEnd="url(#identity-arrowhead)" />
+        </g>
+    );
+}
+
+function Globe(props: IconPlacementProps) {
+    const centerX = props.centerX;
+    const centerY = props.centerY;
+    const radius = 44;
+    const latitudeOffset = 22;
+    const latitudeHalfWidth = Math.sqrt(radius * radius - latitudeOffset * latitudeOffset);
+    return (
+        <g>
+            <circle cx={centerX} cy={centerY} r={radius} className="diagram-globe" />
+            <ellipse cx={centerX} cy={centerY} rx={19} ry={radius} className="diagram-globe-line" />
+            <line x1={centerX} y1={centerY - radius} x2={centerX} y2={centerY + radius} className="diagram-globe-line" />
+            <line x1={centerX - radius} y1={centerY} x2={centerX + radius} y2={centerY} className="diagram-globe-line" />
+            <line x1={centerX - latitudeHalfWidth} y1={centerY - latitudeOffset} x2={centerX + latitudeHalfWidth} y2={centerY - latitudeOffset} className="diagram-globe-line" />
+            <line x1={centerX - latitudeHalfWidth} y1={centerY + latitudeOffset} x2={centerX + latitudeHalfWidth} y2={centerY + latitudeOffset} className="diagram-globe-line" />
+        </g>
+    );
+}
+
+function IdentityArt() {
+    const boxTop = 52;
+    const boxBottom = 102;
+    const iconY = IDENTITY_ICON_CENTER_Y;
+    return (
+        <g>
+            <defs>
+                <marker id="identity-arrowhead" viewBox="0 0 10 10" refX={8} refY={5} markerWidth={5} markerHeight={5} orient="auto">
+                    <path d="M0 0 L10 5 L0 10 Z" className="diagram-ink-fill" />
+                </marker>
+                <marker id="identity-big-arrowhead" viewBox="0 0 10 10" refX={8} refY={5} markerWidth={6} markerHeight={6} orient="auto">
+                    <path d="M0 0 L10 5 L0 10 Z" className="diagram-ink-fill" />
+                </marker>
+            </defs>
+            <text x={300} y={30} textAnchor="middle" className="diagram-heading">2 Corinthians 5:17-21</text>
+            <rect x={206} y={boxTop} width={188} height={boxBottom - boxTop} rx={6} className="diagram-outline" />
+            <text x={300} y={84} textAnchor="middle" className="diagram-box-text">IDENTITY</text>
+            <line x1={232} y1={boxBottom + 6} x2={IDENTITY_COLUMN_CENTERS[0] + 18} y2={iconY - 52} className="diagram-arrow" markerEnd="url(#identity-big-arrowhead)" />
+            <line x1={300} y1={boxBottom + 6} x2={300} y2={iconY - 80} className="diagram-arrow" markerEnd="url(#identity-big-arrowhead)" />
+            <line x1={368} y1={boxBottom + 6} x2={IDENTITY_COLUMN_CENTERS[2] - 18} y2={iconY - 52} className="diagram-arrow" markerEnd="url(#identity-big-arrowhead)" />
+            <NewCreationFigure centerX={IDENTITY_COLUMN_CENTERS[0]} centerY={iconY} />
+            <RestoredWorld centerX={IDENTITY_COLUMN_CENTERS[1]} centerY={iconY} />
+            <Globe centerX={IDENTITY_COLUMN_CENTERS[2]} centerY={iconY} />
         </g>
     );
 }
@@ -252,15 +362,21 @@ function CrossWithCrown(props: IconPlacementProps) {
     );
 }
 
-// Repent: turn around and go the other way.
-function TurnAroundArrow(props: IconPlacementProps) {
+interface TurnAroundArrowProps extends IconPlacementProps {
+    scale: number;
+    markerId: string;
+}
+
+// Repent, or surrender: turn around and go the other way.
+function TurnAroundArrow(props: TurnAroundArrowProps) {
     const centerX = props.centerX;
     const centerY = props.centerY;
+    const scale = props.scale;
     return (
         <path
-            d={`M ${centerX - 40} ${centerY - 22} H ${centerX + 10} A 23 23 0 0 1 ${centerX + 10} ${centerY + 24} H ${centerX - 32}`}
+            d={`M ${centerX - 40 * scale} ${centerY - 22 * scale} H ${centerX + 10 * scale} A ${23 * scale} ${23 * scale} 0 0 1 ${centerX + 10 * scale} ${centerY + 24 * scale} H ${centerX - 32 * scale}`}
             className="diagram-arrow"
-            markerEnd="url(#bridge-arrowhead)"
+            markerEnd={`url(#${props.markerId})`}
         />
     );
 }
@@ -417,7 +533,7 @@ function BridgeToDiscipleshipArt() {
     const firstRowY = BRIDGE_ROW_ICON_CENTERS[0];
     const secondRowY = BRIDGE_ROW_ICON_CENTERS[1];
     shapes.push(<CrossWithCrown key="cross" centerX={BRIDGE_COLUMN_CENTERS[0]} centerY={firstRowY} />);
-    shapes.push(<TurnAroundArrow key="repent" centerX={BRIDGE_COLUMN_CENTERS[1]} centerY={firstRowY} />);
+    shapes.push(<TurnAroundArrow key="repent" centerX={BRIDGE_COLUMN_CENTERS[1]} centerY={firstRowY} scale={1} markerId="bridge-arrowhead" />);
     shapes.push(<Waters key="baptism" centerX={BRIDGE_COLUMN_CENTERS[2]} centerY={firstRowY} />);
     shapes.push(<Flame key="spirit" centerX={BRIDGE_COLUMN_CENTERS[0]} centerY={secondRowY} />);
     shapes.push(<PromiseWeb key="promise" centerX={BRIDGE_COLUMN_CENTERS[1]} centerY={secondRowY} />);
@@ -425,12 +541,224 @@ function BridgeToDiscipleshipArt() {
     return <g>{shapes}</g>;
 }
 
+
+// The Commands of Christ, after the drawings on the card.
+
+// Pray: a person with raised hands and a person kneeling (talk), over an open Bible (listen).
+function PrayingPeople(props: IconPlacementProps) {
+    const centerX = props.centerX;
+    const centerY = props.centerY;
+    const standingX = centerX - 18;
+    const kneelingX = centerX + 16;
+    return (
+        <g>
+            <circle cx={standingX} cy={centerY - 22} r={5} className="diagram-small-outline" />
+            <line x1={standingX} y1={centerY - 17} x2={standingX} y2={centerY} className="diagram-small-outline" />
+            <polyline points={`${standingX - 10},${centerY - 30} ${standingX},${centerY - 12} ${standingX + 10},${centerY - 30}`} className="diagram-small-outline" />
+            <polyline points={`${standingX - 6},${centerY + 8} ${standingX},${centerY} ${standingX + 6},${centerY + 8}`} className="diagram-small-outline" />
+            <circle cx={kneelingX + 4} cy={centerY - 18} r={5} className="diagram-small-outline" />
+            <polyline points={`${kneelingX + 3},${centerY - 13} ${kneelingX},${centerY - 2} ${kneelingX + 4},${centerY + 8} ${kneelingX - 8},${centerY + 8}`} className="diagram-small-outline" />
+            <line x1={kneelingX + 1} y1={centerY - 9} x2={kneelingX + 10} y2={centerY - 12} className="diagram-small-outline" />
+            <path d={`M ${centerX} ${centerY + 15} L ${centerX - 13} ${centerY + 12} L ${centerX - 13} ${centerY + 27} L ${centerX} ${centerY + 30} Z`} className="diagram-small-outline" />
+            <path d={`M ${centerX} ${centerY + 15} L ${centerX + 13} ${centerY + 12} L ${centerX + 13} ${centerY + 27} L ${centerX} ${centerY + 30} Z`} className="diagram-small-outline" />
+        </g>
+    );
+}
+
+// Follow and fish: a relationship map, one person linked to the people around them.
+function RelationshipMap(props: IconPlacementProps) {
+    const centerX = props.centerX;
+    const centerY = props.centerY;
+    const people = [
+        { x: centerX + 4, y: centerY - 24 },
+        { x: centerX - 10, y: centerY - 3 },
+        { x: centerX + 18, y: centerY - 3 },
+        { x: centerX - 25, y: centerY + 20 },
+        { x: centerX - 1, y: centerY + 20 },
+        { x: centerX + 30, y: centerY + 20 },
+    ];
+    const links = [
+        [0, 1],
+        [0, 2],
+        [1, 3],
+        [1, 4],
+        [2, 5],
+    ];
+    const shapes = [];
+    for (let linkIndex = 0; linkIndex < links.length; linkIndex++) {
+        const fromPerson = people[links[linkIndex][0]];
+        const toPerson = people[links[linkIndex][1]];
+        shapes.push(<line key={`link-${linkIndex}`} x1={fromPerson.x} y1={fromPerson.y} x2={toPerson.x} y2={toPerson.y} className="diagram-small-outline" />);
+    }
+    for (let personIndex = 0; personIndex < people.length; personIndex++) {
+        shapes.push(<circle key={`person-${personIndex}`} cx={people[personIndex].x} cy={people[personIndex].y} r={7} className="diagram-node" />);
+    }
+    return <g>{shapes}</g>;
+}
+
+function heartPath(centerX: number, centerY: number, size: number): string {
+    const unit = size / 20;
+    return (
+        `M ${centerX} ${centerY + 9 * unit} ` +
+        `C ${centerX - 13 * unit} ${centerY + 1 * unit} ${centerX - 11 * unit} ${centerY - 10 * unit} ${centerX - 5 * unit} ${centerY - 10 * unit} ` +
+        `C ${centerX - 2 * unit} ${centerY - 10 * unit} ${centerX} ${centerY - 7 * unit} ${centerX} ${centerY - 5 * unit} ` +
+        `C ${centerX} ${centerY - 7 * unit} ${centerX + 2 * unit} ${centerY - 10 * unit} ${centerX + 5 * unit} ${centerY - 10 * unit} ` +
+        `C ${centerX + 11 * unit} ${centerY - 10 * unit} ${centerX + 13 * unit} ${centerY + 1 * unit} ${centerX} ${centerY + 9 * unit} Z`
+    );
+}
+
+// Love: a heart, with time and money given generously.
+function HeartTimeMoney(props: IconPlacementProps) {
+    const centerX = props.centerX;
+    const centerY = props.centerY;
+    const clockX = centerX + 8;
+    const clockY = centerY + 12;
+    return (
+        <g>
+            <path d={heartPath(centerX - 16, centerY - 6, 36)} className="diagram-heart" />
+            <circle cx={clockX} cy={clockY} r={10} className="diagram-small-outline" />
+            <polyline points={`${clockX},${clockY - 6} ${clockX},${clockY} ${clockX + 5},${clockY + 3}`} className="diagram-small-outline" />
+            <text x={centerX + 30} y={centerY + 20} textAnchor="middle" className="diagram-money">$</text>
+        </g>
+    );
+}
+
+// The Lord's Supper: the bread and the cup.
+function BreadAndCup(props: IconPlacementProps) {
+    const centerX = props.centerX;
+    const centerY = props.centerY;
+    const breadX = centerX - 17;
+    const cupX = centerX + 17;
+    return (
+        <g>
+            <ellipse cx={breadX} cy={centerY} rx={11} ry={18} className="diagram-bread" />
+            <line x1={breadX - 4} y1={centerY - 8} x2={breadX + 4} y2={centerY - 4} className="diagram-small-outline" />
+            <line x1={breadX - 4} y1={centerY} x2={breadX + 4} y2={centerY + 4} className="diagram-small-outline" />
+            <line x1={breadX - 4} y1={centerY + 8} x2={breadX + 4} y2={centerY + 12} className="diagram-small-outline" />
+            <path d={`M ${cupX - 11} ${centerY - 18} L ${cupX + 11} ${centerY - 18} L ${cupX + 9} ${centerY - 4} Q ${cupX} ${centerY + 4} ${cupX - 9} ${centerY - 4} Z`} className="diagram-cup" />
+            <line x1={cupX} y1={centerY + 1} x2={cupX} y2={centerY + 15} className="diagram-small-outline" />
+            <line x1={cupX - 9} y1={centerY + 17} x2={cupX + 9} y2={centerY + 17} className="diagram-small-outline" />
+        </g>
+    );
+}
+
+// One row for each command, as on the card: the drawing, then the number.
+function CommandsOfChristArt() {
+    const shapes = [];
+    shapes.push(
+        <defs key="defs">
+            <marker id="commands-arrowhead" viewBox="0 0 10 10" refX={8} refY={5} markerWidth={5} markerHeight={5} orient="auto">
+                <path d="M0 0 L10 5 L0 10 Z" className="diagram-ink-fill" />
+            </marker>
+        </defs>,
+    );
+    const commandCount = 7;
+    for (let rowIndex = 0; rowIndex < commandCount; rowIndex++) {
+        const badgeY = commandsPassageLineY(rowIndex);
+        shapes.push(<circle key={`badge-${rowIndex}`} cx={COMMANDS_BADGE_CENTER_X} cy={badgeY} r={11} className="diagram-step-badge" />);
+        shapes.push(
+            <text key={`number-${rowIndex}`} x={COMMANDS_BADGE_CENTER_X} y={badgeY + 4.5} textAnchor="middle" className="diagram-step-number">
+                {rowIndex + 1}
+            </text>,
+        );
+    }
+    const iconX = COMMANDS_ICON_CENTER_X;
+    function iconY(rowIndex: number): number {
+        return commandsRowTop(rowIndex) + COMMANDS_ROW_HEIGHT / 2;
+    }
+    shapes.push(<TurnAroundArrow key="surrender" centerX={iconX + 6} centerY={iconY(0)} scale={0.62} markerId="commands-arrowhead" />);
+    shapes.push(<PrayingPeople key="pray" centerX={iconX} centerY={iconY(1)} />);
+    shapes.push(<RelationshipMap key="follow" centerX={iconX} centerY={iconY(2)} />);
+    shapes.push(<Waters key="baptize" centerX={iconX} centerY={iconY(3)} />);
+    shapes.push(<HeartTimeMoney key="love" centerX={iconX} centerY={iconY(4)} />);
+    shapes.push(<BreadAndCup key="supper" centerX={iconX} centerY={iconY(5)} />);
+    shapes.push(<CircleOfDots key="church" centerX={iconX} centerY={iconY(6)} />);
+    return <g>{shapes}</g>;
+}
+
+// The Handy Guides' hands: a hand held up with its back to you, its fingers numbered, and the guide's
+// name across the palm. Church start is the left hand, numbered from the little finger to the thumb;
+// Mature church is the right hand, numbered from the thumb to the little finger.
+interface FingerShape {
+    baseX: number;
+    baseY: number;
+    tipX: number;
+    tipY: number;
+    width: number;
+}
+
+// The right hand, from the thumb to the little finger. The left hand is its mirror image.
+const RIGHT_HAND_FINGERS: FingerShape[] = [
+    { baseX: 196, baseY: 318, tipX: 126, tipY: 262, width: 40 },
+    { baseX: 204, baseY: 226, tipX: 184, tipY: 136, width: 38 },
+    { baseX: 242, baseY: 220, tipX: 242, tipY: 112, width: 38 },
+    { baseX: 280, baseY: 226, tipX: 300, tipY: 138, width: 38 },
+    { baseX: 302, baseY: 262, tipX: 346, tipY: 196, width: 32 },
+];
+const PALM_PATH = "M 192 400 L 188 338 C 172 302 172 248 196 214 L 292 214 C 314 248 316 302 302 338 L 298 400 Z";
+const HAND_OUTLINE_WIDTH = 3.5;
+
+interface HandArtProps {
+    isLeftHand: boolean;
+    palmWords: string[];
+}
+
+function HandArt(props: HandArtProps) {
+    const outlines = [];
+    const fills = [];
+    for (let fingerIndex = 0; fingerIndex < RIGHT_HAND_FINGERS.length; fingerIndex++) {
+        const finger = RIGHT_HAND_FINGERS[fingerIndex];
+        outlines.push(
+            <line key={`outline-${fingerIndex}`} x1={finger.baseX} y1={finger.baseY} x2={finger.tipX} y2={finger.tipY} strokeWidth={finger.width + 2 * HAND_OUTLINE_WIDTH} className="diagram-hand-outline" />,
+        );
+        fills.push(<line key={`fill-${fingerIndex}`} x1={finger.baseX} y1={finger.baseY} x2={finger.tipX} y2={finger.tipY} strokeWidth={finger.width} className="diagram-hand-fill" />);
+    }
+    const mirror = props.isLeftHand ? `translate(${HAND_VIEW_BOX_WIDTH} 0) scale(-1 1)` : undefined;
+
+    const badges = [];
+    for (let fingerIndex = 0; fingerIndex < RIGHT_HAND_FINGERS.length; fingerIndex++) {
+        const finger = RIGHT_HAND_FINGERS[fingerIndex];
+        const badgeX = props.isLeftHand ? HAND_VIEW_BOX_WIDTH - finger.tipX : finger.tipX;
+        const badgeY = finger.tipY + 2;
+        const fingerNumber = props.isLeftHand ? RIGHT_HAND_FINGERS.length - fingerIndex : fingerIndex + 1;
+        badges.push(<circle key={`badge-${fingerIndex}`} cx={badgeX} cy={badgeY} r={12} className="diagram-step-badge" />);
+        badges.push(
+            <text key={`number-${fingerIndex}`} x={badgeX} y={badgeY + 5} textAnchor="middle" className="diagram-step-number">
+                {fingerNumber}
+            </text>,
+        );
+    }
+
+    const palmLines = [];
+    for (let wordIndex = 0; wordIndex < props.palmWords.length; wordIndex++) {
+        palmLines.push(
+            <text key={`palm-${wordIndex}`} x={HAND_VIEW_BOX_WIDTH / 2 + (props.isLeftHand ? -4 : 4)} y={296 + 26 * wordIndex} textAnchor="middle" className="diagram-palm-text">
+                {props.palmWords[wordIndex]}
+            </text>,
+        );
+    }
+
+    return (
+        <g>
+            <g transform={mirror}>
+                {outlines}
+                <path d={PALM_PATH} className="diagram-hand-palm-outline" strokeWidth={2 * HAND_OUTLINE_WIDTH} />
+                {fills}
+                <path d={PALM_PATH} className="diagram-hand-fill-shape" />
+            </g>
+            {badges}
+            {palmLines}
+        </g>
+    );
+}
+
 interface DiagramArtProps {
     drawingName: string;
     usedRegionKeys: Set<string>;
 }
 
-export function DiagramArt(props: DiagramArtProps) {
+// Drawn again only when the drawing or the places a card asks for change, not on every key press.
+export const DiagramArt = memo(function DiagramArt(props: DiagramArtProps) {
     if (props.drawingName === "four-fields") {
         return <FourFieldsArt />;
     }
@@ -452,5 +780,14 @@ export function DiagramArt(props: DiagramArtProps) {
     if (props.drawingName === "bridge-to-discipleship") {
         return <BridgeToDiscipleshipArt />;
     }
+    if (props.drawingName === "commands-of-christ") {
+        return <CommandsOfChristArt />;
+    }
+    if (props.drawingName === "left-hand") {
+        return <HandArt isLeftHand={true} palmWords={["CHURCH", "START"]} />;
+    }
+    if (props.drawingName === "right-hand") {
+        return <HandArt isLeftHand={false} palmWords={["MATURE", "CHURCH"]} />;
+    }
     return null;
-}
+});

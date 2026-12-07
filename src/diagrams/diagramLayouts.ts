@@ -4,6 +4,9 @@
 // width is the text box while answering. labelWidth is the widest a shown label may grow, so a long
 // label can use free space beside it without running into its neighbour or off the drawing.
 // captionOffsetY places a label's Bible reference: below the label when positive, above when negative.
+// Put it on the side the label does not grow toward, so a growing label never covers it.
+// growthLimitY is for a label with something drawn close below it (above it, in a band that grows up):
+// the box stops growing there and scrolls instead. Without it, the box grows freely and its band makes room.
 export interface RegionAnchor {
     regionKey: string;
     description: string;
@@ -12,6 +15,17 @@ export interface RegionAnchor {
     width: number;
     labelWidth: number;
     captionOffsetY: number;
+    growthLimitY?: number;
+}
+
+// A drawing is cut into horizontal bands. A label that grows past the edge of its band pushes the
+// bands below it down (or, in a band that grows up, opens space above it), so a growing label never
+// covers another label, a Bible reference or the button under the drawing. Bands are listed from the
+// top, and the bottom of one is the top of the next. Cut where nothing is drawn across the line.
+export interface DrawingBand {
+    top: number;
+    bottom: number;
+    growsUp: boolean;
 }
 
 export interface DiagramLayout {
@@ -19,7 +33,21 @@ export interface DiagramLayout {
     title: string;
     viewBoxWidth: number;
     viewBoxHeight: number;
+    bands: DrawingBand[];
     anchors: RegionAnchor[];
+}
+
+// The bands for a drawing whose labels at the top grow up and all others grow down.
+function topAndRestBands(cutY: number, viewBoxHeight: number): DrawingBand[] {
+    return [
+        { top: 0, bottom: cutY, growsUp: true },
+        { top: cutY, bottom: viewBoxHeight, growsUp: false },
+    ];
+}
+
+// One band for the whole drawing: every label grows down.
+function singleBand(viewBoxHeight: number): DrawingBand[] {
+    return [{ top: 0, bottom: viewBoxHeight, growsUp: false }];
 }
 
 const FOUR_FIELDS_LAYOUT: DiagramLayout = {
@@ -27,12 +55,13 @@ const FOUR_FIELDS_LAYOUT: DiagramLayout = {
     title: "Four Fields",
     viewBoxWidth: 400,
     viewBoxHeight: 400,
+    bands: singleBand(400),
     anchors: [
-        { regionKey: "entry", description: "top left field, with furrows", centerX: 102, centerY: 38, width: 168, labelWidth: 190, captionOffsetY: 27 },
-        { regionKey: "gospel", description: "top right field, with seeds", centerX: 298, centerY: 38, width: 168, labelWidth: 190, captionOffsetY: 27 },
-        { regionKey: "discipleship", description: "bottom right field, with sprouts", centerX: 298, centerY: 362, width: 168, labelWidth: 190, captionOffsetY: -27 },
-        { regionKey: "church", description: "bottom left field, with wheat", centerX: 102, centerY: 362, width: 168, labelWidth: 190, captionOffsetY: -27 },
-        { regionKey: "center", description: "circle in the center", centerX: 200, centerY: 200, width: 104, labelWidth: 146, captionOffsetY: 27 },
+        { regionKey: "entry", description: "top left field, with furrows", centerX: 102, centerY: 38, width: 168, labelWidth: 184, captionOffsetY: 27, growthLimitY: 78 },
+        { regionKey: "gospel", description: "top right field, with seeds", centerX: 298, centerY: 38, width: 168, labelWidth: 184, captionOffsetY: 27, growthLimitY: 78 },
+        { regionKey: "discipleship", description: "bottom right field, with sprouts", centerX: 298, centerY: 362, width: 168, labelWidth: 184, captionOffsetY: -27 },
+        { regionKey: "church", description: "bottom left field, with wheat", centerX: 102, centerY: 362, width: 168, labelWidth: 184, captionOffsetY: -27 },
+        { regionKey: "center", description: "circle in the center", centerX: 200, centerY: 190, width: 150, labelWidth: 166, captionOffsetY: -30, growthLimitY: 248 },
     ],
 };
 
@@ -41,16 +70,17 @@ const THREE_CIRCLES_LAYOUT: DiagramLayout = {
     title: "3 Circles",
     viewBoxWidth: 400,
     viewBoxHeight: 440,
+    bands: topAndRestBands(56, 440),
     anchors: [
-        { regionKey: "design", description: "top left circle", centerX: 90, centerY: 120, width: 108, labelWidth: 150, captionOffsetY: 27 },
-        { regionKey: "brokenness", description: "top right circle", centerX: 310, centerY: 120, width: 108, labelWidth: 150, captionOffsetY: 27 },
-        { regionKey: "jesus", description: "bottom circle", centerX: 200, centerY: 360, width: 108, labelWidth: 150, captionOffsetY: 27 },
-        { regionKey: "sin", description: "arrow from the top left circle to the top right circle", centerX: 200, centerY: 40, width: 92, labelWidth: 128, captionOffsetY: -27 },
-        { regionKey: "repent", description: "arrow from the top right circle down to the bottom circle", centerX: 343, centerY: 262, width: 104, labelWidth: 112, captionOffsetY: 27 },
-        { regionKey: "recover", description: "arrow from the bottom circle up to the top left circle", centerX: 57, centerY: 262, width: 104, labelWidth: 112, captionOffsetY: 27 },
-        { regionKey: "go", description: "dashed arrow from the top left circle back to the top right circle", centerX: 200, centerY: 207, width: 84, labelWidth: 118, captionOffsetY: 27 },
-        { regionKey: "down", description: "down arrow beside the cross: Jesus came down", centerX: 66, centerY: 396, width: 104, labelWidth: 124, captionOffsetY: 30 },
-        { regionKey: "up", description: "up arrow beside the cross: Jesus rose again", centerX: 334, centerY: 396, width: 104, labelWidth: 124, captionOffsetY: 30 },
+        { regionKey: "design", description: "top left circle", centerX: 90, centerY: 100, width: 118, labelWidth: 132, captionOffsetY: -30, growthLimitY: 142 },
+        { regionKey: "brokenness", description: "top right circle", centerX: 310, centerY: 100, width: 118, labelWidth: 132, captionOffsetY: -30, growthLimitY: 142 },
+        { regionKey: "jesus", description: "bottom circle", centerX: 200, centerY: 340, width: 108, labelWidth: 124, captionOffsetY: -30, growthLimitY: 380 },
+        { regionKey: "sin", description: "arrow from the top left circle to the top right circle", centerX: 200, centerY: 34, width: 92, labelWidth: 128, captionOffsetY: 24 },
+        { regionKey: "repent", description: "arrow from the top right circle down to the bottom circle", centerX: 343, centerY: 252, width: 104, labelWidth: 112, captionOffsetY: -30, growthLimitY: 356 },
+        { regionKey: "recover", description: "arrow from the bottom circle up to the top left circle", centerX: 57, centerY: 252, width: 104, labelWidth: 112, captionOffsetY: -30, growthLimitY: 356 },
+        { regionKey: "go", description: "dashed arrow from the top left circle back to the top right circle", centerX: 200, centerY: 214, width: 84, labelWidth: 118, captionOffsetY: -30, growthLimitY: 290 },
+        { regionKey: "down", description: "down arrow beside the cross: Jesus came down", centerX: 66, centerY: 408, width: 112, labelWidth: 124, captionOffsetY: -32 },
+        { regionKey: "up", description: "up arrow beside the cross: Jesus rose again", centerX: 334, centerY: 408, width: 112, labelWidth: 124, captionOffsetY: -32 },
     ],
 };
 
@@ -59,49 +89,75 @@ const ELDER_BURGER_LAYOUT: DiagramLayout = {
     title: "Elder Burger",
     viewBoxWidth: 400,
     viewBoxHeight: 430,
+    bands: topAndRestBands(66, 430),
     anchors: [
-        { regionKey: "head", description: "above the top bun", centerX: 200, centerY: 30, width: 200, labelWidth: 280, captionOffsetY: 27 },
-        { regionKey: "household", description: "filling, left: circle of dots", centerX: 80, centerY: 226, width: 116, labelWidth: 116, captionOffsetY: 52 },
-        { regionKey: "scripture", description: "filling, middle: open book", centerX: 200, centerY: 226, width: 116, labelWidth: 116, captionOffsetY: 52 },
-        { regionKey: "obey", description: "filling, right: arrow", centerX: 320, centerY: 226, width: 116, labelWidth: 116, captionOffsetY: 52 },
-        { regionKey: "elders", description: "below the bottom bun", centerX: 200, centerY: 388, width: 168, labelWidth: 235, captionOffsetY: 27 },
+        { regionKey: "head", description: "above the top bun", centerX: 200, centerY: 26, width: 200, labelWidth: 280, captionOffsetY: 30 },
+        { regionKey: "household", description: "filling, left: circle of dots", centerX: 80, centerY: 228, width: 120, labelWidth: 120, captionOffsetY: -30, growthLimitY: 314 },
+        { regionKey: "scripture", description: "filling, middle: open book", centerX: 200, centerY: 228, width: 120, labelWidth: 120, captionOffsetY: -30, growthLimitY: 314 },
+        { regionKey: "obey", description: "filling, right: arrow", centerX: 320, centerY: 228, width: 120, labelWidth: 120, captionOffsetY: -30, growthLimitY: 314 },
+        { regionKey: "elders", description: "below the bottom bun", centerX: 200, centerY: 392, width: 168, labelWidth: 235, captionOffsetY: -30 },
     ],
 };
 
+// Identity from 2 Corinthians 5:17-21, as drawn on a whiteboard: the IDENTITY box with an arrow
+// down to a new creation on the left and to an ambassador's globe on the right, and the crowned,
+// restored world under the box between them. Each label sits under its drawing.
+export const IDENTITY_COLUMN_CENTERS = [100, 300, 500];
+export const IDENTITY_ICON_CENTER_Y = 236;
+const IDENTITY_LABEL_CENTER_Y = 338;
+const IDENTITY_PLACES = [
+    { regionKey: "creation", description: "left: the person made new" },
+    { regionKey: "restored", description: "middle: the world under a crown, with Jesus coming down, the cross and rising up" },
+    { regionKey: "ambassador", description: "right: the globe" },
+];
+
+function buildIdentityAnchors(): RegionAnchor[] {
+    const anchors: RegionAnchor[] = [];
+    for (let placeIndex = 0; placeIndex < IDENTITY_PLACES.length; placeIndex++) {
+        anchors.push({
+            regionKey: IDENTITY_PLACES[placeIndex].regionKey,
+            description: IDENTITY_PLACES[placeIndex].description,
+            centerX: IDENTITY_COLUMN_CENTERS[placeIndex],
+            centerY: IDENTITY_LABEL_CENTER_Y,
+            width: 188,
+            labelWidth: 192,
+            captionOffsetY: -34,
+        });
+    }
+    return anchors;
+}
+
 const IDENTITY_LAYOUT: DiagramLayout = {
     drawingName: "identity",
-    title: "Identity in Christ",
-    viewBoxWidth: 400,
-    viewBoxHeight: 450,
-    anchors: [
-        { regionKey: "creation", description: "top", centerX: 200, centerY: 62, width: 150, labelWidth: 210, captionOffsetY: -34 },
-        { regionKey: "reconciled", description: "upper right", centerX: 322, centerY: 148, width: 140, labelWidth: 150, captionOffsetY: -34 },
-        { regionKey: "ministry", description: "lower right", centerX: 322, centerY: 302, width: 140, labelWidth: 150, captionOffsetY: -34 },
-        { regionKey: "message", description: "bottom", centerX: 200, centerY: 390, width: 150, labelWidth: 210, captionOffsetY: -34 },
-        { regionKey: "ambassadors", description: "lower left", centerX: 78, centerY: 302, width: 140, labelWidth: 150, captionOffsetY: -34 },
-        { regionKey: "righteousness", description: "upper left", centerX: 78, centerY: 148, width: 140, labelWidth: 150, captionOffsetY: -34 },
-    ],
+    title: "Identity (2 Corinthians 5:17-21)",
+    viewBoxWidth: 600,
+    viewBoxHeight: 364,
+    bands: singleBand(364),
+    anchors: buildIdentityAnchors(),
 };
 
 // The 15-second testimony as drawn on a whiteboard: Intro on the left, the cross in the middle,
 // the question on the right. The headings (intro, before, met, after, question) are for learning
 // the frame; the word lines (before-1, before-2, encounter, after-1, after-2) are for your own words.
+// The Before and After headings may grow over the empty word lines under them, but stop above the
+// line under the cross.
 const TESTIMONY_LAYOUT: DiagramLayout = {
     drawingName: "testimony",
     title: "15-second testimony",
     viewBoxWidth: 560,
     viewBoxHeight: 324,
+    bands: singleBand(324),
     anchors: [
-        { regionKey: "intro", description: "under Intro, at the left: how it starts", centerX: 70, centerY: 114, width: 128, labelWidth: 128, captionOffsetY: 30 },
-        { regionKey: "before", description: "above the two lines left of the cross", centerX: 195, centerY: 100, width: 106, labelWidth: 118, captionOffsetY: -24 },
-        { regionKey: "before-1", description: "first line left of the cross: your first word for life before Christ", centerX: 195, centerY: 144, width: 98, labelWidth: 108, captionOffsetY: 0 },
-        { regionKey: "before-2", description: "second line left of the cross: your second word for life before Christ", centerX: 195, centerY: 200, width: 98, labelWidth: 108, captionOffsetY: 0 },
-        { regionKey: "encounter", description: "the line under the cross: your word for meeting Jesus", centerX: 280, centerY: 256, width: 106, labelWidth: 118, captionOffsetY: 0 },
-        { regionKey: "met", description: "below the line under the cross", centerX: 280, centerY: 302, width: 124, labelWidth: 150, captionOffsetY: 0 },
-        { regionKey: "after", description: "above the two lines right of the cross", centerX: 365, centerY: 100, width: 106, labelWidth: 118, captionOffsetY: -24 },
-        { regionKey: "after-1", description: "first line right of the cross: your first word for life after", centerX: 365, centerY: 144, width: 98, labelWidth: 108, captionOffsetY: 0 },
-        { regionKey: "after-2", description: "second line right of the cross: your second word for life after", centerX: 365, centerY: 200, width: 98, labelWidth: 108, captionOffsetY: 0 },
-        { regionKey: "question", description: "under the question mark, at the right: how it ends", centerX: 490, centerY: 114, width: 128, labelWidth: 128, captionOffsetY: 30 },
+        { regionKey: "intro", description: "under Intro, at the left: how it starts", centerX: 70, centerY: 114, width: 128, labelWidth: 128, captionOffsetY: -30 },
+        { regionKey: "before", description: "above the two lines left of the cross", centerX: 198, centerY: 100, width: 120, labelWidth: 124, captionOffsetY: -24, growthLimitY: 228 },
+        { regionKey: "before-1", description: "first line left of the cross: your first word for life before Christ", centerX: 195, centerY: 144, width: 98, labelWidth: 108, captionOffsetY: -24, growthLimitY: 184 },
+        { regionKey: "before-2", description: "second line left of the cross: your second word for life before Christ", centerX: 195, centerY: 200, width: 98, labelWidth: 108, captionOffsetY: -24, growthLimitY: 246 },
+        { regionKey: "encounter", description: "the line under the cross: your word for meeting Jesus", centerX: 280, centerY: 256, width: 106, labelWidth: 118, captionOffsetY: -24, growthLimitY: 284 },
+        { regionKey: "met", description: "below the line under the cross", centerX: 280, centerY: 302, width: 124, labelWidth: 150, captionOffsetY: -24 },
+        { regionKey: "after", description: "above the two lines right of the cross", centerX: 362, centerY: 100, width: 120, labelWidth: 124, captionOffsetY: -24, growthLimitY: 228 },
+        { regionKey: "after-1", description: "first line right of the cross: your first word for life after", centerX: 365, centerY: 144, width: 98, labelWidth: 108, captionOffsetY: -24, growthLimitY: 184 },
+        { regionKey: "after-2", description: "second line right of the cross: your second word for life after", centerX: 365, centerY: 200, width: 98, labelWidth: 108, captionOffsetY: -24, growthLimitY: 246 },
+        { regionKey: "question", description: "under the question mark, at the right: how it ends", centerX: 490, centerY: 114, width: 128, labelWidth: 128, captionOffsetY: -30 },
     ],
 };
 
@@ -112,11 +168,12 @@ const SWORD_LAYOUT: DiagramLayout = {
     title: "SWORD",
     viewBoxWidth: 560,
     viewBoxHeight: 476,
+    bands: topAndRestBands(54, 476),
     anchors: [
-        { regionKey: "god", description: "above the arrow up from the tip", centerX: 280, centerY: 30, width: 220, labelWidth: 260, captionOffsetY: 0 },
-        { regionKey: "mankind", description: "below the arrow down from the handle", centerX: 280, centerY: 448, width: 220, labelWidth: 260, captionOffsetY: 0 },
-        { regionKey: "avoid", description: "beside the arrow out to the left", centerX: 92, centerY: 290, width: 160, labelWidth: 168, captionOffsetY: 0 },
-        { regionKey: "follow", description: "beside the arrow out to the right", centerX: 468, centerY: 290, width: 160, labelWidth: 168, captionOffsetY: 0 },
+        { regionKey: "god", description: "above the arrow up from the tip", centerX: 280, centerY: 28, width: 220, labelWidth: 260, captionOffsetY: 0 },
+        { regionKey: "mankind", description: "below the arrow down from the handle", centerX: 280, centerY: 446, width: 220, labelWidth: 260, captionOffsetY: 0 },
+        { regionKey: "avoid", description: "beside the arrow out to the left", centerX: 90, centerY: 290, width: 156, labelWidth: 164, captionOffsetY: 0 },
+        { regionKey: "follow", description: "beside the arrow out to the right", centerX: 470, centerY: 290, width: 156, labelWidth: 164, captionOffsetY: 0 },
     ],
 };
 
@@ -154,12 +211,134 @@ function buildBridgeAnchors(): RegionAnchor[] {
     return anchors;
 }
 
+// Each row of drawings is a band, so a long label in the first row pushes the second row down.
 const BRIDGE_TO_DISCIPLESHIP_LAYOUT: DiagramLayout = {
     drawingName: "bridge-to-discipleship",
     title: "Bridge to Discipleship",
     viewBoxWidth: 600,
     viewBoxHeight: 504,
+    bands: [
+        { top: 0, bottom: 236, growsUp: false },
+        { top: 236, bottom: 504, growsUp: false },
+    ],
     anchors: buildBridgeAnchors(),
+};
+
+// The Commands of Christ as on the card: one row for each command, in order, with its drawing on
+// the left, its number and passage, and its name below them. Each row is a band.
+export const COMMANDS_ROW_HEIGHT = 86;
+export const COMMANDS_TOP_MARGIN = 6;
+export const COMMANDS_ICON_CENTER_X = 62;
+export const COMMANDS_BADGE_CENTER_X = 148;
+export const COMMANDS_TEXT_CENTER_X = 306;
+const COMMANDS_PASSAGE_OFFSET_Y = 20;
+const COMMANDS_NAME_OFFSET_Y = 60;
+const COMMANDS = [
+    { regionKey: "surrender", description: "command 1: the arrow that turns back" },
+    { regionKey: "pray", description: "command 2: a person with raised hands, a person kneeling, and an open book" },
+    { regionKey: "follow", description: "command 3: a relationship map" },
+    { regionKey: "baptize", description: "command 4: water" },
+    { regionKey: "love", description: "command 5: a heart, a clock and a dollar sign" },
+    { regionKey: "supper", description: "command 6: bread and a cup" },
+    { regionKey: "church", description: "command 7: a circle of people" },
+];
+
+export function commandsRowTop(rowIndex: number): number {
+    return COMMANDS_TOP_MARGIN + COMMANDS_ROW_HEIGHT * rowIndex;
+}
+
+export function commandsPassageLineY(rowIndex: number): number {
+    return commandsRowTop(rowIndex) + COMMANDS_PASSAGE_OFFSET_Y;
+}
+
+function buildCommandsAnchors(): RegionAnchor[] {
+    const anchors: RegionAnchor[] = [];
+    for (let commandIndex = 0; commandIndex < COMMANDS.length; commandIndex++) {
+        anchors.push({
+            regionKey: COMMANDS[commandIndex].regionKey,
+            description: COMMANDS[commandIndex].description,
+            centerX: COMMANDS_TEXT_CENTER_X,
+            centerY: commandsRowTop(commandIndex) + COMMANDS_NAME_OFFSET_Y,
+            width: 260,
+            labelWidth: 300,
+            captionOffsetY: COMMANDS_PASSAGE_OFFSET_Y - COMMANDS_NAME_OFFSET_Y,
+        });
+    }
+    return anchors;
+}
+
+function buildCommandsBands(): DrawingBand[] {
+    const bands: DrawingBand[] = [];
+    for (let commandIndex = 0; commandIndex < COMMANDS.length; commandIndex++) {
+        bands.push({
+            top: commandIndex === 0 ? 0 : commandsRowTop(commandIndex),
+            bottom: commandsRowTop(commandIndex + 1),
+            growsUp: false,
+        });
+    }
+    return bands;
+}
+
+const COMMANDS_OF_CHRIST_LAYOUT: DiagramLayout = {
+    drawingName: "commands-of-christ",
+    title: "Commands of Christ",
+    viewBoxWidth: 480,
+    viewBoxHeight: commandsRowTop(COMMANDS.length),
+    bands: buildCommandsBands(),
+    anchors: buildCommandsAnchors(),
+};
+
+// A hand held up with its back to you, as in the Handy Guides: the right hand has its thumb on the
+// left, and the left hand is its mirror image. Each finger has a number on it and a label beside its tip.
+// Positions are for the right hand; the left hand's are mirrored across the middle.
+export const HAND_VIEW_BOX_WIDTH = 480;
+export const HAND_VIEW_BOX_HEIGHT = 400;
+const HAND_TOP_BAND_BOTTOM = 66;
+const HAND_FINGER_PLACES = [
+    { regionKey: "thumb", finger: "thumb", centerX: 76, centerY: 330, growthLimitY: undefined },
+    { regionKey: "index", finger: "index finger", centerX: 86, centerY: 104, growthLimitY: 236 },
+    { regionKey: "middle", finger: "middle finger", centerX: 242, centerY: 34, growthLimitY: undefined },
+    { regionKey: "ring", finger: "ring finger", centerX: 394, centerY: 104, growthLimitY: 174 },
+    { regionKey: "pinky", finger: "little finger", centerX: 410, centerY: 270, growthLimitY: undefined },
+];
+
+function buildHandAnchors(isLeftHand: boolean): RegionAnchor[] {
+    const anchors: RegionAnchor[] = [];
+    for (let placeIndex = 0; placeIndex < HAND_FINGER_PLACES.length; placeIndex++) {
+        const place = HAND_FINGER_PLACES[placeIndex];
+        const anchor: RegionAnchor = {
+            regionKey: place.regionKey,
+            description: `beside the tip of the ${place.finger}`,
+            centerX: isLeftHand ? HAND_VIEW_BOX_WIDTH - place.centerX : place.centerX,
+            centerY: place.centerY,
+            width: 140,
+            labelWidth: 150,
+            captionOffsetY: place.regionKey === "middle" ? 26 : -28,
+        };
+        if (place.growthLimitY !== undefined) {
+            anchor.growthLimitY = place.growthLimitY;
+        }
+        anchors.push(anchor);
+    }
+    return anchors;
+}
+
+const LEFT_HAND_LAYOUT: DiagramLayout = {
+    drawingName: "left-hand",
+    title: "Left hand: Church start",
+    viewBoxWidth: HAND_VIEW_BOX_WIDTH,
+    viewBoxHeight: HAND_VIEW_BOX_HEIGHT,
+    bands: topAndRestBands(HAND_TOP_BAND_BOTTOM, HAND_VIEW_BOX_HEIGHT),
+    anchors: buildHandAnchors(true),
+};
+
+const RIGHT_HAND_LAYOUT: DiagramLayout = {
+    drawingName: "right-hand",
+    title: "Right hand: Mature church",
+    viewBoxWidth: HAND_VIEW_BOX_WIDTH,
+    viewBoxHeight: HAND_VIEW_BOX_HEIGHT,
+    bands: topAndRestBands(HAND_TOP_BAND_BOTTOM, HAND_VIEW_BOX_HEIGHT),
+    anchors: buildHandAnchors(false),
 };
 
 const DIAGRAM_LAYOUTS: DiagramLayout[] = [
@@ -170,6 +349,9 @@ const DIAGRAM_LAYOUTS: DiagramLayout[] = [
     TESTIMONY_LAYOUT,
     SWORD_LAYOUT,
     BRIDGE_TO_DISCIPLESHIP_LAYOUT,
+    COMMANDS_OF_CHRIST_LAYOUT,
+    LEFT_HAND_LAYOUT,
+    RIGHT_HAND_LAYOUT,
 ];
 
 export function listDiagramLayouts(): DiagramLayout[] {
@@ -209,4 +391,14 @@ export function listRegionKeys(layout: DiagramLayout): string[] {
         regionKeys.push(layout.anchors[anchorIndex].regionKey);
     }
     return regionKeys;
+}
+
+// The band a point of the drawing falls in. A point on a cut belongs to the band below it.
+export function findBandIndex(layout: DiagramLayout, pointY: number): number {
+    for (let bandIndex = 0; bandIndex < layout.bands.length; bandIndex++) {
+        if (pointY < layout.bands[bandIndex].bottom) {
+            return bandIndex;
+        }
+    }
+    return layout.bands.length - 1;
 }

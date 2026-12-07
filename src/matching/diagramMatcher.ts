@@ -1,8 +1,8 @@
 import type { AnswerItem, DiagramCard, ListCard } from "../cards/cardTypes";
 import type { Grade } from "../scheduling/gradeTypes";
-import { gradeListAnswer, itemKeyOf, type CardCorrections, type ItemCorrections } from "./listMatcher";
+import { gradeListAnswer, itemKeyOf, type CardCorrections, type ItemCorrections, type ListGradeResult } from "./listMatcher";
 import { gradeByMistakes } from "./mistakeGrading";
-import { normalizeForKey } from "./textNormalizer";
+import { normalizeForKey, toContentWords, toWordForm, wordsMatch, type WordForm } from "./textNormalizer";
 
 export interface RegionResult {
     regionKey: string;
@@ -50,6 +50,49 @@ function isAcceptedWording(corrections: CardCorrections, itemKey: string, typedT
     return typedKey.length > 0 && itemCorrections.acceptedWords.includes(typedKey);
 }
 
+// Every word of a label's official wording and of its other accepted wordings.
+function collectLabelWords(item: AnswerItem): WordForm[] {
+    const labelWords: WordForm[] = [];
+    const wordings = [item.officialText].concat(item.alternatives);
+    for (let wordingIndex = 0; wordingIndex < wordings.length; wordingIndex++) {
+        const words = toContentWords(wordings[wordingIndex]);
+        for (let wordIndex = 0; wordIndex < words.length; wordIndex++) {
+            labelWords.push(words[wordIndex]);
+        }
+    }
+    return labelWords;
+}
+
+function isLabelWord(typedWord: string, labelWords: WordForm[]): boolean {
+    const typedForm = toWordForm(typedWord, -1);
+    for (let wordIndex = 0; wordIndex < labelWords.length; wordIndex++) {
+        if (wordsMatch(typedForm, labelWords[wordIndex])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// True when the typed text names this place's label and no other label. A word of the label's own
+// wording may name another label too, as "Jesus" does in "Jesus came down": that still counts.
+function namesOnlyThisLabel(labelResult: ListGradeResult, regionIndex: number, labelWords: WordForm[]): boolean {
+    if (!labelResult.itemResults[regionIndex].recalled) {
+        return false;
+    }
+    for (let resultIndex = 0; resultIndex < labelResult.itemResults.length; resultIndex++) {
+        const otherResult = labelResult.itemResults[resultIndex];
+        if (resultIndex === regionIndex || !otherResult.recalled) {
+            continue;
+        }
+        for (let wordIndex = 0; wordIndex < otherResult.matchedWords.length; wordIndex++) {
+            if (!isLabelWord(otherResult.matchedWords[wordIndex], labelWords)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 // A label is right when what was typed in its place names that label and no other label.
 export function gradeDiagram(card: DiagramCard, typedTexts: Record<string, string>, corrections: CardCorrections): DiagramGradeResult {
     const labelCard = buildLabelCard(card);
@@ -64,7 +107,7 @@ export function gradeDiagram(card: DiagramCard, typedTexts: Record<string, strin
         if (normalizeForKey(typedText).length > 0) {
             const labelResult = gradeListAnswer(labelCard, typedText, corrections, false);
             matchedAnyLabel = labelResult.recalledCount > 0;
-            correct = labelResult.itemResults[regionIndex].recalled && labelResult.recalledCount === 1;
+            correct = namesOnlyThisLabel(labelResult, regionIndex, collectLabelWords(region.item));
             if (isAcceptedWording(corrections, itemKey, typedText)) {
                 correct = true;
                 matchedAnyLabel = true;

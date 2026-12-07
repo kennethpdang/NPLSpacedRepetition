@@ -4,6 +4,7 @@ import { isListCard, type AnswerItem, type ClozeCard, type DiagramCard, type Ord
 import { chooseHiddenWordIndexes } from "../src/cards/clozeHiding";
 import { getContentFiles, getRepositoryFiles, parseAllTools } from "../src/content/contentLibrary";
 import { parseToolFile } from "../src/content/outlineParser";
+import { findBandIndex, listDiagramLayouts } from "../src/diagrams/diagramLayouts";
 import { clozeWordMatches, splitWordParts } from "../src/matching/clozeMatcher";
 import { acceptWordingForRegion, gradeDiagram } from "../src/matching/diagramMatcher";
 import { gradeByMistakes } from "../src/matching/mistakeGrading";
@@ -77,7 +78,7 @@ describe("the starter deck", () => {
         }
     });
 
-    it("draws Elder Burger, Four Fields, 3 Circles, Identity, SWORD and the Bridge to Discipleship as diagrams", () => {
+    it("draws every tool that has a drawing as a diagram", () => {
         const drawingsByTool: Record<string, string> = {};
         for (let cardIndex = 0; cardIndex < starterDeck.cards.length; cardIndex++) {
             const card = starterDeck.cards[cardIndex];
@@ -93,14 +94,19 @@ describe("the starter deck", () => {
             "Identity": "identity",
             "SWORD": "sword",
             "Bridge to Discipleship": "bridge-to-discipleship",
+            "Commands of Christ": "commands-of-christ",
+            "Church start": "left-hand",
+            "Mature church": "right-hand",
         });
     });
 
-    it("adds Identity from 2 Corinthians 5:17-21: a diagram of six labels and the five verses to fill in", () => {
+    it("adds Identity from 2 Corinthians 5:17-21: the whiteboard drawing of three labels and the five verses to fill in", () => {
         const identityCards = starterDeck.cardsByTool["Identity"];
         expect(identityCards.length).toBe(6);
-        const diagramCard = findDiagramCard("Label who we are in Christ");
-        expect(diagramCard.regions.length).toBe(6);
+        const diagramCard = findDiagramCard("Identity: label the three drawings");
+        expect(diagramCard.regions.length).toBe(3);
+        const result = gradeDiagram(diagramCard, { creation: "a new creation", restored: "reconciled to God", ambassador: "ambassadors for Christ" }, {});
+        expect(result.correctCount).toBe(3);
         expect(findClozeCard("2 Corinthians 5:17-21 (part 1 of 5)").text.startsWith("Therefore if anyone is in Christ")).toBe(true);
     });
 
@@ -128,9 +134,28 @@ describe("ordered reconstruction", () => {
         expect(gradeOrder(placeByTexts(card, ["Look Forward", "Look Up", "Look Back"]), 3).grade).toBe("again");
     });
 
+    it("puts the Commands of Christ in the order of the card, each with its passage", () => {
+        const card = findOrderCard("Commands of Christ");
+        expect(textsOf(card.items)).toEqual(["Surrender", "Pray", "Follow and fish", "Baptize", "Love", "Lord's Supper", "Live as church"]);
+        const references: string[] = [];
+        for (let itemIndex = 0; itemIndex < card.items.length; itemIndex++) {
+            references.push(card.items[itemIndex].reference);
+        }
+        expect(references).toEqual([
+            "Mark 8:31-38",
+            "Luke 11:1-13",
+            "Mark 1:14-20",
+            "Acts 8:26-40; Matthew 28:18-20",
+            "Luke 10:25-37; John 14:15",
+            "1 Corinthians 11:23-34",
+            "Acts 2:36-47",
+        ]);
+        expect(card.items[0].note).toContain("Set 1 stop/start goal for this week");
+    });
+
     it("counts an item moved to the wrong place as one mistake, not one for every item it pushed along", () => {
         const card = findOrderCard("Commands of Christ");
-        const placedTexts = ["Make disciples"];
+        const placedTexts = [card.items[card.items.length - 1].officialText];
         for (let itemIndex = 0; itemIndex < card.items.length - 1; itemIndex++) {
             placedTexts.push(card.items[itemIndex].officialText);
         }
@@ -245,11 +270,119 @@ describe("diagram reconstruction", () => {
         expect(outOfOrder.regionResults[1].correct).toBe(false);
     });
 
+    it("names the seven Commands of Christ from their drawings", () => {
+        const card = findDiagramCard("Commands of Christ: name the command");
+        const result = gradeDiagram(card, {
+            surrender: "Surrender",
+            pray: "Prayer",
+            follow: "Follow and fish",
+            baptize: "Baptism",
+            love: "Love",
+            supper: "Communion",
+            church: "Live as church",
+        }, {});
+        expect(result.correctCount).toBe(7);
+        const swapped = gradeDiagram(card, { surrender: "Pray", pray: "Surrender" }, {});
+        expect(swapped.correctCount).toBe(0);
+    });
+
+    it("labels the fingers of the left hand for Church start and of the right hand for Mature church", () => {
+        const startCard = findDiagramCard("Church start: label each finger");
+        expect(startCard.drawingName).toBe("left-hand");
+        const startResult = gradeDiagram(startCard, {
+            pinky: "Who is the church?",
+            ring: "When?",
+            middle: "where",
+            index: "Why does the church gather?",
+            thumb: "What",
+        }, {});
+        expect(startResult.correctCount).toBe(5);
+        const matureCard = findDiagramCard("Mature church: label each finger");
+        expect(matureCard.drawingName).toBe("right-hand");
+        const matureResult = gradeDiagram(matureCard, {
+            thumb: "Head",
+            index: "Authorities",
+            middle: "Servant roles",
+            ring: "Selves",
+            pinky: "Parts",
+        }, {});
+        expect(matureResult.correctCount).toBe(5);
+    });
+
+    it("counts a label whose own wording names another label, as Jesus in Jesus came down", () => {
+        const card = findDiagramCard("3 Circles: label how Jesus came down");
+        const result = gradeDiagram(card, { jesus: "Jesus", down: "Jesus came down", up: "Rose again, defeating sin and death" }, {});
+        expect(result.correctCount).toBe(3);
+        const wrongPlace = gradeDiagram(card, { jesus: "Jesus came down" }, {});
+        expect(wrongPlace.regionResults[0].correct).toBe(false);
+    });
+
+    it("never takes a word of one label for a misspelling of another", () => {
+        const card = findDiagramCard("Church start: label each finger");
+        const result = gradeDiagram(card, { ring: "When", middle: "Where" }, {});
+        expect(result.correctCount).toBe(2);
+        const misspelled = gradeDiagram(card, { ring: "Whn does the church gather" }, {});
+        expect(misspelled.correctCount).toBe(0);
+    });
+
     it("reports unknown drawings and places as errors", () => {
         const unknownDrawing = parseToolFile("test.txt", "@tool Test\ndiagram: Label it {drawing: nowhere}\n    entry: Entry");
         expect(unknownDrawing.problems[0].severity).toBe("error");
         const unknownPlace = parseToolFile("test.txt", "@tool Test\ndiagram: Label it {drawing: four-fields}\n    middle: Entry");
         expect(unknownPlace.problems[0].message).toContain("is not a place in the four-fields drawing");
+    });
+});
+
+describe("drawing layouts", () => {
+    it("cuts each drawing into bands from top to bottom with no gaps", () => {
+        const layouts = listDiagramLayouts();
+        for (let layoutIndex = 0; layoutIndex < layouts.length; layoutIndex++) {
+            const layout = layouts[layoutIndex];
+            expect(layout.bands[0].top, layout.drawingName).toBe(0);
+            expect(layout.bands[layout.bands.length - 1].bottom, layout.drawingName).toBe(layout.viewBoxHeight);
+            for (let bandIndex = 0; bandIndex < layout.bands.length; bandIndex++) {
+                const band = layout.bands[bandIndex];
+                expect(band.bottom, layout.drawingName).toBeGreaterThan(band.top);
+                if (bandIndex > 0) {
+                    expect(band.top, layout.drawingName).toBe(layout.bands[bandIndex - 1].bottom);
+                }
+            }
+        }
+    });
+
+    it("keeps every label on the drawing and stops a box from growing only on the side it grows toward", () => {
+        const layouts = listDiagramLayouts();
+        for (let layoutIndex = 0; layoutIndex < layouts.length; layoutIndex++) {
+            const layout = layouts[layoutIndex];
+            for (let anchorIndex = 0; anchorIndex < layout.anchors.length; anchorIndex++) {
+                const anchor = layout.anchors[anchorIndex];
+                const name = `${layout.drawingName} ${anchor.regionKey}`;
+                expect(anchor.centerX - anchor.width / 2, name).toBeGreaterThanOrEqual(0);
+                expect(anchor.centerX + anchor.width / 2, name).toBeLessThanOrEqual(layout.viewBoxWidth);
+                expect(anchor.centerY, name).toBeGreaterThan(0);
+                expect(anchor.centerY, name).toBeLessThan(layout.viewBoxHeight);
+                if (anchor.growthLimitY !== undefined) {
+                    const band = layout.bands[findBandIndex(layout, anchor.centerY)];
+                    if (band.growsUp) {
+                        expect(anchor.growthLimitY, name).toBeLessThan(anchor.centerY);
+                    } else {
+                        expect(anchor.growthLimitY, name).toBeGreaterThan(anchor.centerY);
+                    }
+                }
+            }
+        }
+    });
+
+    it("finds the band a point falls in, with a point on a cut in the band below", () => {
+        const handLayout = listDiagramLayouts().find((layout) => layout.drawingName === "right-hand");
+        expect(handLayout).toBeDefined();
+        if (handLayout === undefined) {
+            return;
+        }
+        const cutY = handLayout.bands[0].bottom;
+        expect(findBandIndex(handLayout, cutY - 1)).toBe(0);
+        expect(findBandIndex(handLayout, cutY)).toBe(1);
+        expect(findBandIndex(handLayout, handLayout.viewBoxHeight + 10)).toBe(handLayout.bands.length - 1);
     });
 });
 
