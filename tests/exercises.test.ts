@@ -77,7 +77,7 @@ describe("the starter deck", () => {
         }
     });
 
-    it("draws Elder Burger, Four Fields, 3 Circles and Identity as diagrams", () => {
+    it("draws Elder Burger, Four Fields, 3 Circles, Identity, SWORD and the Bridge to Discipleship as diagrams", () => {
         const drawingsByTool: Record<string, string> = {};
         for (let cardIndex = 0; cardIndex < starterDeck.cards.length; cardIndex++) {
             const card = starterDeck.cards[cardIndex];
@@ -91,6 +91,8 @@ describe("the starter deck", () => {
             "3 Circles": "three-circles",
             "Elder Burger": "elder-burger",
             "Identity": "identity",
+            "SWORD": "sword",
+            "Bridge to Discipleship": "bridge-to-discipleship",
         });
     });
 
@@ -141,7 +143,7 @@ describe("ordered reconstruction", () => {
 
     it("counts an item from another list as a mistake", () => {
         const card = findOrderCard("SWORD");
-        const result = gradeOrder(placeByTexts(card, ["Sin to avoid", "Promise to claim", "Look Back", "Command to obey"]), 4);
+        const result = gradeOrder(placeByTexts(card, ["What do we learn about God, or the Father's heart?", "What do we learn about mankind?", "Look Back", "What are examples or commands to avoid?"]), 4);
         expect(result.inOrderCount).toBe(3);
         expect(result.slotInOrder[2]).toBe(false);
         expect(result.grade).toBe("hard");
@@ -208,6 +210,39 @@ describe("diagram reconstruction", () => {
         expect(firstResult.regionResults[1].matchedAnyLabel).toBe(false);
         const corrections = acceptWordingForRegion({}, firstResult.regionResults[1].itemKey, "Shepherd the flock");
         expect(gradeDiagram(card, typedTexts, corrections).regionResults[1].correct).toBe(true);
+    });
+
+    it("grades the SWORD arrows from short answers or the whole question", () => {
+        const card = findDiagramCard("SWORD: label each arrow");
+        const shortResult = gradeDiagram(card, { god: "God", mankind: "mankind", follow: "follow", avoid: "avoid" }, {});
+        expect(shortResult.correctCount).toBe(4);
+        const questionResult = gradeDiagram(card, {
+            god: "What do we learn about the Father's heart?",
+            mankind: "What do we learn about man?",
+            follow: "Commands to follow",
+            avoid: "Examples to avoid",
+        }, {});
+        expect(questionResult.correctCount).toBe(4);
+        const sidesSwapped = gradeDiagram(card, { god: "God", mankind: "mankind", follow: "avoid", avoid: "follow" }, {});
+        expect(sidesSwapped.correctCount).toBe(2);
+    });
+
+    it("labels the six Bridge to Discipleship drawings in order", () => {
+        const card = findDiagramCard("Bridge to Discipleship: label the six drawings");
+        expect(card.regions.length).toBe(6);
+        const result = gradeDiagram(card, {
+            lord: "Jesus is Lord and Savior",
+            repent: "Repent",
+            baptism: "Baptism",
+            spirit: "Holy Spirit",
+            promise: "The promise is for you and your children",
+            church: "Healthy church",
+        }, {});
+        expect(result.correctCount).toBe(6);
+        expect(result.grade).toBe("good");
+        const outOfOrder = gradeDiagram(card, { lord: "Repent", repent: "Jesus is Lord" }, {});
+        expect(outOfOrder.regionResults[0].correct).toBe(false);
+        expect(outOfOrder.regionResults[1].correct).toBe(false);
     });
 
     it("reports unknown drawings and places as errors", () => {

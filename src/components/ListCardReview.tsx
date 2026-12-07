@@ -9,6 +9,7 @@ import {
 } from "../matching/listMatcher";
 import type { Grade } from "../scheduling/gradeTypes";
 import type { ReviewOutcome } from "../scheduling/reviewRecorder";
+import { AutoGrowTextArea } from "./AutoGrowTextArea";
 import { GradeVerdict, type VerdictDetails } from "./GradeVerdict";
 import { useEnterKey } from "./useEnterKey";
 
@@ -50,9 +51,13 @@ export function ListCardReview(props: ListCardReviewProps) {
 
     useEnterKey(result !== null && wordBeingAccepted === null, handleContinue);
 
+    function submitAnswer(): void {
+        setSubmittedAnswer(answerText);
+    }
+
     function handleSubmit(formEvent: FormEvent<HTMLFormElement>): void {
         formEvent.preventDefault();
-        setSubmittedAnswer(answerText);
+        submitAnswer();
     }
 
     function handleAcceptWord(itemKey: string): void {
@@ -70,13 +75,11 @@ export function ListCardReview(props: ListCardReviewProps) {
     if (result === null) {
         return (
             <form className="answer-form" onSubmit={handleSubmit}>
-                <input
+                <AutoGrowTextArea
                     className="answer-input"
-                    type="text"
                     value={answerText}
-                    onChange={(changeEvent) => {
-                        setAnswerText(changeEvent.target.value);
-                    }}
+                    onValueChange={setAnswerText}
+                    onEnter={submitAnswer}
                     placeholder="Type key words, then Enter"
                     autoFocus
                     autoComplete="off"

@@ -47,12 +47,12 @@ function placeTexts(placedTexts: string[][]): Array<Array<string | null>> {
 
 const THIRDS_IN_PLACE = [
     ["Care", "Worship", "Loving accountability", "Vision"],
-    ["New lesson", "Practice"],
+    ["New lesson", "Close Bible and retell", "Practice", "Communion (church only)"],
     ["Set goals", "Commission and pray"],
 ];
 
 describe("sorting into groups", () => {
-    it("builds the 3/3rds card from your whiteboard: three thirds, eight parts in order", () => {
+    it("builds the 3/3rds card from your whiteboard: three thirds, ten parts in order", () => {
         const card = findGroupsCard("3/3rds: put each part of the gathering in its third");
         expect(card.ordered).toBe(true);
         const headings: string[] = [];
@@ -62,7 +62,7 @@ describe("sorting into groups", () => {
             itemCounts.push(card.groups[groupIndex].items.length);
         }
         expect(headings).toEqual(["Look back", "Look up", "Look forward"]);
-        expect(itemCounts).toEqual([4, 2, 2]);
+        expect(itemCounts).toEqual([4, 4, 2]);
         expect(starterDeck.cardsByTool["3/3rds"].length).toBe(1);
     });
 
@@ -72,7 +72,7 @@ describe("sorting into groups", () => {
 
         const twoSwapped = gradeGroups(card, placeTexts([
             ["Worship", "Care", "Loving accountability", "Vision"],
-            ["New lesson", "Practice"],
+            ["New lesson", "Close Bible and retell", "Practice", "Communion (church only)"],
             ["Set goals", "Commission and pray"],
         ]));
         expect(twoSwapped.mistakeCount).toBe(1);
@@ -80,12 +80,12 @@ describe("sorting into groups", () => {
 
         const wrongThirds = gradeGroups(card, placeTexts([
             ["Care", "Worship", "Loving accountability", "Practice"],
-            ["New lesson", "Vision"],
+            ["New lesson", "Close Bible and retell", "Vision", "Communion (church only)"],
             ["Set goals", "Commission and pray"],
         ]));
         expect(wrongThirds.mistakeCount).toBe(2);
         expect(wrongThirds.slotCorrect[0][3]).toBe(false);
-        expect(wrongThirds.slotCorrect[1][1]).toBe(false);
+        expect(wrongThirds.slotCorrect[1][2]).toBe(false);
         expect(wrongThirds.itemRecalled[0][3]).toBe(false);
         expect(wrongThirds.grade).toBe("again");
     });

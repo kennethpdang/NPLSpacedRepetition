@@ -1,10 +1,16 @@
 @tool SWORD
 @part Discipleship
 @status unverified
-@source PROMPT.md starter deck.
+@source Your four questions: what do we learn about God, or the Father's heart; what do we learn about mankind; what are examples or commands to follow; what are examples or commands to avoid. The sword is the word of God (Ephesians 6:17; Hebrews 4:12). The drawing was chosen by Claude: an arrow up from the tip to God, down from the handle to mankind, right to what to follow and left to what to avoid. Confirm it against how you draw it.
+
+diagram: SWORD: label each arrow with its question {drawing: sword} {ref: Ephesians 6:17}
+    god: God, the Father's heart | what do we learn about God | God | Father | Father's heart {note: The arrow up. What do we learn about God, or the Father's heart?}
+    mankind: Mankind | what do we learn about mankind | man | people | humanity {note: The arrow down. What do we learn about mankind?}
+    follow: Examples and commands to follow | follow | obey {note: The arrow to the right. What are examples or commands to follow?}
+    avoid: Examples and commands to avoid | avoid | sin {note: The arrow to the left. What are examples or commands to avoid?}
 
 order: SWORD: put the four questions in order
-    Sin to avoid
-    Promise to claim
-    Example to follow
-    Command to obey
+    What do we learn about God, or the Father's heart?
+    What do we learn about mankind?
+    What are examples or commands to follow?
+    What are examples or commands to avoid?

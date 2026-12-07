@@ -1,8 +1,8 @@
 // The pictures behind the diagram exercises, drawn in SVG. Label positions are in diagramLayouts.ts.
 
-const SOIL_COLOR = "#b08d57";
-const SPROUT_COLOR = "#5f8f4e";
-const LINE_COLOR = "#1f4e3d";
+import { BRIDGE_COLUMN_CENTERS, BRIDGE_ROW_ICON_CENTERS, BRIDGE_ROW_STEP_LINES } from "../diagrams/diagramLayouts";
+
+// Colours come from CSS classes (diagram-ink-fill, diagram-soil-stroke and so on), so the drawings follow the theme.
 
 function FourFieldsArt() {
     const shapes = [];
@@ -22,29 +22,28 @@ function FourFieldsArt() {
     for (let furrowIndex = 0; furrowIndex < 4; furrowIndex++) {
         const startX = 50 + 26 * furrowIndex;
         shapes.push(
-            <line key={`furrow-${furrowIndex}`} x1={startX} y1={150} x2={startX + 26} y2={82} stroke={SOIL_COLOR} strokeWidth={6} strokeLinecap="round" />,
+            <line key={`furrow-${furrowIndex}`} x1={startX} y1={150} x2={startX + 26} y2={82} className="diagram-soil-stroke" strokeWidth={6} strokeLinecap="round" />,
         );
     }
 
     // Seeded field: rows of seed.
     for (let rowIndex = 0; rowIndex < 3; rowIndex++) {
         for (let columnIndex = 0; columnIndex < 5; columnIndex++) {
-            shapes.push(<circle key={`seed-${rowIndex}-${columnIndex}`} cx={248 + 26 * columnIndex} cy={88 + 26 * rowIndex} r={6.5} fill={SOIL_COLOR} />);
+            shapes.push(<circle key={`seed-${rowIndex}-${columnIndex}`} cx={248 + 26 * columnIndex} cy={88 + 26 * rowIndex} r={6.5} className="diagram-soil-fill" />);
         }
     }
 
     // Harvest field: ripe wheat.
     for (let stalkIndex = 0; stalkIndex < 5; stalkIndex++) {
         const stalkX = 46 + 26 * stalkIndex;
-        shapes.push(<line key={`stalk-${stalkIndex}`} x1={stalkX} y1={322} x2={stalkX} y2={250} stroke={SOIL_COLOR} strokeWidth={5} strokeLinecap="round" />);
+        shapes.push(<line key={`stalk-${stalkIndex}`} x1={stalkX} y1={322} x2={stalkX} y2={250} className="diagram-soil-stroke" strokeWidth={5} strokeLinecap="round" />);
         for (let grainIndex = 0; grainIndex < 3; grainIndex++) {
             const grainY = 260 + 16 * grainIndex;
             shapes.push(
                 <polyline
                     key={`grain-${stalkIndex}-${grainIndex}`}
                     points={`${stalkX - 10},${grainY - 10} ${stalkX},${grainY} ${stalkX + 10},${grainY - 10}`}
-                    fill="none"
-                    stroke={SOIL_COLOR}
+                    className="diagram-soil-stroke"
                     strokeWidth={4}
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -56,12 +55,12 @@ function FourFieldsArt() {
     // Growing field: young sprouts.
     for (let sproutIndex = 0; sproutIndex < 5; sproutIndex++) {
         const sproutX = 250 + 26 * sproutIndex;
-        shapes.push(<line key={`stem-${sproutIndex}`} x1={sproutX} y1={322} x2={sproutX} y2={262} stroke={SPROUT_COLOR} strokeWidth={5} strokeLinecap="round" />);
+        shapes.push(<line key={`stem-${sproutIndex}`} x1={sproutX} y1={322} x2={sproutX} y2={262} className="diagram-sprout-stroke" strokeWidth={5} strokeLinecap="round" />);
         shapes.push(
-            <ellipse key={`leaf-right-${sproutIndex}`} cx={sproutX + 9} cy={268} rx={10} ry={5} fill="none" stroke={SPROUT_COLOR} strokeWidth={4} transform={`rotate(-35 ${sproutX + 9} 268)`} />,
+            <ellipse key={`leaf-right-${sproutIndex}`} cx={sproutX + 9} cy={268} rx={10} ry={5} className="diagram-sprout-stroke" strokeWidth={4} transform={`rotate(-35 ${sproutX + 9} 268)`} />,
         );
         shapes.push(
-            <ellipse key={`leaf-left-${sproutIndex}`} cx={sproutX - 9} cy={288} rx={10} ry={5} fill="none" stroke={SPROUT_COLOR} strokeWidth={4} transform={`rotate(35 ${sproutX - 9} 288)`} />,
+            <ellipse key={`leaf-left-${sproutIndex}`} cx={sproutX - 9} cy={288} rx={10} ry={5} className="diagram-sprout-stroke" strokeWidth={4} transform={`rotate(35 ${sproutX - 9} 288)`} />,
         );
     }
 
@@ -74,7 +73,7 @@ function ElderBurgerArt() {
     const dots = [];
     for (let rowIndex = 0; rowIndex < 3; rowIndex++) {
         for (let columnIndex = 0; columnIndex < 3; columnIndex++) {
-            dots.push(<circle key={`dot-${rowIndex}-${columnIndex}`} cx={69 + 11 * columnIndex} cy={139 + 11 * rowIndex} r={3.4} fill={LINE_COLOR} />);
+            dots.push(<circle key={`dot-${rowIndex}-${columnIndex}`} cx={69 + 11 * columnIndex} cy={139 + 11 * rowIndex} r={3.4} className="diagram-ink-fill" />);
         }
     }
     return (
@@ -96,7 +95,7 @@ function ThreeCirclesArt() {
         <g>
             <defs>
                 <marker id="diagram-arrowhead" viewBox="0 0 10 10" refX={8} refY={5} markerWidth={7} markerHeight={7} orient="auto">
-                    <path d="M0 0 L10 5 L0 10 Z" fill={LINE_COLOR} />
+                    <path d="M0 0 L10 5 L0 10 Z" className="diagram-ink-fill" />
                 </marker>
             </defs>
             <circle cx={90} cy={120} r={62} className="diagram-circle" />
@@ -149,7 +148,7 @@ function TestimonyArt(props: TestimonyArtProps) {
         <g>
             <defs>
                 <marker id="testimony-arrowhead" viewBox="0 0 10 10" refX={8} refY={5} markerWidth={7} markerHeight={7} orient="auto">
-                    <path d="M0 0 L10 5 L0 10 Z" fill={LINE_COLOR} />
+                    <path d="M0 0 L10 5 L0 10 Z" className="diagram-ink-fill" />
                 </marker>
             </defs>
             <text x={70} y={70} textAnchor="middle" className="diagram-text">Intro</text>
@@ -193,6 +192,239 @@ function IdentityArt() {
     );
 }
 
+// The SWORD questions drawn as a sword: up to God, down to mankind, right to what to follow
+// and left to what to avoid.
+function SwordArt() {
+    const gripWraps = [];
+    for (let wrapIndex = 0; wrapIndex < 4; wrapIndex++) {
+        const wrapY = 306 + 12 * wrapIndex;
+        gripWraps.push(<line key={`grip-wrap-${wrapIndex}`} x1={271} y1={wrapY} x2={289} y2={wrapY + 7} className="diagram-thin-line" />);
+    }
+    return (
+        <g>
+            <defs>
+                <marker id="sword-arrowhead" viewBox="0 0 10 10" refX={8} refY={5} markerWidth={7} markerHeight={7} orient="auto">
+                    <path d="M0 0 L10 5 L0 10 Z" className="diagram-ink-fill" />
+                </marker>
+            </defs>
+            <polygon points="280,110 297,140 297,282 263,282 263,140" className="diagram-blade" />
+            <line x1={280} y1={142} x2={280} y2={272} className="diagram-thin-line" />
+            <rect x={218} y={282} width={124} height={16} rx={6} className="diagram-outline" />
+            <rect x={270} y={298} width={20} height={58} rx={5} className="diagram-outline" />
+            {gripWraps}
+            <circle cx={280} cy={368} r={12} className="diagram-outline" />
+            <line x1={280} y1={98} x2={280} y2={62} className="diagram-arrow" markerEnd="url(#sword-arrowhead)" />
+            <line x1={280} y1={386} x2={280} y2={418} className="diagram-arrow" markerEnd="url(#sword-arrowhead)" />
+            <line x1={210} y1={290} x2={180} y2={290} className="diagram-arrow" markerEnd="url(#sword-arrowhead)" />
+            <line x1={350} y1={290} x2={380} y2={290} className="diagram-arrow" markerEnd="url(#sword-arrowhead)" />
+        </g>
+    );
+}
+
+// Where one small drawing sits, by its center.
+interface IconPlacementProps {
+    centerX: number;
+    centerY: number;
+}
+
+function CrossWithCrown(props: IconPlacementProps) {
+    const centerX = props.centerX;
+    const centerY = props.centerY;
+    const crownPoints = [
+        [centerX - 22, centerY - 30],
+        [centerX - 27, centerY - 54],
+        [centerX - 12, centerY - 41],
+        [centerX, centerY - 58],
+        [centerX + 12, centerY - 41],
+        [centerX + 27, centerY - 54],
+        [centerX + 22, centerY - 30],
+    ];
+    const crownPointText = [];
+    for (let pointIndex = 0; pointIndex < crownPoints.length; pointIndex++) {
+        crownPointText.push(`${crownPoints[pointIndex][0]},${crownPoints[pointIndex][1]}`);
+    }
+    return (
+        <g>
+            <polygon points={crownPointText.join(" ")} className="diagram-crown" />
+            <line x1={centerX} y1={centerY - 20} x2={centerX} y2={centerY + 46} className="diagram-cross" />
+            <line x1={centerX - 24} y1={centerY - 2} x2={centerX + 24} y2={centerY - 2} className="diagram-cross" />
+        </g>
+    );
+}
+
+// Repent: turn around and go the other way.
+function TurnAroundArrow(props: IconPlacementProps) {
+    const centerX = props.centerX;
+    const centerY = props.centerY;
+    return (
+        <path
+            d={`M ${centerX - 40} ${centerY - 22} H ${centerX + 10} A 23 23 0 0 1 ${centerX + 10} ${centerY + 24} H ${centerX - 32}`}
+            className="diagram-arrow"
+            markerEnd="url(#bridge-arrowhead)"
+        />
+    );
+}
+
+function Waters(props: IconPlacementProps) {
+    const waves = [];
+    for (let waveIndex = 0; waveIndex < 3; waveIndex++) {
+        const waveY = props.centerY - 14 + 18 * waveIndex;
+        waves.push(
+            <path key={`wave-${waveIndex}`} d={`M ${props.centerX - 40} ${waveY} q 10 -12 20 0 t 20 0 t 20 0 t 20 0`} className="diagram-water" />,
+        );
+    }
+    return <g>{waves}</g>;
+}
+
+// The Holy Spirit as the tongues of fire of Acts 2:3.
+function Flame(props: IconPlacementProps) {
+    const centerX = props.centerX;
+    const centerY = props.centerY;
+    const outerFlame =
+        `M ${centerX} ${centerY - 48} ` +
+        `C ${centerX + 14} ${centerY - 24} ${centerX + 32} ${centerY - 10} ${centerX + 32} ${centerY + 14} ` +
+        `C ${centerX + 32} ${centerY + 34} ${centerX + 17} ${centerY + 46} ${centerX} ${centerY + 46} ` +
+        `C ${centerX - 17} ${centerY + 46} ${centerX - 32} ${centerY + 34} ${centerX - 32} ${centerY + 14} ` +
+        `C ${centerX - 32} ${centerY - 10} ${centerX - 14} ${centerY - 24} ${centerX} ${centerY - 48} Z`;
+    const innerFlame =
+        `M ${centerX} ${centerY - 4} ` +
+        `C ${centerX + 8} ${centerY + 8} ${centerX + 15} ${centerY + 17} ${centerX + 15} ${centerY + 26} ` +
+        `C ${centerX + 15} ${centerY + 35} ${centerX + 8} ${centerY + 41} ${centerX} ${centerY + 41} ` +
+        `C ${centerX - 8} ${centerY + 41} ${centerX - 15} ${centerY + 35} ${centerX - 15} ${centerY + 26} ` +
+        `C ${centerX - 15} ${centerY + 17} ${centerX - 8} ${centerY + 8} ${centerX} ${centerY - 4} Z`;
+    return (
+        <g>
+            <path d={outerFlame} className="diagram-flame" />
+            <path d={innerFlame} className="diagram-flame-core" />
+        </g>
+    );
+}
+
+// The promise spreading: you, your children, and all whom the Lord calls.
+function PromiseWeb(props: IconPlacementProps) {
+    const centerX = props.centerX;
+    const centerY = props.centerY;
+    const youNode = { x: centerX, y: centerY - 34, radius: 11 };
+    const childNodes = [
+        { x: centerX - 28, y: centerY + 2, radius: 9 },
+        { x: centerX + 28, y: centerY + 2, radius: 9 },
+    ];
+    const farNodes = [
+        { x: centerX - 43, y: centerY + 37, radius: 7 },
+        { x: centerX - 15, y: centerY + 37, radius: 7 },
+        { x: centerX + 15, y: centerY + 37, radius: 7 },
+        { x: centerX + 43, y: centerY + 37, radius: 7 },
+    ];
+    const links = [];
+    const nodes = [<circle key="you" cx={youNode.x} cy={youNode.y} r={youNode.radius} className="diagram-node" />];
+    for (let childIndex = 0; childIndex < childNodes.length; childIndex++) {
+        const childNode = childNodes[childIndex];
+        links.push(<line key={`link-you-${childIndex}`} x1={youNode.x} y1={youNode.y} x2={childNode.x} y2={childNode.y} className="diagram-thin-line" />);
+        nodes.push(<circle key={`child-${childIndex}`} cx={childNode.x} cy={childNode.y} r={childNode.radius} className="diagram-node" />);
+        for (let farIndex = 2 * childIndex; farIndex < 2 * childIndex + 2; farIndex++) {
+            const farNode = farNodes[farIndex];
+            links.push(<line key={`link-far-${farIndex}`} x1={childNode.x} y1={childNode.y} x2={farNode.x} y2={farNode.y} className="diagram-thin-line" />);
+            nodes.push(<circle key={`far-${farIndex}`} cx={farNode.x} cy={farNode.y} r={farNode.radius} className="diagram-node" />);
+        }
+    }
+    return (
+        <g>
+            {links}
+            {nodes}
+        </g>
+    );
+}
+
+// The healthy church circle of Acts 2:42: the apostles' teaching, fellowship, the breaking of bread and prayer.
+function HealthyChurchCircle(props: IconPlacementProps) {
+    const centerX = props.centerX;
+    const centerY = props.centerY;
+    const bookX = centerX - 19;
+    const bookY = centerY - 17;
+    const heartX = centerX + 19;
+    const heartY = centerY - 17;
+    const breadX = centerX - 19;
+    const breadY = centerY + 20;
+    const prayerX = centerX + 19;
+    const prayerY = centerY + 20;
+    return (
+        <g>
+            <circle cx={centerX} cy={centerY} r={50} className="diagram-church" />
+            <path d={`M ${bookX} ${bookY - 6} L ${bookX - 11} ${bookY - 9} L ${bookX - 11} ${bookY + 7} L ${bookX} ${bookY + 10} Z`} className="diagram-small-outline" />
+            <path d={`M ${bookX} ${bookY - 6} L ${bookX + 11} ${bookY - 9} L ${bookX + 11} ${bookY + 7} L ${bookX} ${bookY + 10} Z`} className="diagram-small-outline" />
+            <path
+                d={
+                    `M ${heartX} ${heartY + 9} ` +
+                    `C ${heartX - 13} ${heartY + 1} ${heartX - 11} ${heartY - 10} ${heartX - 5} ${heartY - 10} ` +
+                    `C ${heartX - 2} ${heartY - 10} ${heartX} ${heartY - 7} ${heartX} ${heartY - 5} ` +
+                    `C ${heartX} ${heartY - 7} ${heartX + 2} ${heartY - 10} ${heartX + 5} ${heartY - 10} ` +
+                    `C ${heartX + 11} ${heartY - 10} ${heartX + 13} ${heartY + 1} ${heartX} ${heartY + 9} Z`
+                }
+                className="diagram-heart"
+            />
+            <ellipse cx={breadX} cy={breadY} rx={13} ry={7.5} transform={`rotate(-25 ${breadX} ${breadY})`} className="diagram-bread" />
+            <line x1={breadX - 5} y1={breadY - 4} x2={breadX - 2} y2={breadY + 4} className="diagram-small-outline" />
+            <line x1={breadX + 1} y1={breadY - 6} x2={breadX + 4} y2={breadY + 2} className="diagram-small-outline" />
+            <circle cx={prayerX} cy={prayerY - 9} r={3.5} className="diagram-small-outline" />
+            <line x1={prayerX} y1={prayerY - 5} x2={prayerX} y2={prayerY + 5} className="diagram-small-outline" />
+            <polyline points={`${prayerX - 8},${prayerY - 12} ${prayerX},${prayerY - 2} ${prayerX + 8},${prayerY - 12}`} className="diagram-small-outline" />
+            <polyline points={`${prayerX - 6},${prayerY + 12} ${prayerX},${prayerY + 5} ${prayerX + 6},${prayerY + 12}`} className="diagram-small-outline" />
+        </g>
+    );
+}
+
+// The Bridge to Discipleship from Acts 2:36-42, one numbered drawing per step: the cross with a crown
+// (Jesus is Lord), repent, baptism, the Holy Spirit, the promise for you and your children, and the healthy church.
+function BridgeToDiscipleshipArt() {
+    const shapes = [];
+    shapes.push(
+        <defs key="defs">
+            <marker id="bridge-arrowhead" viewBox="0 0 10 10" refX={8} refY={5} markerWidth={6} markerHeight={6} orient="auto">
+                <path d="M0 0 L10 5 L0 10 Z" className="diagram-ink-fill" />
+            </marker>
+            <marker id="bridge-step-arrowhead" viewBox="0 0 10 10" refX={8} refY={5} markerWidth={6} markerHeight={6} orient="auto">
+                <path d="M0 0 L10 5 L0 10 Z" className="diagram-step-arrowhead" />
+            </marker>
+        </defs>,
+    );
+    for (let rowIndex = 0; rowIndex < BRIDGE_ROW_ICON_CENTERS.length; rowIndex++) {
+        const iconY = BRIDGE_ROW_ICON_CENTERS[rowIndex];
+        const stepLineY = BRIDGE_ROW_STEP_LINES[rowIndex];
+        for (let columnIndex = 0; columnIndex < BRIDGE_COLUMN_CENTERS.length; columnIndex++) {
+            const columnX = BRIDGE_COLUMN_CENTERS[columnIndex];
+            const stepNumber = rowIndex * BRIDGE_COLUMN_CENTERS.length + columnIndex + 1;
+            shapes.push(<circle key={`step-badge-${stepNumber}`} cx={columnX - 78} cy={stepLineY} r={11} className="diagram-step-badge" />);
+            shapes.push(
+                <text key={`step-number-${stepNumber}`} x={columnX - 78} y={stepLineY + 4.5} textAnchor="middle" className="diagram-step-number">
+                    {stepNumber}
+                </text>,
+            );
+            if (columnIndex + 1 < BRIDGE_COLUMN_CENTERS.length) {
+                shapes.push(
+                    <line
+                        key={`step-arrow-${stepNumber}`}
+                        x1={columnX + 64}
+                        y1={iconY}
+                        x2={columnX + 134}
+                        y2={iconY}
+                        className="diagram-step-arrow"
+                        markerEnd="url(#bridge-step-arrowhead)"
+                    />,
+                );
+            }
+        }
+    }
+    const firstRowY = BRIDGE_ROW_ICON_CENTERS[0];
+    const secondRowY = BRIDGE_ROW_ICON_CENTERS[1];
+    shapes.push(<CrossWithCrown key="cross" centerX={BRIDGE_COLUMN_CENTERS[0]} centerY={firstRowY} />);
+    shapes.push(<TurnAroundArrow key="repent" centerX={BRIDGE_COLUMN_CENTERS[1]} centerY={firstRowY} />);
+    shapes.push(<Waters key="baptism" centerX={BRIDGE_COLUMN_CENTERS[2]} centerY={firstRowY} />);
+    shapes.push(<Flame key="spirit" centerX={BRIDGE_COLUMN_CENTERS[0]} centerY={secondRowY} />);
+    shapes.push(<PromiseWeb key="promise" centerX={BRIDGE_COLUMN_CENTERS[1]} centerY={secondRowY} />);
+    shapes.push(<HealthyChurchCircle key="church" centerX={BRIDGE_COLUMN_CENTERS[2]} centerY={secondRowY} />);
+    return <g>{shapes}</g>;
+}
+
 interface DiagramArtProps {
     drawingName: string;
     usedRegionKeys: Set<string>;
@@ -213,6 +445,12 @@ export function DiagramArt(props: DiagramArtProps) {
     }
     if (props.drawingName === "testimony") {
         return <TestimonyArt usedRegionKeys={props.usedRegionKeys} />;
+    }
+    if (props.drawingName === "sword") {
+        return <SwordArt />;
+    }
+    if (props.drawingName === "bridge-to-discipleship") {
+        return <BridgeToDiscipleshipArt />;
     }
     return null;
 }
