@@ -47,6 +47,7 @@ interface ItemMatcher {
     wordings: WordingMatcher[];
     acceptedWords: WordForm[];
     rejectedStems: Set<string>;
+    cardStems: Set<string>;
 }
 
 export function itemKeyOf(item: AnswerItem): string {
@@ -101,6 +102,12 @@ function buildItemMatchers(card: ListCard, corrections: CardCorrections): ItemMa
             contrastStems.add(stem);
         });
     }
+    const cardStems = new Set<string>(contrastStems);
+    for (let itemIndex = 0; itemIndex < stemsByItem.length; itemIndex++) {
+        stemsByItem[itemIndex].forEach((stem) => {
+            cardStems.add(stem);
+        });
+    }
 
     const matchers: ItemMatcher[] = [];
     for (let itemIndex = 0; itemIndex < card.items.length; itemIndex++) {
@@ -143,16 +150,23 @@ function buildItemMatchers(card: ListCard, corrections: CardCorrections): ItemMa
             wordings: wordingMatchers,
             acceptedWords: acceptedWords,
             rejectedStems: rejectedStems,
+            cardStems: cardStems,
         });
     }
     return matchers;
 }
 
-function findMatchingAnswerWords(answerWords: WordForm[], expectedWord: WordForm, rejectedStems: Set<string>): WordForm[] {
+// A typed word that is itself a word on the card counts only as that word, never as a misspelling
+// of another one: "when" names "When?", not "Where?".
+function findMatchingAnswerWords(answerWords: WordForm[], expectedWord: WordForm, rejectedStems: Set<string>, cardStems: Set<string>): WordForm[] {
     const matches: WordForm[] = [];
     for (let answerIndex = 0; answerIndex < answerWords.length; answerIndex++) {
         const answerWord = answerWords[answerIndex];
         if (rejectedStems.has(answerWord.stem)) {
+            continue;
+        }
+        const isSameWord = answerWord.stem === expectedWord.stem || answerWord.raw === expectedWord.raw;
+        if (!isSameWord && cardStems.has(answerWord.stem)) {
             continue;
         }
         if (wordsMatch(answerWord, expectedWord)) {
@@ -174,7 +188,7 @@ function matchItem(matcher: ItemMatcher, answerWords: WordForm[], precision: Lis
     };
 
     for (let acceptedIndex = 0; acceptedIndex < matcher.acceptedWords.length; acceptedIndex++) {
-        const matches = findMatchingAnswerWords(answerWords, matcher.acceptedWords[acceptedIndex], new Set<string>());
+        const matches = findMatchingAnswerWords(answerWords, matcher.acceptedWords[acceptedIndex], new Set<string>(), new Set<string>());
         if (matches.length > 0) {
             bestMatch = {
                 recalled: true,
@@ -188,7 +202,7 @@ function matchItem(matcher: ItemMatcher, answerWords: WordForm[], precision: Lis
         const usedWords: WordForm[] = [];
         let matchedKeyWordCount = 0;
         for (let keyIndex = 0; keyIndex < keyWords.length; keyIndex++) {
-            const matches = findMatchingAnswerWords(answerWords, keyWords[keyIndex], matcher.rejectedStems);
+            const matches = findMatchingAnswerWords(answerWords, keyWords[keyIndex], matcher.rejectedStems, matcher.cardStems);
             if (matches.length > 0) {
                 matchedKeyWordCount += 1;
                 for (let matchIndex = 0; matchIndex < matches.length; matchIndex++) {
