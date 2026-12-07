@@ -3,7 +3,8 @@ import type { Deck } from "../cards/cardTypes";
 import { TOOL_PARTS, type ContentFile, type ToolDefinition } from "../content/contentTypes";
 import { ToolEditor } from "../components/ToolEditor";
 import type { CardCorrections } from "../matching/listMatcher";
-import { isActiveCard, isIntroduced } from "../scheduling/sessionBuilder";
+import { findStageStatus, isCardInPlay, type StageStatus } from "../scheduling/cardStages";
+import { isIntroduced } from "../scheduling/sessionBuilder";
 import type { CardProgress, UserData } from "../storage/userDataStore";
 import { isDesktopLayout } from "./screenLayout";
 
@@ -25,6 +26,7 @@ interface ToolRowProps {
     tool: ToolDefinition;
     deck: Deck;
     userData: UserData;
+    stageStatus: StageStatus;
     contentFile: ContentFile | null;
     isOpen: boolean;
     onOpen: () => void;
@@ -51,15 +53,16 @@ function findContentFile(contentFiles: ContentFile[], fileName: string | null): 
     return null;
 }
 
+// Counts only the cards in play, so a card that grows counts once, as the stage it is at now.
 function ToolRow(props: ToolRowProps) {
     const toolCards = props.deck.cardsByTool[props.tool.name];
     let introducedCount = 0;
     let activeCount = 0;
     for (let cardIndex = 0; cardIndex < toolCards.length; cardIndex++) {
-        const progress = props.userData.cardProgress[toolCards[cardIndex].id];
-        if (isActiveCard(progress)) {
+        const card = toolCards[cardIndex];
+        if (isCardInPlay(card, props.stageStatus, props.userData)) {
             activeCount += 1;
-            if (isIntroduced(progress)) {
+            if (isIntroduced(props.userData.cardProgress[card.id])) {
                 introducedCount += 1;
             }
         }
@@ -94,6 +97,7 @@ export function LibraryScreen(props: LibraryScreenProps) {
         return isDesktopLayout() ? findFirstListedTool(props.deck) : null;
     });
     const openFile = findContentFile(props.contentFiles, openFileName);
+    const stageStatus = findStageStatus(props.deck, props.userData);
 
     function openTool(fileName: string): void {
         setOpenFileName(fileName);
@@ -115,6 +119,7 @@ export function LibraryScreen(props: LibraryScreenProps) {
                     tool={tool}
                     deck={props.deck}
                     userData={props.userData}
+                    stageStatus={stageStatus}
                     contentFile={findContentFile(props.contentFiles, tool.fileName)}
                     isOpen={tool.fileName === openFileName}
                     onOpen={() => {
@@ -157,6 +162,7 @@ export function LibraryScreen(props: LibraryScreenProps) {
                 repositoryText={props.repositoryFiles[openFile.fileName]}
                 savedCards={savedCards}
                 userData={props.userData}
+                stageStatus={stageStatus}
                 onSaveText={props.onSaveText}
                 onResetText={props.onResetText}
                 onDeleteFile={(fileName) => {

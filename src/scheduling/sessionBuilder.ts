@@ -1,6 +1,9 @@
 import type { Deck, StudyCard } from "../cards/cardTypes";
-import type { CardProgress, UserData } from "../storage/userDataStore";
-import { getRetrievability } from "./fsrsScheduler";
+import type { UserData } from "../storage/userDataStore";
+import { findStageStatus, isCardInPlay, mayStartByStage, previousStageOf, type StageStatus } from "./cardStages";
+import { isActiveCard, isDue, isIntroduced, isLearned, isSameLocalDay, riskOf } from "./cardStatus";
+
+export { isActiveCard, isDue, isIntroduced, isLearned, isSameLocalDay, isStrong, riskOf } from "./cardStatus";
 
 export const NEW_CARD_STUDY_SECONDS = 10;
 // How many extra new cards one press of "Learn more" on the Today screen adds.
@@ -20,55 +23,6 @@ export interface SessionPlan {
     estimatedSeconds: number;
 }
 
-export function isSameLocalDay(firstDate: Date, secondDate: Date): boolean {
-    return firstDate.getFullYear() === secondDate.getFullYear()
-        && firstDate.getMonth() === secondDate.getMonth()
-        && firstDate.getDate() === secondDate.getDate();
-}
-
-function endOfLocalDay(now: Date): Date {
-    const endOfDay = new Date(now.getTime());
-    endOfDay.setHours(23, 59, 59, 999);
-    return endOfDay;
-}
-
-export function isActiveCard(progress: CardProgress | undefined): boolean {
-    return progress === undefined || (!progress.suspended && !progress.deleted);
-}
-
-export function isIntroduced(progress: CardProgress | undefined): boolean {
-    return progress !== undefined && progress.fsrsCard !== null;
-}
-
-export function isDue(progress: CardProgress | undefined, now: Date): boolean {
-    if (progress === undefined || progress.fsrsCard === null || !isActiveCard(progress)) {
-        return false;
-    }
-    if (progress.pendingRelearn) {
-        return true;
-    }
-    return new Date(progress.fsrsCard.due).getTime() <= endOfLocalDay(now).getTime();
-}
-
-// A card counts as learned once it has been answered without a pending Again.
-export function isLearned(progress: CardProgress | undefined): boolean {
-    return isIntroduced(progress) && progress !== undefined && !progress.pendingRelearn && progress.lastGrade !== "again";
-}
-
-export function isStrong(progress: CardProgress | undefined, now: Date, desiredRetention: number): boolean {
-    if (progress === undefined || progress.fsrsCard === null || progress.pendingRelearn) {
-        return false;
-    }
-    return getRetrievability(progress.fsrsCard, now, desiredRetention) >= desiredRetention;
-}
-
-export function riskOf(progress: CardProgress, now: Date, desiredRetention: number): number {
-    if (progress.pendingRelearn || progress.fsrsCard === null) {
-        return 1;
-    }
-    return 1 - getRetrievability(progress.fsrsCard, now, desiredRetention);
-}
-
 // Only cards in the current deck count. Progress kept for cards that were removed or changed
 // (for example the typed flashcards of the first version) must not use up today's new cards.
 export function countIntroducedToday(deck: Deck, userData: UserData, now: Date): number {
@@ -82,21 +36,24 @@ export function countIntroducedToday(deck: Deck, userData: UserData, now: Date):
     return introducedToday;
 }
 
-// Active cards that have never been studied.
+// Active cards that have never been studied and can start: a later stage of a card that grows
+// counts once the stage before it is known.
 export function countCardsNotStarted(deck: Deck, userData: UserData): number {
+    const stageStatus = findStageStatus(deck, userData);
     let notStartedCount = 0;
     for (let cardIndex = 0; cardIndex < deck.cards.length; cardIndex++) {
-        const progress = userData.cardProgress[deck.cards[cardIndex].id];
-        if (isActiveCard(progress) && !isIntroduced(progress)) {
+        const card = deck.cards[cardIndex];
+        const progress = userData.cardProgress[card.id];
+        if (isActiveCard(progress) && !isIntroduced(progress) && mayStartByStage(card, stageStatus)) {
             notStartedCount += 1;
         }
     }
     return notStartedCount;
 }
 
-function isEligibleNewCard(card: StudyCard, userData: UserData, selectedIds: Set<string>): boolean {
+function isEligibleNewCard(card: StudyCard, userData: UserData, stageStatus: StageStatus, selectedIds: Set<string>): boolean {
     const progress = userData.cardProgress[card.id];
-    if (!isActiveCard(progress) || isIntroduced(progress) || selectedIds.has(card.id)) {
+    if (!isActiveCard(progress) || isIntroduced(progress) || selectedIds.has(card.id) || !mayStartByStage(card, stageStatus)) {
         return false;
     }
     if (card.kind === "reference" && card.belongsToCardId.length > 0) {
@@ -116,13 +73,27 @@ function isEligibleNewCard(card: StudyCard, userData: UserData, selectedIds: Set
     return true;
 }
 
-function findNextNewCardForTool(toolCards: StudyCard[], userData: UserData, selectedIds: Set<string>): StudyCard | null {
+function findNextNewCardForTool(toolCards: StudyCard[], userData: UserData, stageStatus: StageStatus, selectedIds: Set<string>): StudyCard | null {
     for (let cardIndex = 0; cardIndex < toolCards.length; cardIndex++) {
-        if (isEligibleNewCard(toolCards[cardIndex], userData, selectedIds)) {
+        if (isEligibleNewCard(toolCards[cardIndex], userData, stageStatus, selectedIds)) {
             return toolCards[cardIndex];
         }
     }
     return null;
+}
+
+// Cards that have grown and can start now, at most the number of new cards left today. Each takes the
+// place of the stage before it, which is known, so they come before other new cards.
+function findGrownCardsToStart(deck: Deck, userData: UserData, stageStatus: StageStatus, limit: number): StudyCard[] {
+    const grownCards: StudyCard[] = [];
+    const noneSelected = new Set<string>();
+    for (let cardIndex = 0; cardIndex < deck.cards.length && grownCards.length < limit; cardIndex++) {
+        const card = deck.cards[cardIndex];
+        if (stageStatus.readyCardIds.has(card.id) && isEligibleNewCard(card, userData, stageStatus, noneSelected)) {
+            grownCards.push(card);
+        }
+    }
+    return grownCards;
 }
 
 interface DueCandidate {
@@ -168,18 +139,31 @@ function orderToolsForNewCards(deck: Deck, userData: UserData): string[] {
     return toolNames;
 }
 
-// Due reviews first, most at risk first, then new cards taken from the tools in turn.
-// The session stops filling at the soft time limit, so a backlog is never shown all at once.
-// extraNewCards raises today's new-card limit when the learner asks to learn more.
+// Due reviews first, most at risk first, then new cards: cards that have grown, then new cards taken
+// from the tools in turn. The session stops filling at the soft time limit, so a backlog is never shown
+// all at once. extraNewCards raises today's new-card limit when the learner asks to learn more.
 export function buildSessionPlan(deck: Deck, userData: UserData, now: Date, extraNewCards: number): SessionPlan {
     const budgetSeconds = userData.settings.sessionMinutes * 60;
     const desiredRetention = userData.settings.desiredRetention;
+    const stageStatus = findStageStatus(deck, userData);
+
+    const newCardLimit = userData.settings.newCardsPerDay + extraNewCards;
+    const newRemainingToday = Math.max(0, newCardLimit - countIntroducedToday(deck, userData, now));
+    const grownCards = findGrownCardsToStart(deck, userData, stageStatus, newRemainingToday);
+    // A stage about to grow is not reviewed as well in the same session.
+    const replacedCardIds = new Set<string>();
+    for (let grownIndex = 0; grownIndex < grownCards.length; grownIndex++) {
+        const previousStage = previousStageOf(grownCards[grownIndex], deck);
+        if (previousStage !== null) {
+            replacedCardIds.add(previousStage.id);
+        }
+    }
 
     const dueCandidates: DueCandidate[] = [];
     for (let cardIndex = 0; cardIndex < deck.cards.length; cardIndex++) {
         const card = deck.cards[cardIndex];
         const progress = userData.cardProgress[card.id];
-        if (progress !== undefined && isDue(progress, now)) {
+        if (progress !== undefined && isDue(progress, now) && isCardInPlay(card, stageStatus, userData) && !replacedCardIds.has(card.id)) {
             dueCandidates.push({
                 card: card,
                 risk: riskOf(progress, now, desiredRetention),
@@ -205,12 +189,32 @@ export function buildSessionPlan(deck: Deck, userData: UserData, now: Date, extr
     }
     const dueIncluded = entries.length;
 
-    const newCardLimit = userData.settings.newCardsPerDay + extraNewCards;
-    const newRemainingToday = Math.max(0, newCardLimit - countIntroducedToday(deck, userData, now));
-    const toolNamesInTurn = orderToolsForNewCards(deck, userData);
     const selectedIds = new Set<string>();
     let newIncluded = 0;
     let budgetReached = dueIncluded < dueCandidates.length;
+
+    // Adds a new card unless the session is full. Returns false once it is.
+    function addNewCard(card: StudyCard): boolean {
+        const cardSeconds = card.estimatedSeconds + NEW_CARD_STUDY_SECONDS;
+        if (entries.length > 0 && estimatedSeconds + cardSeconds > budgetSeconds) {
+            budgetReached = true;
+            return false;
+        }
+        entries.push({
+            cardId: card.id,
+            isNew: true,
+        });
+        selectedIds.add(card.id);
+        estimatedSeconds += cardSeconds;
+        newIncluded += 1;
+        return true;
+    }
+
+    for (let grownIndex = 0; grownIndex < grownCards.length && !budgetReached; grownIndex++) {
+        addNewCard(grownCards[grownIndex]);
+    }
+
+    const toolNamesInTurn = orderToolsForNewCards(deck, userData);
     let foundCardThisRound = true;
     while (!budgetReached && foundCardThisRound && newIncluded < newRemainingToday) {
         foundCardThisRound = false;
@@ -219,22 +223,13 @@ export function buildSessionPlan(deck: Deck, userData: UserData, now: Date, extr
                 break;
             }
             const toolCards = deck.cardsByTool[toolNamesInTurn[toolIndex]];
-            const nextCard = findNextNewCardForTool(toolCards, userData, selectedIds);
+            const nextCard = findNextNewCardForTool(toolCards, userData, stageStatus, selectedIds);
             if (nextCard === null) {
                 continue;
             }
-            const cardSeconds = nextCard.estimatedSeconds + NEW_CARD_STUDY_SECONDS;
-            if (entries.length > 0 && estimatedSeconds + cardSeconds > budgetSeconds) {
-                budgetReached = true;
+            if (!addNewCard(nextCard)) {
                 break;
             }
-            entries.push({
-                cardId: nextCard.id,
-                isNew: true,
-            });
-            selectedIds.add(nextCard.id);
-            estimatedSeconds += cardSeconds;
-            newIncluded += 1;
             foundCardThisRound = true;
         }
     }

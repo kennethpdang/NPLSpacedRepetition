@@ -10,6 +10,18 @@ const starterDeck = buildDeck(parseAllTools(getContentFiles(getRepositoryFiles()
 const MORNING = new Date("2026-12-06T09:00:00");
 const EVENING = new Date("2026-12-06T20:00:00");
 
+// Every card a learner can start before any card has grown: all but the later stages of cards that grow.
+function countStartableCards(): number {
+    let startableCount = 0;
+    for (let cardIndex = 0; cardIndex < starterDeck.cards.length; cardIndex++) {
+        const stage = starterDeck.cards[cardIndex].stage;
+        if (stage === undefined || stage.stageNumber === 1) {
+            startableCount += 1;
+        }
+    }
+    return startableCount;
+}
+
 // Answers every card of today's session with Good, as a learner would.
 function studySession(userData: UserData, now: Date, extraNewCards: number): UserData {
     const plan = buildSessionPlan(starterDeck, userData, now, extraNewCards);
@@ -46,7 +58,7 @@ describe("Today screen", () => {
 
         const morePlan = buildSessionPlan(starterDeck, afterSession, EVENING, LEARN_MORE_CARD_COUNT);
         expect(morePlan.newIncluded).toBe(LEARN_MORE_CARD_COUNT);
-        expect(countCardsNotStarted(starterDeck, afterSession)).toBe(starterDeck.cards.length - 5);
+        expect(countCardsNotStarted(starterDeck, afterSession)).toBe(countStartableCards() - 5);
     });
 
     it("says when the next reviews come and how many", () => {
@@ -71,7 +83,7 @@ describe("Today screen", () => {
     it("counts started and strong cards", () => {
         const afterSession = studySession(createEmptyUserData(), MORNING, 0);
         const deckProgress = summarizeDeckProgress(starterDeck, afterSession, EVENING);
-        expect(deckProgress.activeCount).toBe(starterDeck.cards.length);
+        expect(deckProgress.activeCount).toBe(countStartableCards());
         expect(deckProgress.startedCount).toBe(5);
         expect(deckProgress.strongCount).toBe(5);
     });

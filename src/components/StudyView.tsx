@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { isListCard, type AnswerItem, type StudyCard } from "../cards/cardTypes";
 import { AnswerItemList } from "./AnswerItemList";
 import { DiagramBoard } from "./DiagramBoard";
+import { detailAnswerGroups } from "./diagramDetailHeadings";
 import { GroupAnswerList } from "./GroupAnswerList";
 import { correctAnswerText } from "./ReferenceCardReview";
 import { useEnterKey } from "./useEnterKey";
@@ -35,6 +36,14 @@ function renderPassage(contextBefore: string, text: string, reference: string) {
     );
 }
 
+// A grown card says what it has gained, since the stage before it is already known.
+function describeStudyLabel(card: StudyCard): string {
+    if (card.stage !== undefined && card.stage.stageNumber > 1 && card.stage.addedDescription.length > 0) {
+        return `This card has grown: it now has ${card.stage.addedDescription}. Read it, then you will be tested.`;
+    }
+    return "New card: read the answer, then you will be tested.";
+}
+
 // A new card is shown once with its answer, then tested straight away.
 export function StudyView(props: StudyViewProps) {
     const handleReady = useCallback(() => {
@@ -57,16 +66,18 @@ export function StudyView(props: StudyViewProps) {
             labelItems.push(card.regions[regionIndex].item);
         }
         const notedItems = itemsWithNotes(labelItems);
+        let sidePane = null;
+        if (card.details.length > 0) {
+            sidePane = <GroupAnswerList groups={detailAnswerGroups(card)} ordered={false} layout="stacked" />;
+        } else if (notedItems.length > 0) {
+            sidePane = <AnswerItemList items={notedItems} ordered={false} />;
+        }
         answerElement = (
-            <div className={notedItems.length > 0 ? "exercise-split" : ""}>
+            <div className={sidePane !== null ? "exercise-split" : ""}>
                 <div className="exercise-pane">
                     <DiagramBoard card={card} mode="study" typedTexts={{}} regionResults={[]} onTypedTextChange={doNothing} onRegionEnter={doNothing} />
                 </div>
-                {notedItems.length > 0 ? (
-                    <div className="exercise-pane">
-                        <AnswerItemList items={notedItems} ordered={false} />
-                    </div>
-                ) : null}
+                {sidePane !== null ? <div className="exercise-pane">{sidePane}</div> : null}
             </div>
         );
     } else if (card.kind === "reference") {
@@ -79,7 +90,7 @@ export function StudyView(props: StudyViewProps) {
 
     return (
         <div className="study-view">
-            <p className="study-label">New card: read the answer, then you will be tested.</p>
+            <p className="study-label">{describeStudyLabel(card)}</p>
             {answerElement}
             <button type="button" className="primary-button wide" autoFocus onClick={handleReady}>Test me</button>
         </div>

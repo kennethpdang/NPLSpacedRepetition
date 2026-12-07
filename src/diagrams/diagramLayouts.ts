@@ -7,6 +7,8 @@
 // Put it on the side the label does not grow toward, so a growing label never covers it.
 // growthLimitY is for a label with something drawn close below it (above it, in a band that grows up):
 // the box stops growing there and scrolls instead. Without it, the box grows freely and its band makes room.
+// detailHeading names the place above its details on a grown card, such as "1 · Thumb", without giving
+// its label away. Without it, the description is used.
 export interface RegionAnchor {
     regionKey: string;
     description: string;
@@ -16,6 +18,7 @@ export interface RegionAnchor {
     labelWidth: number;
     captionOffsetY: number;
     growthLimitY?: number;
+    detailHeading?: string;
 }
 
 // A drawing is cut into horizontal bands. A label that grows past the edge of its band pushes the
@@ -302,6 +305,16 @@ const HAND_FINGER_PLACES = [
     { regionKey: "pinky", finger: "little finger", centerX: 410, centerY: 270, growthLimitY: undefined },
 ];
 
+// The number on a finger, as in the Handy Guides: the right hand counts from the thumb, the left hand
+// from the little finger. placeIndex counts from the thumb.
+export function handFingerNumber(isLeftHand: boolean, placeIndex: number): number {
+    return isLeftHand ? HAND_FINGER_PLACES.length - placeIndex : placeIndex + 1;
+}
+
+function capitalize(text: string): string {
+    return text.length === 0 ? text : text[0].toUpperCase() + text.slice(1);
+}
+
 function buildHandAnchors(isLeftHand: boolean): RegionAnchor[] {
     const anchors: RegionAnchor[] = [];
     for (let placeIndex = 0; placeIndex < HAND_FINGER_PLACES.length; placeIndex++) {
@@ -309,6 +322,7 @@ function buildHandAnchors(isLeftHand: boolean): RegionAnchor[] {
         const anchor: RegionAnchor = {
             regionKey: place.regionKey,
             description: `beside the tip of the ${place.finger}`,
+            detailHeading: `${handFingerNumber(isLeftHand, placeIndex)} · ${capitalize(place.finger)}`,
             centerX: isLeftHand ? HAND_VIEW_BOX_WIDTH - place.centerX : place.centerX,
             centerY: place.centerY,
             width: 140,
@@ -401,4 +415,14 @@ export function findBandIndex(layout: DiagramLayout, pointY: number): number {
         }
     }
     return layout.bands.length - 1;
+}
+
+// The name of a place above its details on a grown card.
+export function detailHeadingOf(drawingName: string, regionKey: string): string {
+    const layout = findDiagramLayout(drawingName);
+    const anchor = layout === null ? null : findRegionAnchor(layout, regionKey);
+    if (anchor === null) {
+        return regionKey;
+    }
+    return anchor.detailHeading === undefined ? capitalize(anchor.description) : anchor.detailHeading;
 }

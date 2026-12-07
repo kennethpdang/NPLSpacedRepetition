@@ -3,35 +3,30 @@
 @status unverified
 @source Handy Guide to Mature Church (your image). Beyond the 1 Head, Jesus, these are marks on the journey, not the starting point for a church nor the final destination.
 
+# The card grows. First the five fingers are labelled. Once they are known, the card comes back with
+# the details indented under each finger to drag under it: 1 Head, 2 Authorities, 3 Servant roles,
+# 4 Selfs and 5 Parts, the 5 Parts in order.
 diagram: Mature church: label each finger of the right hand {drawing: right-hand}
     thumb: Head {note: 1 Head: Jesus Christ. Ephesians 1:22-23; Colossians 1:18.}
-    index: Authorities {note: 2 Authorities: Scripture and the Holy Spirit. 2 Timothy 3:16-17; John 14:26.}
-    middle: Servant roles | servants {note: 3 Servant roles: the priesthood of every believer, elders and deacons. 1 Peter 2:9; 1 Timothy 3:1-13.}
-    ring: Selfs | selves {note: 4 Selfs: self-governing, self-supporting, self-reproducing and self-correcting.}
-    pinky: Parts | parts of kingdom multiplication {note: 5 Parts of kingdom multiplication: Go, Gospel, Grow, Gather, Guide. Mark 4:26-29.}
-
-groups: Mature church: put each one under its number on the right hand
-    1 Head
         Jesus Christ {ref: Ephesians 1:22-23} {note: Also Colossians 1:18.}
-    2 Authorities
+    index: Authorities {note: 2 Authorities: Scripture and the Holy Spirit. 2 Timothy 3:16-17; John 14:26.}
         Scripture {ref: 2 Timothy 3:16-17}
         Holy Spirit {ref: John 14:26}
-    3 Servant roles
+    middle: Servant roles | servants {note: 3 Servant roles: the priesthood of every believer, elders and deacons. 1 Peter 2:9; 1 Timothy 3:1-13.}
         Priesthood of every believer {ref: 1 Peter 2:9}
         Elder {ref: 1 Timothy 3:1-7}
         Deacon {ref: 1 Timothy 3:8-13}
-    4 Selfs
+    ring: Selfs | selves {note: 4 Selfs: self-governing, self-supporting, self-reproducing and self-correcting.}
         Self-governing {ref: Acts 6:1-7}
         Self-supporting {ref: Acts 2:44-45}
         Self-reproducing {ref: 1 Thessalonians 1:7-8}
         Self-correcting {ref: 2 Corinthians 10:5}
-
-order: Mature church: put the 5 Parts of Kingdom Multiplication in order {ref: Mark 4:26-29}
-    Go
-    Gospel
-    Grow
-    Gather
-    Guide {note: Develop elders and new sent ones.}
+    pinky: Parts | parts of kingdom multiplication (ordered) {note: 5 Parts of kingdom multiplication: Go, Gospel, Grow, Gather, Guide. Mark 4:26-29.}
+        Go
+        Gospel
+        Grow
+        Gather
+        Guide {note: Develop elders and new sent ones.}
 
 # The outline below makes no cards for now. It keeps the details and references of each element.
 # Add the line "@options flashcards" above to practise it as typed flashcards.

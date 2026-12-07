@@ -7,7 +7,8 @@ interface GroupAnswerListProps {
 }
 
 // The groups of a groups card with their items in the official wording, numbered when the order
-// counts. Columns show the whole picture when a new card is studied; stacked fits beside a result.
+// counts: on through the groups when the whole card is ordered, from 1 in a group ordered on its own.
+// Columns show the whole picture when a new card is studied; stacked fits beside a result.
 export function GroupAnswerList(props: GroupAnswerListProps) {
     const groupElements = [];
     let itemNumber = 0;
@@ -17,10 +18,16 @@ export function GroupAnswerList(props: GroupAnswerListProps) {
         for (let itemIndex = 0; itemIndex < group.items.length; itemIndex++) {
             const item = group.items[itemIndex];
             itemNumber += 1;
+            let shownNumber: number | null = null;
+            if (props.ordered) {
+                shownNumber = itemNumber;
+            } else if (group.ordered) {
+                shownNumber = itemIndex + 1;
+            }
             itemElements.push(
                 <li key={itemIndex} className="group-answer-item">
                     <div className="group-answer-text">
-                        {props.ordered ? <span className="group-answer-number">{itemNumber}</span> : null}
+                        {shownNumber !== null ? <span className="group-answer-number">{shownNumber}</span> : null}
                         <span>{item.officialText}</span>
                     </div>
                     {item.reference.length > 0 ? <div className="item-reference">{item.reference}</div> : null}

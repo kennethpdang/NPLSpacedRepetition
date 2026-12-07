@@ -1,4 +1,4 @@
-import type { GroupsCard } from "../cards/cardTypes";
+import type { GroupsCard, SortingGroupAnswer } from "../cards/cardTypes";
 import type { Grade } from "../scheduling/gradeTypes";
 import { itemKeyOf } from "./listMatcher";
 import { gradeByMistakes } from "./mistakeGrading";
@@ -71,21 +71,26 @@ function checkOrderedGroup(expectedKeys: string[], placedKeys: Array<string | nu
 }
 
 // placedKeys holds, for each group, the item key in each of its slots (null for an empty slot).
-// Every item that is not in its group (or, on an ordered card, not in order within it) is one
+// Every item that is not in its group (or, in an ordered group, not in order within it) is one
 // mistake. An item from another list takes the place of one that belongs, so it is one mistake too.
 export function gradeGroups(card: GroupsCard, placedKeys: Array<Array<string | null>>): GroupsGradeResult {
+    return gradeSorting(card.groups, placedKeys);
+}
+
+// The same check for any items sorted into groups of slots, such as the details under a drawing's labels.
+export function gradeSorting(groups: SortingGroupAnswer[], placedKeys: Array<Array<string | null>>): GroupsGradeResult {
     const slotCorrect: boolean[][] = [];
     const itemRecalled: boolean[][] = [];
     let correctCount = 0;
     let totalCount = 0;
-    for (let groupIndex = 0; groupIndex < card.groups.length; groupIndex++) {
-        const groupItems = card.groups[groupIndex].items;
+    for (let groupIndex = 0; groupIndex < groups.length; groupIndex++) {
+        const groupItems = groups[groupIndex].items;
         const expectedKeys: string[] = [];
         for (let itemIndex = 0; itemIndex < groupItems.length; itemIndex++) {
             expectedKeys.push(itemKeyOf(groupItems[itemIndex]));
         }
         const groupSlots = groupIndex < placedKeys.length ? placedKeys[groupIndex] : [];
-        const groupCheck = card.ordered ? checkOrderedGroup(expectedKeys, groupSlots) : checkUnorderedGroup(expectedKeys, groupSlots);
+        const groupCheck = groups[groupIndex].ordered ? checkOrderedGroup(expectedKeys, groupSlots) : checkUnorderedGroup(expectedKeys, groupSlots);
         slotCorrect.push(groupCheck.slotCorrect);
         itemRecalled.push(groupCheck.itemRecalled);
         totalCount += groupItems.length;
