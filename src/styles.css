@@ -2154,6 +2154,56 @@ input[type="file"] {
     letter-spacing: 0.08em;
 }
 
+/* Four Responses: the traffic light, and the sign with a cross on its pole */
+
+.diagram-traffic-housing {
+    fill: var(--color-surface-raised);
+    stroke: var(--color-diagram-ink);
+    stroke-width: 3;
+}
+
+.diagram-traffic-pole {
+    fill: var(--color-surface-raised);
+    stroke: var(--color-diagram-ink);
+    stroke-width: 2.5;
+}
+
+.diagram-lamp {
+    stroke: var(--color-background);
+    stroke-width: 3;
+}
+
+.diagram-lamp.red {
+    fill: var(--color-again);
+}
+
+.diagram-lamp.yellow {
+    fill: var(--color-hard);
+}
+
+.diagram-lamp.green {
+    fill: var(--color-good);
+}
+
+.diagram-believer-sign {
+    fill: var(--color-surface-sunken);
+    stroke: var(--color-diagram-water);
+    stroke-width: 3.5;
+}
+
+.diagram-believer-cross {
+    stroke: var(--color-diagram-ink);
+    stroke-width: 5;
+    stroke-linecap: round;
+}
+
+.diagram-leader {
+    stroke: var(--color-border-strong);
+    stroke-width: 2;
+    stroke-dasharray: 4 5;
+    stroke-linecap: round;
+}
+
 .diagram-slot {
     --diagram-slot-half-height: calc((1.25rem + 2 * var(--diagram-input-padding-y) + 2px) / 2);
     position: relative;
@@ -2291,6 +2341,165 @@ input[type="file"] {
     color: var(--color-muted);
     font-weight: 400;
     text-decoration: line-through;
+}
+
+/* Facts: answers under fixed labels, chosen first and filled in once that is known */
+
+.facts-card {
+    max-width: 720px;
+}
+
+.fact-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.fact-row {
+    display: grid;
+    gap: 0.45rem;
+    padding: 0.8rem 0.9rem;
+    background: var(--color-surface-sunken);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius);
+}
+
+.fact-label {
+    color: var(--color-primary);
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.fact-answer {
+    min-width: 0;
+}
+
+.fact-answer-text {
+    margin: 0;
+}
+
+.fact-options {
+    display: grid;
+    gap: 0.45rem;
+}
+
+.fact-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    width: 100%;
+    min-height: 2.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-small);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 0.95rem;
+    line-height: 1.35;
+    text-align: left;
+    padding: 0.5rem 0.75rem;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+}
+
+@media (hover: hover) {
+    .fact-option:hover:not(:disabled) {
+        border-color: var(--color-primary);
+    }
+}
+
+.fact-option:disabled {
+    cursor: default;
+}
+
+.fact-option.chosen {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-weight: 600;
+}
+
+.fact-option.right {
+    border-color: var(--color-good-border);
+    background: var(--color-good-soft);
+    color: var(--color-good);
+    font-weight: 600;
+}
+
+.fact-option.wrong {
+    border-color: var(--color-again-border);
+    background: var(--color-again-soft);
+    color: var(--color-again);
+    font-weight: 600;
+}
+
+.fact-option.faded {
+    opacity: 0.5;
+}
+
+.fact-option-mark {
+    flex: none;
+    font-weight: 700;
+}
+
+.fact-note {
+    margin: 0.4rem 0 0;
+}
+
+@media (min-width: 640px) {
+    .fact-row {
+        grid-template-columns: 9rem minmax(0, 1fr);
+        align-items: start;
+        gap: 1rem;
+    }
+
+    .fact-options {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .facts-card .fact-label {
+        padding-top: 0.6rem;
+    }
+
+    .study-view .facts-card .fact-label {
+        padding-top: 0;
+    }
+}
+
+/* Typed stages: a text box in each slot of an order, groups or drawing card */
+
+.typed-slot {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+}
+
+.typed-slot .order-slot-number {
+    margin-top: 0.55rem;
+}
+
+.typed-slot-input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.5rem 0.7rem;
+    border-radius: var(--radius-small);
+}
+
+.typed-slot-result {
+    cursor: default;
+}
+
+.typed-card > .groups-board {
+    margin-bottom: 1rem;
+}
+
+.typed-check {
+    margin-top: 0.85rem;
 }
 
 /* Progress map */

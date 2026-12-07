@@ -1,13 +1,34 @@
 @tool Four Responses
 @part Gospel
 @status unverified
-@source PROMPT.md starter deck; your clarification (red light, yellow light, green light, and already a believer). The next steps were chosen by Claude; confirm them against your team's version.
+@source PROMPT.md starter deck; your clarification (red light, yellow light, green light, and already a believer) and the passage they come from, Acts 17:32-34 (BSB): some mocked, others wanted to hear more, and some believed. The next steps were chosen by Claude; confirm them against your team's version.
 
-cloze: Four Responses
-    Red light: not interested. Move on and keep praying.
-    Yellow light: interested, but not ready to believe. Go back and start a Discovery Bible study.
-    Green light: ready to believe. Baptize them, begin short-term discipleship and train them to share.
-    Already a believer: cast vision and train them to share.
+# One card that grows. First type what each response means on the traffic light. Once that is known,
+# what to do next is added, to drag under each light; once that is known too, you type it instead.
+diagram: Four Responses: label what each response means {drawing: traffic-light} {ref: Acts 17:32-34}
+    red: Not interested | uninterested | no interest {note: In Acts 17:32, some began to mock him.}
+        Move on
+        Keep praying | pray for them
+    yellow: Interested, not ready | interested, not ready to believe | not ready to believe {note: In Acts 17:32, others said, "We want to hear you again on this topic."}
+        Go back
+        Start a Discovery Bible study | Discovery Bible study | DBS
+    green: Ready to believe | ready to follow Jesus | wants to believe {note: In Acts 17:34, some joined him and believed.}
+        Baptize them | baptize
+        Begin short-term discipleship | short-term discipleship
+        Train them to share | train to share
+    believer: Already a believer | believer | already believes | already follows Jesus
+        Cast vision | vision
+        Train them to share | train to share
+then type: Four Responses: label each response, then type what to do next under it
+
+# Where the responses come from, and what each light was in that passage. Choose each answer first;
+# once that is known, fill in the missing words.
+facts: Four Responses: where they come from
+    Passage: Acts 17:32-34 {wrong: Acts 2:36-47 | Matthew 13:1-23 | Acts 8:26-40}
+    Red light: Some began to mock him.
+    Yellow light: Others said, "We want to hear you again on this topic."
+    Green light: Some joined him and believed.
+then type
 
 # The keyed questions below make no cards for now.
 # Add the line "@options flashcards" above to practise them as typed flashcards.

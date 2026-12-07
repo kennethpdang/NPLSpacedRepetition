@@ -1,16 +1,16 @@
 import { useCallback, useRef, useState } from "react";
 import type { DiagramCard } from "../cards/cardTypes";
 import { gradeDiagram } from "../matching/diagramMatcher";
-import { itemKeyOf, type CardCorrections } from "../matching/listMatcher";
+import type { CardCorrections } from "../matching/listMatcher";
 import { describeLevelChange, distractorCountFor, maximumLevelOf, nextExerciseLevel } from "../scheduling/exerciseLevels";
 import type { Grade } from "../scheduling/gradeTypes";
 import type { ReviewOutcome } from "../scheduling/reviewRecorder";
 import { DiagramBoard, diagramInputId } from "./DiagramBoard";
-import { detailAnswerGroups, detailHeadingText } from "./diagramDetailHeadings";
+import { buildDetailGroupViews, detailAnswerGroups, diagramItemOutcomes, officialLabelOf } from "./diagramDetailHeadings";
 import { DiagramLabelResults } from "./DiagramLabelResults";
 import { GradeVerdict, type VerdictDetails } from "./GradeVerdict";
 import { GroupAnswerList } from "./GroupAnswerList";
-import { ChipTray, DistractorNotice, DragGhost, SortingGroups, type SortingGroupView } from "./SortingBoardView";
+import { ChipTray, DistractorNotice, DragGhost, SortingGroups } from "./SortingBoardView";
 import { useEnterKey } from "./useEnterKey";
 import { createSortingChips, isItemOfGroups, placedItemKeysOf, slotCountsOf, useSortingBoard, type SortingChip } from "./useSortingBoard";
 
@@ -21,36 +21,6 @@ interface DiagramDetailsCardReviewProps {
     onCorrectionsChange: (corrections: CardCorrections) => void;
     verdictFor: (grade: Grade) => VerdictDetails;
     onContinue: (outcome: ReviewOutcome) => void;
-}
-
-// The heading above each label's details: its place, then the label typed so far, or after checking the
-// official label. Details in order are numbered from 1.
-function buildDetailGroupViews(card: DiagramCard, labelFor: (regionKey: string) => string): SortingGroupView[] {
-    const groupViews: SortingGroupView[] = [];
-    for (let groupIndex = 0; groupIndex < card.details.length; groupIndex++) {
-        const detailGroup = card.details[groupIndex];
-        const slotNumbers: Array<number | null> = [];
-        for (let itemIndex = 0; itemIndex < detailGroup.items.length; itemIndex++) {
-            slotNumbers.push(detailGroup.ordered ? itemIndex + 1 : null);
-        }
-        const headingText = detailHeadingText(card, detailGroup.regionKey, labelFor(detailGroup.regionKey));
-        groupViews.push({
-            groupKey: detailGroup.regionKey,
-            heading: headingText,
-            spokenName: headingText,
-            slotNumbers: slotNumbers,
-        });
-    }
-    return groupViews;
-}
-
-function officialLabelOf(card: DiagramCard, regionKey: string): string {
-    for (let regionIndex = 0; regionIndex < card.regions.length; regionIndex++) {
-        if (card.regions[regionIndex].regionKey === regionKey) {
-            return card.regions[regionIndex].item.officialText;
-        }
-    }
-    return "";
 }
 
 // A drawing's grown card: type each label in its place, as before, then drag each detail under its label
@@ -78,28 +48,12 @@ export function DiagramDetailsCardReview(props: DiagramDetailsCardReviewProps) {
         if (shownResult === null || shownResult.detailResult === null) {
             return;
         }
-        const itemOutcomes: ReviewOutcome["itemOutcomes"] = [];
-        for (let resultIndex = 0; resultIndex < shownResult.regionResults.length; resultIndex++) {
-            itemOutcomes.push({
-                itemKey: shownResult.regionResults[resultIndex].itemKey,
-                recalled: shownResult.regionResults[resultIndex].correct,
-            });
-        }
-        for (let groupIndex = 0; groupIndex < card.details.length; groupIndex++) {
-            const detailItems = card.details[groupIndex].items;
-            for (let itemIndex = 0; itemIndex < detailItems.length; itemIndex++) {
-                itemOutcomes.push({
-                    itemKey: itemKeyOf(detailItems[itemIndex]),
-                    recalled: shownResult.detailResult.itemRecalled[groupIndex][itemIndex],
-                });
-            }
-        }
         props.onContinue({
             cardId: card.id,
             grade: shownResult.grade,
             hintUsed: false,
             detail: `${shownResult.correctCount} / ${shownResult.totalCount} right`,
-            itemOutcomes: itemOutcomes,
+            itemOutcomes: diagramItemOutcomes(card, shownResult),
             exerciseLevelAfter: levelAfter,
         });
     }, [shownResult, card, levelAfter, props]);

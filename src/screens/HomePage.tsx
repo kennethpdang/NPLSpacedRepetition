@@ -26,7 +26,7 @@ function findDemoCard(deck: Deck): OrderCard | null {
     let firstOrderCard: OrderCard | null = null;
     for (let cardIndex = 0; cardIndex < deck.cards.length; cardIndex++) {
         const card = deck.cards[cardIndex];
-        if (card.kind !== "order") {
+        if (card.kind !== "order" || card.typed) {
             continue;
         }
         if (card.toolName === DEMO_TOOL_NAME) {
@@ -204,7 +204,7 @@ export function HomePage(props: HomePageProps) {
                         <article className="card home-exercise">
                             <OrderPreview />
                             <h3>Put in order</h3>
-                            <p>Tap a list's items into numbered slots: SWORD, MAWL, FATR, the Commands of Christ and more.</p>
+                            <p>Tap a list's items into numbered slots: SWORD, MAWL, FATR and more. Once you know a list, you type it.</p>
                         </article>
                         <article className="card home-exercise">
                             <GroupsPreview />
@@ -219,7 +219,7 @@ export function HomePage(props: HomePageProps) {
                         <article className="card home-exercise">
                             <ClozePreview />
                             <h3>Fill in the words</h3>
-                            <p>Type the missing words of a verse. More go missing each time you get it right.</p>
+                            <p>Type the missing words of a verse. A card of facts, such as a command's passage, what and how, first has you pick each answer among a few. More words go missing each time you get it right.</p>
                         </article>
                     </div>
                 </section>
@@ -235,7 +235,7 @@ export function HomePage(props: HomePageProps) {
                         </div>
                         <div className="home-benefit">
                             <h3>Grows harder as you learn</h3>
-                            <p>More words go missing, items from other lists sneak in, and drawings add detail once you know their labels.</p>
+                            <p>More words go missing, items from other lists sneak in, drawings add detail once you know their labels, and what you placed or chose comes back to type.</p>
                         </div>
                         <div className="home-benefit">
                             <h3>Keeps you honest</h3>

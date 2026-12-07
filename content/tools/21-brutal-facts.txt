@@ -8,3 +8,4 @@ order: Brutal Facts: put the four facts to find for an area in order
     Believers {note: How many follow Jesus, often given as the evangelical percentage.}
     Lostness {note: How many do not follow Jesus: population minus believers.}
     Churches {note: How many churches there are, and how many are starting new churches.}
+then type: Brutal Facts: type the four facts to find for an area, in order

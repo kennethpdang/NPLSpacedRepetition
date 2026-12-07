@@ -5,6 +5,8 @@ import {
     type ContentProblem,
     type DiagramExercise,
     type DiagramRegionLine,
+    type FactLine,
+    type FactsExercise,
     type GroupsExercise,
     type KeyedQuestion,
     type OrderExercise,
@@ -13,7 +15,9 @@ import {
     type Precision,
     type ToolDefinition,
     type ToolPart,
+    type TypedStage,
 } from "./contentTypes";
+import { findFactOptions } from "./factOptions";
 
 export const MAXIMUM_ITEMS_PER_CARD = 7;
 // A groups exercise shows all its items at once, so it may hold more than a list, but not many more.
@@ -25,6 +29,10 @@ export const MAXIMUM_DETAILS_PER_DIAGRAM = 20;
 const ORDERED_MARKER = "(ordered)";
 const ANNOTATION_PATTERN = /\{\s*([a-zA-Z]+)\s*:\s*([^}]*)\}/g;
 const REGION_LINE_PATTERN = /^([a-zA-Z][a-zA-Z0-9-]*)\s*:\s*(.*)$/;
+// A fact: its label up to the first colon or question mark followed by a space, then its answer.
+const FACT_LINE_PATTERN = /^(.+?)([?:])\s+(\S.*)$/;
+// "then type", or "then type: the typed card's prompt".
+const THEN_TYPE_PATTERN = /^then\s+type\s*(?::\s*(.*))?$/i;
 const TAB_WIDTH = 4;
 
 interface ParsedLineText {
@@ -33,6 +41,7 @@ interface ParsedLineText {
     reference: string;
     customPrompt: string;
     drawingName: string;
+    wrongAnswers: string[];
     ordered: boolean;
     precision: Precision | null;
 }
@@ -49,6 +58,7 @@ type OpenBlock =
     | { kind: "passage"; passage: PassageText }
     | { kind: "order"; orderExercise: OrderExercise }
     | { kind: "groups"; groupsExercise: GroupsExercise; groupIndentation: number }
+    | { kind: "facts"; factsExercise: FactsExercise }
     | DiagramBlock;
 
 // An open diagram: block. The first label sets the indentation of the labels; a line indented further
@@ -83,6 +93,7 @@ export function parseLineText(rawText: string, lineNumber: number, problems: Con
         reference: "",
         customPrompt: "",
         drawingName: "",
+        wrongAnswers: [],
         ordered: false,
         precision: null,
     };
@@ -98,6 +109,14 @@ export function parseLineText(rawText: string, lineNumber: number, problems: Con
             parsed.customPrompt = value;
         } else if (annotationKey === "drawing") {
             parsed.drawingName = value.toLowerCase();
+        } else if (annotationKey === "wrong") {
+            const wrongAnswers = value.split("|");
+            for (let answerIndex = 0; answerIndex < wrongAnswers.length; answerIndex++) {
+                const wrongAnswer = wrongAnswers[answerIndex].replace(/\s+/g, " ").trim();
+                if (wrongAnswer.length > 0) {
+                    parsed.wrongAnswers.push(wrongAnswer);
+                }
+            }
         } else if (annotationKey === "precision") {
             if (value.toLowerCase() === "phrase") {
                 parsed.precision = "phrase";
@@ -113,7 +132,7 @@ export function parseLineText(rawText: string, lineNumber: number, problems: Con
         } else {
             problems.push({
                 lineNumber: lineNumber,
-                message: `Unknown annotation "${wholeMatch}". Known ones are note, ref, prompt, precision and drawing.`,
+                message: `Unknown annotation "${wholeMatch}". Known ones are note, ref, prompt, precision, drawing and wrong.`,
                 severity: "warning",
             });
         }
@@ -181,6 +200,7 @@ function createEmptyTool(fileName: string): ToolDefinition {
         orderExercises: [],
         groupsExercises: [],
         diagramExercises: [],
+        factsExercises: [],
         problems: [],
     };
 }
@@ -266,6 +286,7 @@ function createOrderExercise(blockText: string, lineNumber: number, problems: Co
         reference: parsed.reference,
         note: parsed.note,
         items: [],
+        typedStage: null,
         lineNumber: lineNumber,
     };
 }
@@ -278,6 +299,7 @@ function createGroupsExercise(blockText: string, lineNumber: number, problems: C
         note: parsed.note,
         ordered: parsed.ordered,
         groups: [],
+        typedStage: null,
         lineNumber: lineNumber,
     };
 }
@@ -314,6 +336,103 @@ function createDiagramExercise(blockText: string, lineNumber: number, problems: 
         note: parsed.note,
         precision: precisionOrDefault(parsed.precision, "phrase"),
         regions: [],
+        typedStage: null,
+        lineNumber: lineNumber,
+    };
+}
+
+function createFactsExercise(blockText: string, lineNumber: number, problems: ContentProblem[]): FactsExercise {
+    const parsed = parseLineText(blockText, lineNumber, problems);
+    return {
+        prompt: parsed.wordings.join(" | "),
+        reference: parsed.reference,
+        note: parsed.note,
+        facts: [],
+        typedStage: null,
+        lineNumber: lineNumber,
+    };
+}
+
+// A line of a facts: block, such as "Passage: Mark 8:31-38" or "What? Conversation with God.". A label
+// ending in a question mark keeps it. The answer may have other wordings after |, a {ref}, a {note}
+// and {wrong: … | …} answers to choose between.
+function parseFactLine(trimmedLine: string, lineNumber: number, problems: ContentProblem[]): FactLine | null {
+    const parsed = parseLineText(trimmedLine, lineNumber, problems);
+    if (parsed.wordings.length === 0) {
+        problems.push({
+            lineNumber: lineNumber,
+            message: "This line has no text besides its annotations.",
+            severity: "error",
+        });
+        return null;
+    }
+    const match = FACT_LINE_PATTERN.exec(parsed.wordings[0]);
+    if (match === null) {
+        problems.push({
+            lineNumber: lineNumber,
+            message: "Write each fact as its label, a colon and its answer, such as \"Passage: Mark 8:31-38\". A label may end in a question mark instead, as in \"What? Conversation with God.\"",
+            severity: "error",
+        });
+        return null;
+    }
+    const labelText = match[1].trim();
+    return {
+        label: match[2] === "?" ? `${labelText}?` : labelText,
+        answer: {
+            officialText: match[3].trim(),
+            alternatives: parsed.wordings.slice(1),
+            note: parsed.note,
+            reference: parsed.reference,
+            customPrompt: "",
+            ordered: false,
+            precision: "keyword",
+            children: [],
+            lineNumber: lineNumber,
+        },
+        wrongAnswers: parsed.wrongAnswers,
+    };
+}
+
+// The block a "then type" line adds its typed stage to: the order, groups, diagram or facts block above it.
+function findTypedStageHolder(openBlock: OpenBlock): { typedStage: TypedStage | null } | null {
+    if (openBlock.kind === "order") {
+        return openBlock.orderExercise;
+    }
+    if (openBlock.kind === "groups") {
+        return openBlock.groupsExercise;
+    }
+    if (openBlock.kind === "diagram") {
+        return openBlock.diagramExercise;
+    }
+    if (openBlock.kind === "facts") {
+        return openBlock.factsExercise;
+    }
+    return null;
+}
+
+// "then type" right after an order:, groups:, diagram: or facts: block: once the block's card is known,
+// it grows into a card that asks for the same answers typed.
+function attachTypedStage(openBlock: OpenBlock, trimmedLine: string, lineNumber: number, problems: ContentProblem[]): void {
+    const match = THEN_TYPE_PATTERN.exec(trimmedLine);
+    if (match === null) {
+        problems.push({
+            lineNumber: lineNumber,
+            message: "Write \"then type\", or \"then type: \" and the typed card's prompt.",
+            severity: "error",
+        });
+        return;
+    }
+    const holder = findTypedStageHolder(openBlock);
+    if (holder === null) {
+        problems.push({
+            lineNumber: lineNumber,
+            message: "\"then type\" goes right after an order:, groups:, diagram: or facts: block, unindented.",
+            severity: "error",
+        });
+        return;
+    }
+    holder.typedStage = {
+        prompt: match[1] === undefined ? "" : match[1].trim(),
         lineNumber: lineNumber,
     };
 }
@@ -561,12 +680,57 @@ function checkDiagramExercise(diagramExercise: DiagramExercise, problems: Conten
         }
     }
     const detailCount = countDiagramDetails(diagramExercise);
+    if (diagramExercise.typedStage !== null && detailCount === 0) {
+        problems.push({
+            lineNumber: diagramExercise.typedStage.lineNumber,
+            message: `"then type" types the details under a drawing's labels, and "${diagramExercise.prompt}" has none. Its labels are typed already.`,
+            severity: "warning",
+        });
+    }
     if (detailCount > MAXIMUM_DETAILS_PER_DIAGRAM) {
         problems.push({
             lineNumber: diagramExercise.lineNumber,
             message: `"${diagramExercise.prompt}" has ${detailCount} details under its labels. Please keep it to at most ${MAXIMUM_DETAILS_PER_DIAGRAM}, so its grown card stays quick to answer.`,
             severity: "warning",
         });
+    }
+}
+
+function checkFactsExercise(tool: ToolDefinition, factsExercise: FactsExercise, problems: ContentProblem[]): void {
+    if (factsExercise.facts.length === 0) {
+        problems.push({
+            lineNumber: factsExercise.lineNumber,
+            message: `"${factsExercise.prompt}" has no facts yet. Add them on indented lines, such as "Passage: Mark 8:31-38".`,
+            severity: "warning",
+        });
+    }
+    if (factsExercise.facts.length > MAXIMUM_ITEMS_PER_CARD) {
+        problems.push({
+            lineNumber: factsExercise.lineNumber,
+            message: `"${factsExercise.prompt}" has ${factsExercise.facts.length} facts. Please keep it to at most ${MAXIMUM_ITEMS_PER_CARD}, or split it into two facts: blocks.`,
+            severity: "warning",
+        });
+    }
+    const seenLabels = new Set<string>();
+    for (let factIndex = 0; factIndex < factsExercise.facts.length; factIndex++) {
+        const fact = factsExercise.facts[factIndex];
+        const labelKey = normalizeForKey(fact.label);
+        if (seenLabels.has(labelKey)) {
+            problems.push({
+                lineNumber: fact.answer.lineNumber,
+                message: `The label "${fact.label}" appears twice in "${factsExercise.prompt}".`,
+                severity: "warning",
+            });
+        }
+        seenLabels.add(labelKey);
+        const options = findFactOptions(tool, factsExercise, factIndex);
+        if (options.wrongAnswers.length + options.otherAnswers.length === 0) {
+            problems.push({
+                lineNumber: fact.answer.lineNumber,
+                message: `"${fact.label}" has nothing to choose between. Add wrong answers to choose from, such as {wrong: … | …}.`,
+                severity: "warning",
+            });
+        }
     }
 }
 
@@ -621,12 +785,16 @@ function checkTool(tool: ToolDefinition): void {
     for (let diagramIndex = 0; diagramIndex < tool.diagramExercises.length; diagramIndex++) {
         checkDiagramExercise(tool.diagramExercises[diagramIndex], tool.problems);
     }
+    for (let factsIndex = 0; factsIndex < tool.factsExercises.length; factsIndex++) {
+        checkFactsExercise(tool, tool.factsExercises[factsIndex], tool.problems);
+    }
     checkPassages(tool.exactTexts, tool.problems);
     checkPassages(tool.clozeTexts, tool.problems);
 }
 
 // An unindented line either is a header (@tool), starts a block (keyed:, exact:, cloze:, order:,
-// groups:, diagram:) or starts an outline. Indented lines belong to the block or outline above them.
+// groups:, diagram:, facts:) or starts an outline. Indented lines belong to the block or outline above them.
+// A "then type" line is handled before this, since it adds to the block above it.
 function openBlockAt(tool: ToolDefinition, trimmedLine: string, lineNumber: number): OpenBlock {
     if (trimmedLine.startsWith("@")) {
         applyHeaderLine(tool, trimmedLine, lineNumber);
@@ -670,6 +838,11 @@ function openBlockAt(tool: ToolDefinition, trimmedLine: string, lineNumber: numb
         tool.diagramExercises.push(diagramExercise);
         return { kind: "diagram", diagramExercise: diagramExercise, labelIndentation: -1, lastLabelRegion: null, detailIndentation: -1 };
     }
+    if (startsWithKeyword(trimmedLine, "facts:")) {
+        const factsExercise = createFactsExercise(trimmedLine.slice("facts:".length), lineNumber, tool.problems);
+        tool.factsExercises.push(factsExercise);
+        return { kind: "facts", factsExercise: factsExercise };
+    }
     const rootLine = createOutlineLine(trimmedLine, lineNumber, tool.problems);
     tool.outlineRoots.push(rootLine);
     return { kind: "outline", stack: [{ indentation: 0, line: rootLine }] };
@@ -708,7 +881,12 @@ export function parseToolFile(fileName: string, fileText: string): ToolDefinitio
 
         const indentation = measureIndentation(rawLine);
         if (indentation === 0) {
-            openBlock = openBlockAt(tool, trimmedLine, lineNumber);
+            if (/^then(\s|$)/i.test(trimmedLine)) {
+                attachTypedStage(openBlock, trimmedLine, lineNumber, tool.problems);
+                openBlock = { kind: "none" };
+            } else {
+                openBlock = openBlockAt(tool, trimmedLine, lineNumber);
+            }
             continue;
         }
 
@@ -728,6 +906,11 @@ export function parseToolFile(fileName: string, fileText: string): ToolDefinitio
             addGroupsLine(openBlock, trimmedLine, indentation, lineNumber, tool.problems);
         } else if (openBlock.kind === "diagram") {
             addDiagramLine(openBlock, trimmedLine, indentation, lineNumber, tool.problems);
+        } else if (openBlock.kind === "facts") {
+            const fact = parseFactLine(trimmedLine, lineNumber, tool.problems);
+            if (fact !== null) {
+                openBlock.factsExercise.facts.push(fact);
+            }
         } else {
             addOutlineChild(openBlock.stack, trimmedLine, indentation, lineNumber, tool.problems);
         }

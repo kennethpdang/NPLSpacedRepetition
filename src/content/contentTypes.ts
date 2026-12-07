@@ -56,12 +56,22 @@ export interface PassageText {
     lineNumber: number;
 }
 
+// A "then type" line under an order:, groups:, diagram: or facts: block. Once the card is known, it grows
+// into a card that asks for the same answers typed: an order or groups card's items typed into their slots,
+// a drawing's details typed under their labels, a facts card's answers filled in word by word.
+export interface TypedStage {
+    // The prompt of the typed card, or "" to keep the block's own prompt.
+    prompt: string;
+    lineNumber: number;
+}
+
 // An order: block. Its items are put back in order by tapping them into numbered slots.
 export interface OrderExercise {
     prompt: string;
     reference: string;
     note: string;
     items: OutlineLine[];
+    typedStage: TypedStage | null;
     lineNumber: number;
 }
 
@@ -74,6 +84,7 @@ export interface GroupsExercise {
     note: string;
     ordered: boolean;
     groups: OutlineLine[];
+    typedStage: TypedStage | null;
     lineNumber: number;
 }
 
@@ -96,6 +107,27 @@ export interface DiagramExercise {
     note: string;
     precision: Precision;
     regions: DiagramRegionLine[];
+    typedStage: TypedStage | null;
+    lineNumber: number;
+}
+
+// One line of a facts: block, written as "Label: answer" or "Label? answer", such as "Passage: Mark 8:31-38"
+// or "What? Conversation with God.". The label is always shown; the answer is what is asked.
+export interface FactLine {
+    label: string;
+    answer: OutlineLine;
+    // Wrong answers to choose between, from {wrong: … | …}.
+    wrongAnswers: string[];
+}
+
+// A facts: block: a few short answers under fixed labels, kept in their order. Each answer is chosen
+// among a few first; with "then type", once that is known, its words are filled in.
+export interface FactsExercise {
+    prompt: string;
+    reference: string;
+    note: string;
+    facts: FactLine[];
+    typedStage: TypedStage | null;
     lineNumber: number;
 }
 
@@ -115,6 +147,7 @@ export interface ToolDefinition {
     orderExercises: OrderExercise[];
     groupsExercises: GroupsExercise[];
     diagramExercises: DiagramExercise[];
+    factsExercises: FactsExercise[];
     problems: ContentProblem[];
 }
 

@@ -3,15 +3,7 @@
 @status unverified
 @source Your Commands of Christ card: seven commands in order, each with its passage, what it is, how to do it and a practice. The drawings follow the card's.
 
-order: Commands of Christ: put the 7 commands in order
-    Surrender {ref: Mark 8:31-38} {note: What? Trust Jesus as king of your whole life. How? What do I need to stop or start doing? Practice: Pray. Set 1 stop/start goal for this week.}
-    Pray {ref: Luke 11:1-13} {note: What? Conversation with God. How? Listen (Bible and the Spirit) and talk. Practice: Handy guide to prayer and My Story.}
-    Follow and fish {ref: Mark 1:14-20} {note: What? Obey Jesus, share with others. How? Relationship map, 3 questions, 3 Circles. Practice: 3 Circles and pray over your relationship map.}
-    Baptize {ref: Acts 8:26-40; Matthew 28:18-20} {note: What? Identify with Jesus' death and resurrection. How? 2 people and water. Practice: Baptizing.}
-    Love {ref: Luke 10:25-37; John 14:15} {note: What? Love God and love others. How? Show love to God by obeying him. Show love to others by living generously. Practice: Share and meet needs.}
-    Lord's Supper {ref: 1 Corinthians 11:23-34} {note: What? A remembrance of Jesus' death, resurrection and mission that unites us together as church. How? Believers, take it together, take it serious, confess. Practice: Take the Lord's Supper together.}
-    Live as church {ref: Acts 2:36-47} {note: What? Followers of Jesus committed to one another and God's mission, together. How? 10 characteristics of healthy church. Practice: Church Circle.}
-
+# The seven commands in order, named from their drawings. Each row shows its number and passage.
 diagram: Commands of Christ: name the command for each drawing {drawing: commands-of-christ}
     surrender: Surrender {ref: Mark 8:31-38}
     pray: Pray | prayer {ref: Luke 11:1-13}
@@ -21,26 +13,53 @@ diagram: Commands of Christ: name the command for each drawing {drawing: command
     supper: Lord's Supper | communion {ref: 1 Corinthians 11:23-34}
     church: Live as church {ref: Acts 2:36-47}
 
-# Each command's passage, what it is, how to do it and its practice, as on the card. One card each, the Lord's Supper two.
-cloze: Commands of Christ 1: Surrender
-    Mark 8:31-38. What? Trust Jesus as king of your whole life. How? What do I need to stop or start doing? Practice: Pray. Set 1 stop/start goal for this week.
+# One card for each command, with the four parts of the card in their order. First choose each part
+# among the other commands' parts; once that is known, the card grows and you fill in the missing words.
+facts: Commands of Christ 1: Surrender
+    Passage: Mark 8:31-38
+    What? Trust Jesus as king of your whole life.
+    How? What do I need to stop or start doing?
+    Practice: Pray. Set 1 stop/start goal for this week.
+then type
 
-cloze: Commands of Christ 2: Pray
-    Luke 11:1-13. What? Conversation with God. How? Listen (Bible and the Spirit) and talk. Practice: Handy guide to prayer and My Story.
+facts: Commands of Christ 2: Pray
+    Passage: Luke 11:1-13
+    What? Conversation with God.
+    How? Listen (Bible and the Spirit) and talk.
+    Practice: Handy guide to prayer and My Story.
+then type
 
-cloze: Commands of Christ 3: Follow and fish
-    Mark 1:14-20. What? Obey Jesus, share with others. How? Relationship map, 3 questions, 3 Circles. Practice: 3 Circles and pray over your relationship map.
+facts: Commands of Christ 3: Follow and fish
+    Passage: Mark 1:14-20
+    What? Obey Jesus, share with others.
+    How? Relationship map, 3 questions, 3 Circles.
+    Practice: 3 Circles and pray over your relationship map.
+then type
 
-cloze: Commands of Christ 4: Baptize
-    Acts 8:26-40, Matthew 28:18-20. What? Identify with Jesus' death and resurrection. How? 2 people and water. Practice: Baptizing.
+facts: Commands of Christ 4: Baptize
+    Passage: Acts 8:26-40, Matthew 28:18-20
+    What? Identify with Jesus' death and resurrection.
+    How? 2 people and water.
+    Practice: Baptizing.
+then type
 
-cloze: Commands of Christ 5: Love
-    Luke 10:25-37, John 14:15. What? Love God and love others. How? Show love to God by obeying him. Show love to others by living generously. Practice: Share and meet needs.
+facts: Commands of Christ 5: Love
+    Passage: Luke 10:25-37, John 14:15
+    What? Love God and love others.
+    How? Show love to God by obeying him. Show love to others by living generously.
+    Practice: Share and meet needs.
+then type
 
-# Too long for one card, so it is two.
-cloze: Commands of Christ 6: Lord's Supper
-    1 Corinthians 11:23-34. What? A remembrance of Jesus' death, resurrection and mission that unites us together as church.
-    How? Believers, take it together, take it serious, confess. Practice: Take the Lord's Supper together.
+facts: Commands of Christ 6: Lord's Supper
+    Passage: 1 Corinthians 11:23-34
+    What? A remembrance of Jesus' death, resurrection and mission that unites us together as church.
+    How? Believers, take it together, take it serious, confess.
+    Practice: Take the Lord's Supper together.
+then type
 
-cloze: Commands of Christ 7: Live as church
-    Acts 2:36-47. What? Followers of Jesus committed to one another and God's mission, together. How? 10 characteristics of healthy church. Practice: Church Circle.
+facts: Commands of Christ 7: Live as church
+    Passage: Acts 2:36-47
+    What? Followers of Jesus committed to one another and God's mission, together.
+    How? 10 characteristics of healthy church.
+    Practice: Church Circle.
+then type

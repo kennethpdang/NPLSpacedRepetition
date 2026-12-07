@@ -1,9 +1,10 @@
-import type { AnswerItem, DiagramCard, ListCard } from "../cards/cardTypes";
+import type { AnswerItem, DiagramCard } from "../cards/cardTypes";
 import type { Grade } from "../scheduling/gradeTypes";
 import { gradeSorting, type GroupsGradeResult } from "./groupsMatcher";
-import { gradeListAnswer, itemKeyOf, type CardCorrections, type ItemCorrections, type ListGradeResult } from "./listMatcher";
+import { gradeListAnswer, itemKeyOf, type CardCorrections, type ItemCorrections } from "./listMatcher";
 import { gradeByMistakes } from "./mistakeGrading";
-import { normalizeForKey, toContentWords, toWordForm, wordsMatch, type WordForm } from "./textNormalizer";
+import { normalizeForKey } from "./textNormalizer";
+import { buildNamingCard, isAcceptedWording, namesOnlyThisItem } from "./typedItemMatcher";
 
 export interface RegionResult {
     regionKey: string;
@@ -24,84 +25,16 @@ export interface DiagramGradeResult {
     grade: Grade;
 }
 
-// All of a diagram's labels as one list, so each label's key words are the words
-// that set it apart from the other labels on the same drawing.
-function buildLabelCard(card: DiagramCard): ListCard {
-    const items: AnswerItem[] = [];
-    for (let regionIndex = 0; regionIndex < card.regions.length; regionIndex++) {
-        items.push(card.regions[regionIndex].item);
-    }
-    return {
-        id: card.id,
-        kind: "list",
-        toolName: card.toolName,
-        prompt: card.prompt,
-        introductionRank: card.introductionRank,
-        estimatedSeconds: card.estimatedSeconds,
-        items: items,
-        contrastItems: [],
-        ordered: false,
-        precision: card.precision,
-    };
-}
-
-function isAcceptedWording(corrections: CardCorrections, itemKey: string, typedText: string): boolean {
-    const itemCorrections = corrections[itemKey];
-    if (itemCorrections === undefined) {
-        return false;
-    }
-    const typedKey = normalizeForKey(typedText);
-    return typedKey.length > 0 && itemCorrections.acceptedWords.includes(typedKey);
-}
-
-// Every word of a label's official wording and of its other accepted wordings.
-function collectLabelWords(item: AnswerItem): WordForm[] {
-    const labelWords: WordForm[] = [];
-    const wordings = [item.officialText].concat(item.alternatives);
-    for (let wordingIndex = 0; wordingIndex < wordings.length; wordingIndex++) {
-        const words = toContentWords(wordings[wordingIndex]);
-        for (let wordIndex = 0; wordIndex < words.length; wordIndex++) {
-            labelWords.push(words[wordIndex]);
-        }
-    }
-    return labelWords;
-}
-
-function isLabelWord(typedWord: string, labelWords: WordForm[]): boolean {
-    const typedForm = toWordForm(typedWord, -1);
-    for (let wordIndex = 0; wordIndex < labelWords.length; wordIndex++) {
-        if (wordsMatch(typedForm, labelWords[wordIndex])) {
-            return true;
-        }
-    }
-    return false;
-}
-
-// True when the typed text names this place's label and no other label. A word of the label's own
-// wording may name another label too, as "Jesus" does in "Jesus came down": that still counts.
-function namesOnlyThisLabel(labelResult: ListGradeResult, regionIndex: number, labelWords: WordForm[]): boolean {
-    if (!labelResult.itemResults[regionIndex].recalled) {
-        return false;
-    }
-    for (let resultIndex = 0; resultIndex < labelResult.itemResults.length; resultIndex++) {
-        const otherResult = labelResult.itemResults[resultIndex];
-        if (resultIndex === regionIndex || !otherResult.recalled) {
-            continue;
-        }
-        for (let wordIndex = 0; wordIndex < otherResult.matchedWords.length; wordIndex++) {
-            if (!isLabelWord(otherResult.matchedWords[wordIndex], labelWords)) {
-                return false;
-            }
-        }
-    }
-    return true;
-}
-
-// A label is right when what was typed in its place names that label and no other label. On a grown
-// card, placedDetailKeys holds, for each label with details, the item key in each of its detail slots
-// (null for an empty slot), and every detail not under its label (or not in order there) is one mistake.
+// A label is right when what was typed in its place names that label and no other label on the drawing.
+// On a grown card, placedDetailKeys holds, for each label with details, the item key in each of its detail
+// slots (null for an empty slot), placed by hand or typed, and every detail not under its label (or not in
+// order there) is one mistake.
 export function gradeDiagram(card: DiagramCard, typedTexts: Record<string, string>, corrections: CardCorrections, placedDetailKeys: Array<Array<string | null>> = []): DiagramGradeResult {
-    const labelCard = buildLabelCard(card);
+    const labelItems: AnswerItem[] = [];
+    for (let regionIndex = 0; regionIndex < card.regions.length; regionIndex++) {
+        labelItems.push(card.regions[regionIndex].item);
+    }
+    const labelCard = buildNamingCard(card.id, labelItems, card.precision);
     const regionResults: RegionResult[] = [];
     let correctCount = 0;
     for (let regionIndex = 0; regionIndex < card.regions.length; regionIndex++) {
@@ -113,7 +46,7 @@ export function gradeDiagram(card: DiagramCard, typedTexts: Record<string, strin
         if (normalizeForKey(typedText).length > 0) {
             const labelResult = gradeListAnswer(labelCard, typedText, corrections, false);
             matchedAnyLabel = labelResult.recalledCount > 0;
-            correct = namesOnlyThisLabel(labelResult, regionIndex, collectLabelWords(region.item));
+            correct = namesOnlyThisItem(labelResult, regionIndex);
             if (isAcceptedWording(corrections, itemKey, typedText)) {
                 correct = true;
                 matchedAnyLabel = true;

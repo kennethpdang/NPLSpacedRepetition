@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { generateCardsForTool } from "../cards/cardGenerator";
-import { answerItemsOf, type AnswerItem, type DiagramCard, type StudyCard } from "../cards/cardTypes";
+import { answerItemsOf, isTypedStage, type AnswerItem, type DiagramCard, type StudyCard } from "../cards/cardTypes";
 import type { ContentFile, ToolDefinition } from "../content/contentTypes";
 import { parseToolFile } from "../content/outlineParser";
 import type { CardCorrections, ItemCorrections } from "../matching/listMatcher";
 import type { StageStatus } from "../scheduling/cardStages";
 import type { CardProgress, UserData } from "../storage/userDataStore";
 import { downloadTextFile } from "./fileDownload";
-import { ClozeForm, DiagramForm, ExactTextForm, GroupsForm, KeyedQuestionForm, OrderForm } from "./ShortForms";
+import { ClozeForm, DiagramForm, ExactTextForm, FactsForm, GroupsForm, KeyedQuestionForm, OrderForm } from "./ShortForms";
 
 const AUTOSAVE_DELAY_MILLISECONDS = 700;
 
@@ -61,10 +61,11 @@ function describeCardState(card: StudyCard, progress: CardProgress | undefined, 
 }
 
 function describeKind(card: StudyCard): string {
+    const kindName = isTypedStage(card) ? `${card.kind}, typed` : card.kind;
     if (card.stage === undefined) {
-        return card.kind;
+        return kindName;
     }
-    return `${card.kind} · stage ${card.stage.stageNumber} of ${card.stage.stageCount}`;
+    return `${kindName} · stage ${card.stage.stageNumber} of ${card.stage.stageCount}`;
 }
 
 function joinItemTexts(items: AnswerItem[], ordered: boolean): string {
@@ -109,6 +110,15 @@ function describeAnswer(card: StudyCard): string {
     }
     if (card.kind === "diagram") {
         return describeDiagramAnswer(card);
+    }
+    if (card.kind === "facts") {
+        const factTexts: string[] = [];
+        for (let factIndex = 0; factIndex < card.facts.length; factIndex++) {
+            const fact = card.facts[factIndex];
+            const separator = fact.label.endsWith("?") ? " " : ": ";
+            factTexts.push(`${fact.label}${separator}${fact.item.officialText}`);
+        }
+        return factTexts.join(" · ");
     }
     const items = answerItemsOf(card);
     const texts: string[] = [];
@@ -286,9 +296,12 @@ export function ToolEditor(props: ToolEditorProps) {
                 <p className="small-print">
                     Each block is one exercise, with its lines indented beneath it: "order:" lists items in their correct order,
                     "groups:" lists group headings with their items indented beneath each (add "(ordered)" when the order within a
-                    group counts), "diagram:" labels a drawing ("entry: Entry"), and "cloze:" holds text to fill in, one card per line.
+                    group counts), "diagram:" labels a drawing ("entry: Entry"), "facts:" lists answers under labels to choose
+                    ("Passage: Mark 8:31-38"), and "cloze:" holds text to fill in, one card per line.
                     Lines indented under a diagram label make the card grow: once its labels are known, it comes back with those details
-                    to drag under their labels. On a line, "|" adds another accepted wording, {"{note: …}"} adds a note and {"{ref: …}"} a Bible reference.
+                    to drag under their labels. A "then type" line right after an order, groups, diagram or facts block makes it grow
+                    once more: what was placed or chosen is typed. On a line, "|" adds another accepted wording, {"{note: …}"} adds a note,
+                    {"{ref: …}"} a Bible reference and {"{wrong: … | …}"} wrong answers to choose from.
                     Edits save on this device; use Download file to copy them into content/tools in the repository.
                 </p>
                 {hasFlashcardContent(draftTool) && !draftTool.generateFlashcards ? (
@@ -311,6 +324,7 @@ export function ToolEditor(props: ToolEditorProps) {
                     <OrderForm onAppend={appendBlock} />
                     <GroupsForm onAppend={appendBlock} />
                     <DiagramForm onAppend={appendBlock} />
+                    <FactsForm onAppend={appendBlock} />
                     <ClozeForm onAppend={appendBlock} />
                     <details className="more-forms">
                         <summary>More: typed flashcards and first-letter texts</summary>

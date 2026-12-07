@@ -8,3 +8,4 @@ order: FATR: put the four marks of a person to invest in, in order {ref: 2 Timot
     Available {note: makes time to be invested in}
     Teachable {note: takes correction}
     Reproducing {note: passes on what they learn}
+then type: FATR: type the four marks of a person to invest in, in order

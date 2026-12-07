@@ -10,9 +10,6 @@ diagram: Label the 15-second testimony {drawing: testimony}
     after: After | life after | after Christ | life now {note: Two words that describe your life since, such as serve and purpose.}
     question: Do you have a story like that? {note: Ask it, then listen. Their answer shows whether to share the gospel next.}
 
-cloze: 15-second testimony, the frame
-    There was a time in my life... Two words before Christ, one about meeting Jesus, two words after. Then ask: Do you have a story like that?
-
 # Your own testimony: take out the # in front of the six lines below and put in your own five words.
 # Or, in the Library: Add a diagram, choose the 15-second testimony drawing, and fill in
 # before-1, before-2, encounter, after-1 and after-2.

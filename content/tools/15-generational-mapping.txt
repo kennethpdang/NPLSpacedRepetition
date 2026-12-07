@@ -3,8 +3,16 @@
 @status unverified
 @source General description chosen by Claude from common generational mapping (GenMapper) practice. Confirm it against your team's version.
 
-# This file makes no cards for now: it has no order, diagram or cloze exercise yet.
-# Add the line "@options flashcards" above to practise its outline and keyed questions as typed flashcards.
+# How to read a generational map: choose each answer first, and once that is known, fill in the
+# missing words. The wrong answers to choose from were written by Claude.
+facts: Generational mapping: reading the map
+    A church started by a G1 church: G2 {wrong: G1 | G3 | G0}
+    A line between two circles: One church started the other. {wrong: The two churches meet together. | The two churches share a leader. | One church gives money to the other.}
+    A church planting movement: 100 churches, 4 generations, multiple streams. {wrong: 10 churches, 2 generations, one stream. | 50 churches, 3 generations, one stream. | 1,000 members in one church.}
+then type
+
+# The outline below makes no cards for now.
+# Add the line "@options flashcards" above to practise it as a typed flashcard.
 
 Generational mapping, what each circle records {prompt: Generational mapping: name the 7 things each church circle records}
     Leader's name | leader
@@ -14,14 +22,3 @@ Generational mapping, what each circle records {prompt: Generational mapping: na
     Believers | believing
     Baptized | baptisms
     Church elements | elements | church circle
-
-keyed: Generational mapping: a church started by a G1 church is which generation? {precision: phrase}
-    G2 | second generation | 2nd generation | generation 2
-
-keyed: Generational mapping: what three marks define a church planting movement?
-    100 churches | hundred churches
-    4 generations | four generations | 4th generation
-    Multiple streams | streams
-
-keyed: Generational mapping: what does a line between two circles show? {precision: phrase}
-    One church started the other | started
