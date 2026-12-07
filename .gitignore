@@ -2,3 +2,8 @@ node_modules
 dist
 .vercel
 *.log
+
+# Local settings for npm run dev (database address, keys)
+.env
+.env.local
+.env.*.local

@@ -1,6 +1,9 @@
 import { useEffect } from "react";
 
-// Lets Enter continue from a result, without catching Enter typed into a text box.
+// Elements that do something with Enter themselves: text boxes, buttons, links and lists.
+const ELEMENTS_THAT_HANDLE_ENTER = ["INPUT", "TEXTAREA", "BUTTON", "A", "SELECT"];
+
+// Lets Enter continue from a result, without catching Enter meant for one of those elements.
 export function useEnterKey(isEnabled: boolean, onEnter: () => void): void {
     useEffect(() => {
         if (!isEnabled) {
@@ -11,7 +14,7 @@ export function useEnterKey(isEnabled: boolean, onEnter: () => void): void {
                 return;
             }
             const target = keyboardEvent.target as HTMLElement | null;
-            if (target !== null && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "BUTTON")) {
+            if (target !== null && ELEMENTS_THAT_HANDLE_ENTER.includes(target.tagName)) {
                 return;
             }
             keyboardEvent.preventDefault();

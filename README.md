@@ -2,7 +2,7 @@
 
 A spaced-repetition trainer for memorizing the disciple-making and church-planting tools taught by e3 Partners and No Place Left (NPL): the Four Fields, 3 Circles, 3/3rds, Commands of Christ, MAWL, FATR, the Elder Burger and more.
 
-It is a static web app (Vite, React and TypeScript). Content lives in plain-text files under [`content/tools`](content/tools), review history lives in the browser, and FSRS schedules every card. [`PROMPT.md`](PROMPT.md) is the specification the first version was built from, and [`DESIGN.md`](DESIGN.md) explains why it works this way.
+It is a web app (Vite, React and TypeScript) with a home page, free accounts (Google or any email address) and one small server function on Vercel. Content lives in plain-text files under [`content/tools`](content/tools), each account's review history lives in a Postgres database, and FSRS schedules every card. [`PROMPT.md`](PROMPT.md) is the specification the first version was built from, and [`DESIGN.md`](DESIGN.md) explains why it works this way.
 
 ## How it works
 
@@ -41,13 +41,27 @@ The typed key-word flashcards of the first version are off by default. Their out
 
 ## Screens
 
+- **Home page** (`/`): what the trainer is, a real MAWL card to try, the four exercises, every tool by part, and **Get started**. Someone who has signed in on this device sees **Open the trainer** instead.
+- **Sign in** (`/sign-in`): **Continue with Google**, or an email address and password. The same page creates an account, and sends a password reset email when email is set up (see below).
 - **Today**: what today's session holds (reviews due, new cards and estimated minutes), then Start. When nothing is left, it says why and when the next review is, and offers **Learn 5 more new cards** and **Practise early**. It also shows the reviews coming up over the next 7 days, how many cards are started and strong, the weekly rehearsal (draw or teach one fully learned tool, ungraded) and cards missed four or more times.
 - **Review**: one exercise at a time and its result, with the correct answer, notes and references. Enter checks the answer and Enter continues.
 - **Map**: the Four Fields diagram with every tool in its part and the vision tools around the edge. Each tool shows how many of its cards are strong; tap one to see its weakest items. Tools without an exercise yet say so.
 - **Library**: edit any tool's file, add order, groups, diagram and fill-in exercises with short forms, see and remove accepted wordings, confirm a tool, and suspend or delete cards. A card that grows lists each stage and where it stands: in play, ready, waiting, or grown into the next stage.
-- **Settings**: desired retention (80% to 95%), new cards a day, session length, and backup and restore.
+- **Settings**: your account (sign out, add progress from before accounts, delete the account), desired retention (80% to 95%), new cards a day, session length, and backup and restore.
+
+The trainer itself is at `/app`. A phone that added the app to its home screen opens straight into it.
 
 The app has two layouts. On a phone, the screens sit above a tab bar at the bottom. On a screen 900 pixels wide or more, a sidebar holds the navigation and the screens use the extra width: Today in two columns, the Map beside its detail panel, and the Library list beside the open tool. A review session fills the screen in both, with a bar showing how far along it is.
+
+## Accounts and saving progress
+
+- Every account has its own progress: review history, card schedules, settings, accepted wordings, confirmed tools and Library edits. Nobody can see or change anyone else's.
+- Each answer is saved to the account about a second after you give it. The sidebar (or the top bar on a phone) shows **All progress saved**, **Saving…** or **Offline. Will keep trying**. Answers given offline are kept in the browser and sent once the connection is back, or the next time the trainer opens if the tab was closed.
+- Coming back to the tab after a minute or more loads the account again, so a phone and a computer stay in step.
+- The first time you sign in on a browser that has progress from before accounts, the trainer offers to add it to your account. Adding it keeps every answer from both, and each card keeps its most recent review. It is offered once; **Settings → Account** has it too.
+- Signing in lasts 30 days from the last visit. If you are signed out while answering, a notice asks you to sign in again, and nothing is lost.
+- **Settings → Delete account** deletes the account and all its progress at once. It asks for the password, or a sign-in within the last day for a Google account.
+- On a site without a database yet, the trainer still works: progress is kept in that browser only, as before accounts.
 
 ## Run it on your computer
 
@@ -56,26 +70,52 @@ You need [Node.js](https://nodejs.org) 20.19 or newer.
 ```bash
 npm install
 npm run dev      # opens the app at http://localhost:5173
-npm test         # runs the checks from PROMPT.md and the exercise checks
-npm run build    # type-checks and builds the static site into dist/
+npm test         # runs the checks from PROMPT.md, the exercise checks and the account checks
+npm run build    # type-checks and builds the site into dist/
 ```
+
+Without a database, `npm run dev` runs the trainer with progress kept in the browser. To try accounts on your computer, put the database address in a file named `.env.local` in the project folder (Git ignores it). The quickest way is to copy the Vercel project's settings with the [Vercel CLI](https://vercel.com/docs/cli): `vercel link`, then `vercel env pull .env.local`. Any Postgres database works too:
+
+```text
+DATABASE_URL=postgres://user:password@localhost:5432/npl_trainer
+```
+
+The tables are created the first time someone signs up. To run the database checks as well, point `TEST_DATABASE_URL` at an empty database you don't need (they delete this app's tables in it first): `TEST_DATABASE_URL=postgres://… npm test`.
 
 ## Deploy to Vercel
 
 1. Merge the pull request into `main` on GitHub.
 2. Sign in at [vercel.com](https://vercel.com) with your GitHub account.
 3. Choose **Add New… → Project**, then **Import** next to `NPLSpacedRepetition`. If the repository is not listed, choose **Adjust GitHub App Permissions** and give Vercel access to it.
-4. Leave the settings Vercel detects: Framework Preset **Vite**, Build Command `npm run build`, Output Directory `dist`, Install Command `npm install`. No environment variables are needed.
+4. Leave the settings Vercel detects: Framework Preset **Vite**, Build Command `npm run build`, Output Directory `dist`, Install Command `npm install`.
 5. Choose **Deploy**. After about a minute Vercel shows the site's address, such as `npl-spaced-repetition.vercel.app`.
 6. On your phone, open that address and add it to the home screen (Share → Add to Home Screen on iPhone, or ⋮ → Add to Home screen on Android). It opens full screen like an app.
 
 Every later push to `main` redeploys automatically, and every pull request gets its own preview address.
 
-Progress is saved in the browser of each device separately. To move it to another device, use **Settings → Download backup** and then **Restore from a backup file** on the other device. Keep a backup now and then: clearing the browser's site data erases progress.
+### Turn on accounts
+
+Accounts need a database. Google sign-in and password reset emails are optional extras.
+
+1. **Database (needed).** In the Vercel project, open **Storage → Create Database → Neon**, and choose **Continue**. Pick the region Washington, D.C. (`iad1`), where Vercel runs the server by default, and the **Free** plan, and switch **Auth** off: the app has its own sign-in. Choose **Create**, then **Connect** it to the project with **Production**, **Preview** and **Development** all ticked. This adds `DATABASE_URL` to the project's settings.
+2. **Google sign-in (optional).** In the [Google Cloud console](https://console.cloud.google.com/auth/clients), create a project if asked, fill in the app name and your email when it asks you to set up Google Auth, and choose **External**. Then **Clients → Create client → Web application**, and under **Authorized redirect URIs** add your site's address followed by `/api/auth/callback/google`, such as `https://npl-spaced-repetition.vercel.app/api/auth/callback/google` (add a preview address the same way to try Google there). Choose **Create** and copy the client ID and client secret: the secret is shown only once. Last, open **Audience** and choose **Publish app**, so anyone can sign in, not only test users.
+3. In Vercel, open **Settings → Environment Variables** and add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` with those two values, for all environments.
+4. **Password reset emails (optional).** Without them, someone who forgets their password has to ask you. To send them from a Gmail address: turn on 2-Step Verification for that Google account, create an [app password](https://myaccount.google.com/apppasswords), and add `SMTP_USER` (the Gmail address) and `SMTP_PASSWORD` (the app password) in Vercel.
+5. Open **Deployments**, choose **⋯ → Redeploy** on the latest one, and wait about a minute. Settings only reach deployments made after they were added.
+
+| Setting | Needed | What it is |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | The Postgres database. Neon adds it; `POSTGRES_URL` also works. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | For Google sign-in | From the Google Cloud console. Without them, the Google button is hidden. |
+| `SMTP_USER`, `SMTP_PASSWORD` | For password reset emails | A mail account to send from. Gmail by default; `SMTP_HOST` and `SMTP_PORT` change the server, and `EMAIL_FROM` the sender's name. |
+| `BETTER_AUTH_SECRET` | No | The key that signs sign-in cookies. Without it, one is made from the database address; changing either signs everyone out. |
+| `APP_HOSTS` | No | Extra domains for the site, separated by commas, if you add your own domain in Vercel. |
+
+Neon's free plan includes 1 GB of storage and 100 compute hours a month (about 400 hours of the smallest database). The database sleeps after 5 minutes without requests, so the first request after a quiet spell takes a moment longer. That covers a group studying daily; if the hours run out, the database pauses until the next month, so if the app gets busy all day, move to Neon's Launch plan (pay for what you use, no monthly minimum).
 
 ## Content files
 
-Each tool is one file in [`content/tools`](content/tools). The app reads them when it is built, so edit a file, commit it and push, and Vercel redeploys with the new content. You can also edit a tool in the Library: the edit is saved in that browser at once, and **Download file** gives you the text to commit back into the repository.
+Each tool is one file in [`content/tools`](content/tools). The app reads them when it is built, so edit a file, commit it and push, and Vercel redeploys with the new content. You can also edit a tool in the Library: the edit is saved to your account at once, and **Download file** gives you the text to commit back into the repository.
 
 ```text
 @tool Elder Burger
@@ -141,8 +181,12 @@ Review history is kept by card, and a card is known by its tool and the official
 
 ## Choices made while building
 
-- **Stack**: Vite, React and TypeScript, built as a static site. No server or account, so it deploys to Vercel as is.
-- **Storage**: browser `localStorage`, with backup and restore as a JSON file that holds everything, including review history, settings, accepted wordings, Library edits and a copy of the content files.
+- **Stack**: Vite, React and TypeScript, built as a static site, plus one Vercel Function ([`api/index.ts`](api/index.ts)) that answers every `/api` path: `/api/auth/…` for signing in, `/api/progress` for the signed-in account's progress and `/api/status` for what the site offers. [`vercel.json`](vercel.json) sends every `/api` path to that function and every other path to the app. The pages (`/`, `/sign-in`, `/app`) are one app with a small router, so links can be shared and the back button works.
+- **Accounts**: [Better Auth](https://www.better-auth.com), self-hosted in that function, with its tables in the same database as progress. Passwords are hashed with scrypt. Email addresses are not verified, so a Google sign-in is not joined to an email account with the same address: it says to sign in with the password instead. Sign-in, sign-up and reset emails are rate-limited per visitor, counted in the database so every server instance shares the count.
+- **Storage**: Postgres (Neon). Each account has a profile row (settings, accepted wordings, confirmed tools, Library edits), one row per studied card and one row per answer, and deleting the account deletes them all. Saving sends only what changed: the answered card and the new answer. Restoring a backup, **Start over** and adding earlier progress replace the account's progress instead. The same answer sent twice is stored once, so a retry never counts an answer twice. The tables are created by the server the first time it runs, and later changes go in as numbered migrations in [`server/databaseSchema.ts`](server/databaseSchema.ts).
+- **Safety**: the sign-in cookie is HttpOnly, Secure and SameSite=Lax, and the server accepts a save only from a page on the same site. Only the site's own Vercel addresses (and `APP_HOSTS`) are trusted as places to return to after signing in.
+- **Scale**: each server instance keeps a pool of at most five database connections through Neon's connection pooler, and the browser waits a moment and sends a burst of changes in one request. A hundred people studying at once are a few requests a second.
+- **Backups**: backup and restore as a JSON file that holds everything, including review history, settings, accepted wordings, Library edits and a copy of the content files.
 - **Scheduling**: FSRS through the [`ts-fsrs`](https://github.com/open-spaced-repetition/ts-fsrs) library in day-based mode, aiming at 90% retention by default. Same-session repeats of a card graded Again are handled by the session queue: it returns three cards later until it is graded Good or Hard.
 - **Exercise levels**: each card keeps its level (how many words are hidden, how many items are mixed in) with its review history, so a backup carries it too. The items mixed into an order or sort card come first from the same tool, then from tools in the same part of the Four Fields, then from any tool, and never repeat an item of the card's own list.
 - **Sorting**: an item counts when it is in its own group. When the order within each group counts, it must also be in order there, counted for each group as on an order card. Items with the same wording can trade places. On a touch screen a placed item is moved by tapping it, so a swipe across the groups still scrolls the page.
@@ -179,7 +223,8 @@ Every seeded tool starts as "unverified". Confirm each one in the Library once i
 ## Files
 
 - [`content/tools`](content/tools): one file per tool.
-- [`src`](src): the app. `content` parses the files, `cards` turns them into cards, `matching` grades answers, `scheduling` runs FSRS, the exercise levels, sessions and the Today outlook, `storage` saves progress, `diagrams` places the labels on each drawing, and `screens` and `components` are the interface.
-- [`tests`](tests): automated checks, including every check listed at the end of PROMPT.md and the order, sort, diagram and fill-in grading.
+- [`src`](src): the app. `content` parses the files, `cards` turns them into cards, `matching` grades answers, `scheduling` runs FSRS, the exercise levels, sessions and the Today outlook, `storage` holds the progress format and backups, `account` signs in and saves progress to the account, `diagrams` places the labels on each drawing, and `screens` and `components` are the interface.
+- [`server`](server) and [`api`](api): the server function: sign-in, the database tables and reading and writing progress.
+- [`tests`](tests): automated checks, including every check listed at the end of PROMPT.md, the order, sort, diagram and fill-in grading, saving progress and the server's checks.
 - [`PROMPT.md`](PROMPT.md): the full build prompt for the first version.
 - [`DESIGN.md`](DESIGN.md): why the app works this way, the research behind it, and where each tool's content came from.

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { buildDeck } from "./cards/cardGenerator";
 import {
     contentFilesAsRecord,
@@ -17,10 +17,24 @@ import { ProgressMapScreen } from "./screens/ProgressMapScreen";
 import { ReviewScreen } from "./screens/ReviewScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { TodayScreen } from "./screens/TodayScreen";
-import { createEmptyUserData, loadUserData, saveUserData, type CardProgress, type Settings, type UserData } from "./storage/userDataStore";
+import { InternalLink } from "./routing";
+import { createEmptyUserData, type CardProgress, type Settings, type UserData } from "./storage/userDataStore";
 
-export function App() {
-    const [userData, setUserData] = useState<UserData>(loadUserData);
+export type UserDataUpdate = (current: UserData) => UserData;
+
+interface AppProps {
+    userData: UserData;
+    // The page around the trainer keeps the data: in the account, or in this browser only.
+    onUpdate: (update: UserDataUpdate) => void;
+    // What that page adds: notices above each screen, a status line beside the brand (such as
+    // whether progress is saved) and the account card in Settings.
+    notice: ReactNode;
+    status: ReactNode;
+    accountCard: ReactNode;
+}
+
+export function App(props: AppProps) {
+    const userData = props.userData;
     const [screen, setScreen] = useState<ScreenName>("today");
     const [sessionEntries, setSessionEntries] = useState<SessionEntry[] | null>(null);
     const [lastSessionCount, setLastSessionCount] = useState<number | null>(null);
@@ -36,10 +50,6 @@ export function App() {
         return buildDeck(parseAllTools(contentFiles));
     }, [contentFiles]);
 
-    useEffect(() => {
-        saveUserData(userData);
-    }, [userData]);
-
     const now = new Date();
     const plan = buildSessionPlan(deck, userData, now, extraNewCards);
     // When today's session is empty, the Today screen offers more new cards and early practice.
@@ -54,10 +64,8 @@ export function App() {
         setSessionEntries(entries);
     }
 
-    function updateUserData(update: (current: UserData) => UserData): void {
-        setUserData((current) => {
-            return update(current);
-        });
+    function updateUserData(update: UserDataUpdate): void {
+        props.onUpdate(update);
     }
 
     function handleRecordReview(outcome: ReviewOutcome): void {
@@ -227,9 +235,12 @@ export function App() {
             <SettingsScreen
                 userData={userData}
                 contentFiles={contentFilesAsRecord(contentFiles)}
+                accountCard={props.accountCard}
                 onSettingsChange={handleSettingsChange}
                 onRestore={(restoredData) => {
-                    setUserData(restoredData);
+                    updateUserData(() => {
+                        return restoredData;
+                    });
                 }}
                 onResetProgress={handleResetProgress}
             />
@@ -245,21 +256,28 @@ export function App() {
     return (
         <div className="app-shell">
             <aside className="sidebar">
-                <div className="brand">
+                <InternalLink to="/" className="brand">
                     <BrandMark />
                     <div className="brand-text">
                         <span className="brand-name">NPL Trainer</span>
                         <span className="brand-tagline">Spaced repetition</span>
                     </div>
-                </div>
+                </InternalLink>
                 <Navigation variant="sidebar" currentScreen={screen} onNavigate={navigateTo} />
+                <div className="sidebar-footer">{props.status}</div>
             </aside>
             <div className="main-column">
                 <header className="top-bar">
-                    <BrandMark />
-                    <span className="top-bar-title">NPL Trainer</span>
+                    <InternalLink to="/" className="top-bar-brand">
+                        <BrandMark />
+                        <span className="top-bar-title">NPL Trainer</span>
+                    </InternalLink>
+                    {props.status}
                 </header>
-                <main className="main-content">{screenElement}</main>
+                <main className="main-content">
+                    {props.notice}
+                    {screenElement}
+                </main>
             </div>
             <Navigation variant="tab-bar" currentScreen={screen} onNavigate={navigateTo} />
         </div>
