@@ -1,6 +1,6 @@
 import type { Precision, ToolDefinition } from "../content/contentTypes";
 
-export type CardKind = "list" | "keyed" | "next" | "reverse" | "exact" | "reference" | "order" | "groups" | "diagram" | "cloze";
+export type CardKind = "list" | "keyed" | "next" | "reverse" | "exact" | "reference" | "order" | "groups" | "diagram" | "cloze" | "facts";
 
 export interface AnswerItem {
     officialText: string;
@@ -65,9 +65,11 @@ export interface ReferenceCard extends CardBase {
 
 // Ordered reconstruction: the items are shown shuffled and tapped into numbered slots.
 // As the card gets stronger, items from other lists are mixed in and must be left out.
+// A typed card is the stage that follows once that is known: each item is typed into its slot.
 export interface OrderCard extends CardBase {
     kind: "order";
     items: AnswerItem[];
+    typed: boolean;
     reference: string;
     note: string;
     distractorCandidates: AnswerItem[];
@@ -87,11 +89,12 @@ export interface GroupAnswer extends SortingGroupAnswer {
 // Sorting into groups: the items are shown shuffled and dropped into the slots of their group,
 // in order within the group when the group is ordered. ordered says the whole card is in order,
 // numbered on through the groups. Like an order card, it mixes in items from other lists as it
-// gets stronger, and those must be left out.
+// gets stronger, and those must be left out. On a typed card, each item is typed into a slot of its group.
 export interface GroupsCard extends CardBase {
     kind: "groups";
     groups: GroupAnswer[];
     ordered: boolean;
+    typed: boolean;
     reference: string;
     note: string;
     distractorCandidates: AnswerItem[];
@@ -109,12 +112,13 @@ export interface DiagramDetailGroup extends SortingGroupAnswer {
 
 // Diagram reconstruction: each label is typed into its place on a drawing. A grown card also has details:
 // they are shown shuffled and dragged under their labels, and like a groups card it mixes in items from
-// other lists as it gets stronger.
+// other lists as it gets stronger. On a typed card, the details are typed under their labels instead.
 export interface DiagramCard extends CardBase {
     kind: "diagram";
     drawingName: string;
     regions: DiagramRegionAnswer[];
     details: DiagramDetailGroup[];
+    typed: boolean;
     precision: Precision;
     reference: string;
     note: string;
@@ -134,7 +138,30 @@ export interface ClozeCard extends CardBase {
     partLabel: string;
 }
 
-export type StudyCard = ListCard | ExactCard | ReferenceCard | OrderCard | GroupsCard | DiagramCard | ClozeCard;
+// One row of a facts card: its label, such as "Passage" or "What?", always shown, and its answer.
+export interface FactAnswer {
+    label: string;
+    item: AnswerItem;
+    // The fact's own wrong answers, offered first, and other answers to fill up the choices.
+    wrongAnswers: string[];
+    otherAnswers: string[];
+    // The answer's words and the order in which they become blanks on a typed card.
+    words: string[];
+    hidingOrder: number[];
+}
+
+// Facts: a few short answers under fixed labels, in their order, such as a command's passage, what it
+// is, how to do it and its practice. Each answer is chosen among a few. A typed card is the stage that
+// follows once that is known: the words of each answer are filled in, more of them as it gets stronger.
+export interface FactsCard extends CardBase {
+    kind: "facts";
+    facts: FactAnswer[];
+    typed: boolean;
+    reference: string;
+    note: string;
+}
+
+export type StudyCard = ListCard | ExactCard | ReferenceCard | OrderCard | GroupsCard | DiagramCard | ClozeCard | FactsCard;
 
 export interface Deck {
     tools: ToolDefinition[];
@@ -151,10 +178,22 @@ export function isListCard(card: StudyCard): card is ListCard {
 }
 
 // The cards whose items are shown shuffled and placed: order and groups cards, and drawings with details.
+// Their typed stages are not among them: nothing is placed, so nothing from other lists is mixed in.
 export type SortingCard = OrderCard | GroupsCard | DiagramCard;
 
 export function hasSortedItems(card: StudyCard): card is SortingCard {
-    return card.kind === "order" || card.kind === "groups" || (card.kind === "diagram" && card.details.length > 0);
+    if (card.kind === "order" || card.kind === "groups") {
+        return !card.typed;
+    }
+    return card.kind === "diagram" && card.details.length > 0 && !card.typed;
+}
+
+// True for the typed stage of an order, groups, diagram or facts card.
+export function isTypedStage(card: StudyCard): boolean {
+    if (card.kind === "order" || card.kind === "groups" || card.kind === "diagram" || card.kind === "facts") {
+        return card.typed;
+    }
+    return false;
 }
 
 function appendItems(targetItems: AnswerItem[], itemsToAdd: AnswerItem[]): void {
@@ -200,6 +239,13 @@ export function answerItemsOf(card: StudyCard): AnswerItem[] {
         }
         appendItems(regionItems, detailItemsOf(card));
         return regionItems;
+    }
+    if (card.kind === "facts") {
+        const factItems: AnswerItem[] = [];
+        for (let factIndex = 0; factIndex < card.facts.length; factIndex++) {
+            factItems.push(card.facts[factIndex].item);
+        }
+        return factItems;
     }
     return [];
 }

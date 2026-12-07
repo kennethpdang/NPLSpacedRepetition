@@ -1,8 +1,8 @@
 import { hasSortedItems, type StudyCard } from "../cards/cardTypes";
 import type { Grade } from "./gradeTypes";
 
-// Order, groups, cloze cards and drawings with details get harder as they get stronger. Each card
-// keeps a level: Good raises it by one, Hard keeps it, and Again lowers it by one.
+// Order, groups, cloze cards, drawings with details and typed facts cards get harder as they get stronger.
+// Each card keeps a level: Good raises it by one, Hard keeps it, and Again lowers it by one.
 
 // The share of a cloze card's words hidden at each level. Every level hides the words
 // of the level before it and some more, until the whole text is typed from memory.
@@ -20,8 +20,13 @@ export function distractorCountFor(level: number, candidateCount: number): numbe
     return Math.max(0, Math.min(level, MAXIMUM_DISTRACTORS, candidateCount));
 }
 
+// True for the cards whose level hides more of their words: fill-in texts and typed facts cards.
+export function hidesMoreWords(card: StudyCard): boolean {
+    return card.kind === "cloze" || (card.kind === "facts" && card.typed);
+}
+
 export function maximumLevelOf(card: StudyCard): number {
-    if (card.kind === "cloze") {
+    if (hidesMoreWords(card)) {
         return CLOZE_HIDDEN_SHARES.length - 1;
     }
     if (hasSortedItems(card)) {
@@ -52,7 +57,7 @@ function describeDistractors(count: number): string {
 
 // The line shown under the grade that says how the card changes next time.
 export function describeLevelChange(card: StudyCard, levelBefore: number, levelAfter: number): string {
-    if (card.kind === "cloze") {
+    if (hidesMoreWords(card)) {
         const shareBefore = hiddenShareFor(levelBefore);
         const shareAfter = hiddenShareFor(levelAfter);
         if (shareAfter > shareBefore) {

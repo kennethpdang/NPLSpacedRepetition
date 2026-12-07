@@ -20,7 +20,7 @@ interface GroupsCardReviewProps {
 
 // Each group under its heading. A card in order numbers its slots on through the groups; a group in
 // order on its own numbers its slots from 1.
-function buildGroupViews(card: GroupsCard): SortingGroupView[] {
+export function buildGroupViews(card: GroupsCard): SortingGroupView[] {
     const groupViews: SortingGroupView[] = [];
     let cardSlotNumber = 0;
     for (let groupIndex = 0; groupIndex < card.groups.length; groupIndex++) {

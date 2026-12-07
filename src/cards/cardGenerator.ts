@@ -1,4 +1,5 @@
-import type { DiagramExercise, DiagramRegionLine, GroupsExercise, KeyedQuestion, OrderExercise, OutlineLine, PassageText, ToolDefinition } from "../content/contentTypes";
+import type { DiagramExercise, DiagramRegionLine, FactsExercise, GroupsExercise, KeyedQuestion, OrderExercise, OutlineLine, PassageText, ToolDefinition, TypedStage } from "../content/contentTypes";
+import { findFactOptions } from "../content/factOptions";
 import { MAXIMUM_ITEMS_PER_CARD } from "../content/outlineParser";
 import { splitLongSegment, splitPassageWords } from "../matching/exactTextMatcher";
 import { splitChapterAndVerse } from "../matching/referenceMatcher";
@@ -16,6 +17,8 @@ import {
     type DiagramDetailGroup,
     type DiagramRegionAnswer,
     type ExactCard,
+    type FactAnswer,
+    type FactsCard,
     type GroupAnswer,
     type GroupsCard,
     type ListCard,
@@ -39,9 +42,17 @@ const DIAGRAM_CARD_SECONDS_PER_LABEL = 4;
 const DIAGRAM_CARD_SECONDS_PER_DETAIL = 2.5;
 const CLOZE_CARD_BASE_SECONDS = 5;
 const CLOZE_CARD_SECONDS_PER_WORD = 1;
+const FACTS_CARD_BASE_SECONDS = 4;
+const FACTS_CARD_SECONDS_PER_CHOICE = 4;
+const TYPED_CARD_SECONDS_PER_ITEM = 5;
 const CONTEXT_WORD_COUNT = 6;
 const OPENING_WORD_COUNT = 7;
 const MAXIMUM_DISTRACTOR_CANDIDATES = 6;
+
+// What the typed stage of a card adds to the stage before it, read as "it comes back as a new card with …".
+export const TYPED_ITEMS_ADDITION = "each item typed instead of placed";
+export const TYPED_DETAILS_ADDITION = "each detail typed instead of placed";
+export const TYPED_FACTS_ADDITION = "the answers filled in instead of chosen";
 
 interface ReferenceSpec {
     shownText: string;
@@ -267,6 +278,45 @@ function collectKeyedCards(tool: ToolDefinition, keyedQuestion: KeyedQuestion, f
     }
 }
 
+// Makes the given cards the stages of one card that grows, in their order. Each stage after the first
+// says what it adds to the stage before it.
+function chainStages(stageCards: StudyCard[], chainKey: string, addedDescriptions: string[]): void {
+    for (let stageIndex = 0; stageIndex < stageCards.length; stageIndex++) {
+        stageCards[stageIndex].stage = {
+            chainKey: chainKey,
+            stageNumber: stageIndex + 1,
+            stageCount: stageCards.length,
+            addedDescription: stageIndex < addedDescriptions.length ? addedDescriptions[stageIndex] : "",
+        };
+    }
+}
+
+// The prompt of a typed stage: the one its "then type" line gives, or else the block's own.
+function typedPromptOf(typedStage: TypedStage | null, blockPrompt: string): string {
+    if (typedStage === null || typedStage.prompt.length === 0) {
+        return blockPrompt;
+    }
+    return typedStage.prompt;
+}
+
+function createOrderCard(tool: ToolDefinition, orderExercise: OrderExercise, chunk: OutlineLine[], prompt: string, typed: boolean): OrderCard {
+    return {
+        id: buildCardId(typed ? "order-typed" : "order", [tool.name].concat(officialTextsOf(chunk))),
+        kind: "order",
+        toolName: tool.name,
+        prompt: prompt,
+        introductionRank: 0,
+        estimatedSeconds: ORDER_CARD_BASE_SECONDS + (typed ? TYPED_CARD_SECONDS_PER_ITEM : ORDER_CARD_SECONDS_PER_ITEM) * chunk.length,
+        items: toAnswerItems(chunk),
+        typed: typed,
+        reference: orderExercise.reference,
+        note: orderExercise.note,
+        distractorCandidates: [],
+    };
+}
+
+// An order card for each chunk of at most 7 items. With "then type", each grows into a card where the
+// items are typed into their slots.
 function collectOrderCards(tool: ToolDefinition, orderExercise: OrderExercise): OrderCard[] {
     const orderCards: OrderCard[] = [];
     if (orderExercise.items.length < 2) {
@@ -275,18 +325,14 @@ function collectOrderCards(tool: ToolDefinition, orderExercise: OrderExercise): 
     const chunks = chunkLines(orderExercise.items);
     for (let chunkIndex = 0; chunkIndex < chunks.length; chunkIndex++) {
         const chunk = chunks[chunkIndex];
-        orderCards.push({
-            id: buildCardId("order", [tool.name].concat(officialTextsOf(chunk))),
-            kind: "order",
-            toolName: tool.name,
-            prompt: addPartLabel(orderExercise.prompt, chunkIndex, chunks.length),
-            introductionRank: 0,
-            estimatedSeconds: ORDER_CARD_BASE_SECONDS + ORDER_CARD_SECONDS_PER_ITEM * chunk.length,
-            items: toAnswerItems(chunk),
-            reference: orderExercise.reference,
-            note: orderExercise.note,
-            distractorCandidates: [],
-        });
+        const placedCard = createOrderCard(tool, orderExercise, chunk, addPartLabel(orderExercise.prompt, chunkIndex, chunks.length), false);
+        orderCards.push(placedCard);
+        if (orderExercise.typedStage !== null) {
+            const typedPrompt = addPartLabel(typedPromptOf(orderExercise.typedStage, orderExercise.prompt), chunkIndex, chunks.length);
+            const typedCard = createOrderCard(tool, orderExercise, chunk, typedPrompt, true);
+            orderCards.push(typedCard);
+            chainStages([placedCard, typedCard], `${tool.fileName}:${orderExercise.lineNumber}:${chunkIndex}`, ["", TYPED_ITEMS_ADDITION]);
+        }
     }
     return orderCards;
 }
@@ -320,21 +366,31 @@ function collectGroupsCards(tool: ToolDefinition, groupsExercise: GroupsExercise
     if (!groupsExercise.ordered) {
         identityParts.sort();
     }
-    return [
-        {
-            id: buildCardId("groups", [tool.name, groupsExercise.ordered ? "in order" : "any order"].concat(identityParts)),
-            kind: "groups",
-            toolName: tool.name,
-            prompt: groupsExercise.prompt,
-            introductionRank: 0,
-            estimatedSeconds: GROUPS_CARD_BASE_SECONDS + GROUPS_CARD_SECONDS_PER_ITEM * itemCount,
-            groups: groups,
-            ordered: groupsExercise.ordered,
-            reference: groupsExercise.reference,
-            note: groupsExercise.note,
-            distractorCandidates: [],
-        },
-    ];
+    const identity = [tool.name, groupsExercise.ordered ? "in order" : "any order"].concat(identityParts);
+    const placedCard = createGroupsCard(tool, groupsExercise, groups, identity, itemCount, false);
+    if (groupsExercise.typedStage === null) {
+        return [placedCard];
+    }
+    const typedCard = createGroupsCard(tool, groupsExercise, groups, identity, itemCount, true);
+    chainStages([placedCard, typedCard], `${tool.fileName}:${groupsExercise.lineNumber}`, ["", TYPED_ITEMS_ADDITION]);
+    return [placedCard, typedCard];
+}
+
+function createGroupsCard(tool: ToolDefinition, groupsExercise: GroupsExercise, groups: GroupAnswer[], identity: string[], itemCount: number, typed: boolean): GroupsCard {
+    return {
+        id: buildCardId(typed ? "groups-typed" : "groups", identity),
+        kind: "groups",
+        toolName: tool.name,
+        prompt: typed ? typedPromptOf(groupsExercise.typedStage, groupsExercise.prompt) : groupsExercise.prompt,
+        introductionRank: 0,
+        estimatedSeconds: GROUPS_CARD_BASE_SECONDS + (typed ? TYPED_CARD_SECONDS_PER_ITEM : GROUPS_CARD_SECONDS_PER_ITEM) * itemCount,
+        groups: groups,
+        ordered: groupsExercise.ordered,
+        typed: typed,
+        reference: groupsExercise.reference,
+        note: groupsExercise.note,
+        distractorCandidates: [],
+    };
 }
 
 function toRegionAnswers(regionLines: DiagramRegionLine[]): DiagramRegionAnswer[] {
@@ -412,30 +468,35 @@ function describeAddition(addedLabelCount: number, detailCount: number, detailLa
     return additions.join(" and ");
 }
 
-function createDiagramCard(tool: ToolDefinition, diagramExercise: DiagramExercise, regions: DiagramRegionAnswer[], details: DiagramDetailGroup[], stage: CardStage | undefined): DiagramCard {
+function describeDiagramPrompt(diagramExercise: DiagramExercise, detailCount: number, typed: boolean): string {
+    if (typed) {
+        return typedPromptOf(diagramExercise.typedStage, `${diagramExercise.prompt}, then type each detail under its label`);
+    }
+    return detailCount > 0 ? `${diagramExercise.prompt}, then put each detail under its label` : diagramExercise.prompt;
+}
+
+function createDiagramCard(tool: ToolDefinition, diagramExercise: DiagramExercise, regions: DiagramRegionAnswer[], details: DiagramDetailGroup[], typed: boolean): DiagramCard {
     let detailCount = 0;
     for (let groupIndex = 0; groupIndex < details.length; groupIndex++) {
         detailCount += details[groupIndex].items.length;
     }
-    const diagramCard: DiagramCard = {
-        id: buildCardId("diagram", [tool.name, diagramExercise.drawingName].concat(diagramIdentityParts(regions, details))),
+    const secondsPerDetail = typed ? TYPED_CARD_SECONDS_PER_ITEM : DIAGRAM_CARD_SECONDS_PER_DETAIL;
+    return {
+        id: buildCardId(typed ? "diagram-typed" : "diagram", [tool.name, diagramExercise.drawingName].concat(diagramIdentityParts(regions, details))),
         kind: "diagram",
         toolName: tool.name,
-        prompt: detailCount > 0 ? `${diagramExercise.prompt}, then put each detail under its label` : diagramExercise.prompt,
+        prompt: describeDiagramPrompt(diagramExercise, detailCount, typed),
         introductionRank: 0,
-        estimatedSeconds: DIAGRAM_CARD_BASE_SECONDS + DIAGRAM_CARD_SECONDS_PER_LABEL * regions.length + DIAGRAM_CARD_SECONDS_PER_DETAIL * detailCount,
+        estimatedSeconds: DIAGRAM_CARD_BASE_SECONDS + DIAGRAM_CARD_SECONDS_PER_LABEL * regions.length + secondsPerDetail * detailCount,
         drawingName: diagramExercise.drawingName,
         regions: regions,
         details: details,
+        typed: typed,
         precision: diagramExercise.precision,
         reference: diagramExercise.reference,
         note: diagramExercise.note,
         distractorCandidates: [],
     };
-    if (stage !== undefined) {
-        diagramCard.stage = stage;
-    }
-    return diagramCard;
 }
 
 // The most one stage of a growing drawing adds to the stage before it, labels and details together:
@@ -511,7 +572,7 @@ function describeStageAddition(stageAdditions: LabelAddition[], labelCount: numb
 // A drawing is one card. When its labels have lines indented under them, the card grows: stage 1 has the
 // labels, and each later stage asks for everything of the stage before it and adds what is indented under
 // a few more labels, at most MAXIMUM_ADDITIONS_PER_STAGE at a time: the places added under them, to label
-// too, and their details, to put under them.
+// too, and their details, to put under them. With "then type", a last stage asks for every detail typed.
 function collectDiagramCards(tool: ToolDefinition, diagramExercise: DiagramExercise): DiagramCard[] {
     const firstStageLines: DiagramRegionLine[] = [];
     for (let regionIndex = 0; regionIndex < diagramExercise.regions.length; regionIndex++) {
@@ -523,19 +584,8 @@ function collectDiagramCards(tool: ToolDefinition, diagramExercise: DiagramExerc
         return [];
     }
     const laterStages = splitIntoStages(findLabelAdditions(diagramExercise, firstStageLines));
-    if (laterStages.length === 0) {
-        return [createDiagramCard(tool, diagramExercise, toRegionAnswers(firstStageLines), [], undefined)];
-    }
-    const chainKey = `${tool.fileName}:${diagramExercise.lineNumber}`;
-    const stageCount = laterStages.length + 1;
-    const stageCards: DiagramCard[] = [
-        createDiagramCard(tool, diagramExercise, toRegionAnswers(firstStageLines), [], {
-            chainKey: chainKey,
-            stageNumber: 1,
-            stageCount: stageCount,
-            addedDescription: "",
-        }),
-    ];
+    const stageCards: DiagramCard[] = [createDiagramCard(tool, diagramExercise, toRegionAnswers(firstStageLines), [], false)];
+    const addedDescriptions: string[] = [""];
     const grownLabelKeys = new Set<string>();
     for (let stageIndex = 0; stageIndex < laterStages.length; stageIndex++) {
         const stageAdditions = laterStages[stageIndex];
@@ -553,14 +603,76 @@ function collectDiagramCards(tool: ToolDefinition, diagramExercise: DiagramExerc
                 grownLabelLines.push(regionLine);
             }
         }
-        stageCards.push(createDiagramCard(tool, diagramExercise, toRegionAnswers(stageRegionLines), toDetailGroups(grownLabelLines), {
-            chainKey: chainKey,
-            stageNumber: stageIndex + 2,
-            stageCount: stageCount,
-            addedDescription: describeStageAddition(stageAdditions, firstStageLines.length),
-        }));
+        stageCards.push(createDiagramCard(tool, diagramExercise, toRegionAnswers(stageRegionLines), toDetailGroups(grownLabelLines), false));
+        addedDescriptions.push(describeStageAddition(stageAdditions, firstStageLines.length));
+    }
+    const lastStageCard = stageCards[stageCards.length - 1];
+    if (diagramExercise.typedStage !== null && lastStageCard.details.length > 0) {
+        stageCards.push(createDiagramCard(tool, diagramExercise, lastStageCard.regions, lastStageCard.details, true));
+        addedDescriptions.push(TYPED_DETAILS_ADDITION);
+    }
+    if (stageCards.length > 1) {
+        chainStages(stageCards, `${tool.fileName}:${diagramExercise.lineNumber}`, addedDescriptions);
     }
     return stageCards;
+}
+
+// Each fact with what it can be confused with, and the order in which its words become blanks.
+function toFactAnswers(tool: ToolDefinition, factsExercise: FactsExercise): FactAnswer[] {
+    const factAnswers: FactAnswer[] = [];
+    for (let factIndex = 0; factIndex < factsExercise.facts.length; factIndex++) {
+        const fact = factsExercise.facts[factIndex];
+        const options = findFactOptions(tool, factsExercise, factIndex);
+        const words = splitPassageWords(fact.answer.officialText);
+        factAnswers.push({
+            label: fact.label,
+            item: toAnswerItem(fact.answer),
+            wrongAnswers: options.wrongAnswers,
+            otherAnswers: options.otherAnswers,
+            words: words,
+            hidingOrder: buildHidingOrder(words, `${fact.label} ${fact.answer.officialText}`),
+        });
+    }
+    return factAnswers;
+}
+
+// A facts card is known by its labels and answers, in order. Its prompt, notes and wrong answers can
+// change without starting it over.
+function createFactsCard(tool: ToolDefinition, factsExercise: FactsExercise, factAnswers: FactAnswer[], typed: boolean): FactsCard {
+    const identityParts: string[] = [tool.name];
+    let wordCount = 0;
+    for (let factIndex = 0; factIndex < factAnswers.length; factIndex++) {
+        identityParts.push(`${factAnswers[factIndex].label} ${factAnswers[factIndex].item.officialText}`);
+        wordCount += factAnswers[factIndex].words.length;
+    }
+    return {
+        id: buildCardId(typed ? "facts-typed" : "facts", identityParts),
+        kind: "facts",
+        toolName: tool.name,
+        prompt: typed ? typedPromptOf(factsExercise.typedStage, factsExercise.prompt) : factsExercise.prompt,
+        introductionRank: 0,
+        estimatedSeconds: typed ? CLOZE_CARD_BASE_SECONDS + CLOZE_CARD_SECONDS_PER_WORD * wordCount : FACTS_CARD_BASE_SECONDS + FACTS_CARD_SECONDS_PER_CHOICE * factAnswers.length,
+        facts: factAnswers,
+        typed: typed,
+        reference: factsExercise.reference,
+        note: factsExercise.note,
+    };
+}
+
+// A facts card asks for each answer by choosing it among a few. With "then type", once that is known it
+// grows into a card where the words of each answer are filled in.
+function collectFactsCards(tool: ToolDefinition, factsExercise: FactsExercise): FactsCard[] {
+    if (factsExercise.facts.length === 0) {
+        return [];
+    }
+    const factAnswers = toFactAnswers(tool, factsExercise);
+    const chosenCard = createFactsCard(tool, factsExercise, factAnswers, false);
+    if (factsExercise.typedStage === null) {
+        return [chosenCard];
+    }
+    const typedCard = createFactsCard(tool, factsExercise, factAnswers, true);
+    chainStages([chosenCard, typedCard], `${tool.fileName}:${factsExercise.lineNumber}`, ["", TYPED_FACTS_ADDITION]);
+    return [chosenCard, typedCard];
 }
 
 function lastWords(text: string, wordCount: number): string {
@@ -749,6 +861,10 @@ function collectExerciseBlocks(tool: ToolDefinition, referenceSpecs: ReferenceSp
         const diagramExercise = tool.diagramExercises[diagramIndex];
         exerciseBlocks.push({ lineNumber: diagramExercise.lineNumber, cards: collectDiagramCards(tool, diagramExercise) });
     }
+    for (let factsIndex = 0; factsIndex < tool.factsExercises.length; factsIndex++) {
+        const factsExercise = tool.factsExercises[factsIndex];
+        exerciseBlocks.push({ lineNumber: factsExercise.lineNumber, cards: collectFactsCards(tool, factsExercise) });
+    }
     for (let clozeIndex = 0; clozeIndex < tool.clozeTexts.length; clozeIndex++) {
         const passage = tool.clozeTexts[clozeIndex];
         exerciseBlocks.push({ lineNumber: passage.lineNumber, cards: collectClozeCards(tool, passage) });
@@ -763,8 +879,8 @@ function collectExerciseBlocks(tool: ToolDefinition, referenceSpecs: ReferenceSp
     return exerciseBlocks;
 }
 
-// Cards come out in the order they are introduced: the exercise blocks (order, groups, diagram,
-// cloze and exact) in the order they appear in the file. Only with "@options flashcards" do the typed
+// Cards come out in the order they are introduced: the exercise blocks (order, groups, diagram, facts,
+// cloze and exact) in the order they appear in the file, each stage of a card that grows after the one before it. Only with "@options flashcards" do the typed
 // flashcards follow: the outline from the top, keyed questions, extra cards and reference cards.
 export function generateCardsForTool(tool: ToolDefinition): StudyCard[] {
     const referenceSpecs: ReferenceSpec[] = [];

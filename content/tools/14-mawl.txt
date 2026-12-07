@@ -8,3 +8,4 @@ order: MAWL: put the four steps in order
     Assist {note: You do, I help.}
     Watch {note: You do, I watch.}
     Launch {note: You do, and pass it on to someone else. Also called Leave.}
+then type: MAWL: type the four steps in order

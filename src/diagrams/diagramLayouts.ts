@@ -355,6 +355,52 @@ const RIGHT_HAND_LAYOUT: DiagramLayout = {
     anchors: buildHandAnchors(false),
 };
 
+// The Four Responses as a traffic light: the red, yellow and green lights, and lower on its pole a sign
+// with a cross for someone who already believes. Each label sits to the right of its light or sign, and
+// stops growing above the next one.
+export const TRAFFIC_LIGHT_CENTER_X = 88;
+export const TRAFFIC_LAMP_CENTER_YS = [60, 150, 240];
+export const TRAFFIC_SIGN_CENTER_Y = 350;
+export const TRAFFIC_LABEL_LEFT_X = 184;
+const TRAFFIC_LABEL_CENTER_X = 312;
+const TRAFFIC_PLACES = [
+    { regionKey: "red", description: "the red light, at the top", detailHeading: "Red light", centerY: TRAFFIC_LAMP_CENTER_YS[0], growthLimitY: 118 },
+    { regionKey: "yellow", description: "the yellow light, in the middle", detailHeading: "Yellow light", centerY: TRAFFIC_LAMP_CENTER_YS[1], growthLimitY: 208 },
+    { regionKey: "green", description: "the green light, at the bottom", detailHeading: "Green light", centerY: TRAFFIC_LAMP_CENTER_YS[2], growthLimitY: 312 },
+    { regionKey: "believer", description: "the sign with a cross, on the pole", detailHeading: "The cross", centerY: TRAFFIC_SIGN_CENTER_Y, growthLimitY: undefined },
+];
+
+function buildTrafficLightAnchors(): RegionAnchor[] {
+    const anchors: RegionAnchor[] = [];
+    for (let placeIndex = 0; placeIndex < TRAFFIC_PLACES.length; placeIndex++) {
+        const place = TRAFFIC_PLACES[placeIndex];
+        const anchor: RegionAnchor = {
+            regionKey: place.regionKey,
+            description: place.description,
+            detailHeading: place.detailHeading,
+            centerX: TRAFFIC_LABEL_CENTER_X,
+            centerY: place.centerY,
+            width: 2 * (TRAFFIC_LABEL_CENTER_X - TRAFFIC_LABEL_LEFT_X),
+            labelWidth: 2 * (TRAFFIC_LABEL_CENTER_X - TRAFFIC_LABEL_LEFT_X),
+            captionOffsetY: -30,
+        };
+        if (place.growthLimitY !== undefined) {
+            anchor.growthLimitY = place.growthLimitY;
+        }
+        anchors.push(anchor);
+    }
+    return anchors;
+}
+
+const TRAFFIC_LIGHT_LAYOUT: DiagramLayout = {
+    drawingName: "traffic-light",
+    title: "Four Responses",
+    viewBoxWidth: 480,
+    viewBoxHeight: 420,
+    bands: singleBand(420),
+    anchors: buildTrafficLightAnchors(),
+};
+
 const DIAGRAM_LAYOUTS: DiagramLayout[] = [
     FOUR_FIELDS_LAYOUT,
     THREE_CIRCLES_LAYOUT,
@@ -366,6 +412,7 @@ const DIAGRAM_LAYOUTS: DiagramLayout[] = [
     COMMANDS_OF_CHRIST_LAYOUT,
     LEFT_HAND_LAYOUT,
     RIGHT_HAND_LAYOUT,
+    TRAFFIC_LIGHT_LAYOUT,
 ];
 
 export function listDiagramLayouts(): DiagramLayout[] {

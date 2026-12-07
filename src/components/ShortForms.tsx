@@ -18,6 +18,28 @@ function toIndentedLines(multilineText: string): string[] {
     return indentedLines;
 }
 
+interface ThenTypeCheckboxProps {
+    checked: boolean;
+    onChange: (checked: boolean) => void;
+    text: string;
+}
+
+// Adds "then type" after the block: once its card is known, it grows into a card typed from memory.
+function ThenTypeCheckbox(props: ThenTypeCheckboxProps) {
+    return (
+        <label className="checkbox-label">
+            <input type="checkbox" checked={props.checked} onChange={(changeEvent) => {
+                props.onChange(changeEvent.target.checked);
+            }} />
+            {props.text}
+        </label>
+    );
+}
+
+function thenTypeLine(isChecked: boolean): string {
+    return isChecked ? "\nthen type" : "";
+}
+
 // The short form for a keyed question: the question, then one answer item per line.
 export function KeyedQuestionForm(props: ShortFormProps) {
     const [question, setQuestion] = useState("");
@@ -77,6 +99,7 @@ export function ExactTextForm(props: ShortFormProps) {
 export function OrderForm(props: ShortFormProps) {
     const [prompt, setPrompt] = useState("");
     const [items, setItems] = useState("");
+    const [thenType, setThenType] = useState(false);
     const itemLines = toIndentedLines(items);
     const canAdd = prompt.trim().length > 0 && itemLines.length >= 2;
 
@@ -85,10 +108,12 @@ export function OrderForm(props: ShortFormProps) {
             <h3>Add an order exercise</h3>
             <AutoGrowTextArea singleLine value={prompt} placeholder="Prompt, such as SWORD: put the four questions in order" onValueChange={setPrompt} />
             <AutoGrowTextArea rows={4} value={items} placeholder={"The items in their correct order, one per line, at most 7."} onValueChange={setItems} />
+            <ThenTypeCheckbox checked={thenType} onChange={setThenType} text="Once it is known, type the items instead of tapping them" />
             <button type="button" className="secondary-button" disabled={!canAdd} onClick={() => {
-                props.onAppend(`order: ${prompt.trim()}\n${itemLines.join("\n")}`);
+                props.onAppend(`order: ${prompt.trim()}\n${itemLines.join("\n")}${thenTypeLine(thenType)}`);
                 setPrompt("");
                 setItems("");
+                setThenType(false);
             }}>Add order exercise</button>
         </div>
     );
@@ -137,6 +162,7 @@ export function GroupsForm(props: ShortFormProps) {
     const [prompt, setPrompt] = useState("");
     const [groupsText, setGroupsText] = useState("");
     const [isOrdered, setIsOrdered] = useState(false);
+    const [thenType, setThenType] = useState(false);
     const groupLines = toGroupLines(groupsText);
     const canAdd = prompt.trim().length > 0 && countGroupHeadings(groupLines) >= 2;
 
@@ -151,12 +177,14 @@ export function GroupsForm(props: ShortFormProps) {
                 }} />
                 The order within each group counts
             </label>
+            <ThenTypeCheckbox checked={thenType} onChange={setThenType} text="Once it is known, type the items instead of dragging them" />
             <button type="button" className="secondary-button" disabled={!canAdd} onClick={() => {
                 const orderedText = isOrdered ? " (ordered)" : "";
-                props.onAppend(`groups: ${prompt.trim()}${orderedText}\n${groupLines.join("\n")}`);
+                props.onAppend(`groups: ${prompt.trim()}${orderedText}\n${groupLines.join("\n")}${thenTypeLine(thenType)}`);
                 setPrompt("");
                 setGroupsText("");
                 setIsOrdered(false);
+                setThenType(false);
             }}>Add groups exercise</button>
         </div>
     );
@@ -209,6 +237,31 @@ export function DiagramForm(props: ShortFormProps) {
                 setPrompt("");
                 setLabels({});
             }}>Add diagram</button>
+        </div>
+    );
+}
+
+// The short form for facts: a prompt, then one fact per line, its label, a colon and its answer. Each answer
+// is chosen among the other answers under the same label, or among its own {wrong: …} answers.
+export function FactsForm(props: ShortFormProps) {
+    const [prompt, setPrompt] = useState("");
+    const [facts, setFacts] = useState("");
+    const [thenType, setThenType] = useState(true);
+    const factLines = toIndentedLines(facts);
+    const canAdd = prompt.trim().length > 0 && factLines.length > 0;
+
+    return (
+        <div className="short-form">
+            <h3>Add facts to choose</h3>
+            <AutoGrowTextArea singleLine value={prompt} placeholder="Prompt, such as Commands of Christ 2: Pray" onValueChange={setPrompt} />
+            <AutoGrowTextArea rows={4} value={facts} placeholder={"One fact per line, at most 7: its label, a colon, then its answer.\nPassage: Luke 11:1-13\nWhat? Conversation with God. {wrong: A list of requests | A ritual}"} onValueChange={setFacts} />
+            <ThenTypeCheckbox checked={thenType} onChange={setThenType} text="Once it is known, fill in the answers instead of choosing them" />
+            <button type="button" className="secondary-button" disabled={!canAdd} onClick={() => {
+                props.onAppend(`facts: ${prompt.trim()}\n${factLines.join("\n")}${thenTypeLine(thenType)}`);
+                setPrompt("");
+                setFacts("");
+                setThenType(true);
+            }}>Add facts</button>
         </div>
     );
 }

@@ -14,6 +14,10 @@ import {
     HAND_VIEW_BOX_WIDTH,
     IDENTITY_COLUMN_CENTERS,
     IDENTITY_ICON_CENTER_Y,
+    TRAFFIC_LABEL_LEFT_X,
+    TRAFFIC_LAMP_CENTER_YS,
+    TRAFFIC_LIGHT_CENTER_X,
+    TRAFFIC_SIGN_CENTER_Y,
 } from "../diagrams/diagramLayouts";
 
 // Colours come from CSS classes (diagram-ink-fill, diagram-soil-stroke and so on), so the drawings follow the theme.
@@ -753,6 +757,31 @@ function HandArt(props: HandArtProps) {
     );
 }
 
+const TRAFFIC_LAMP_RADIUS = 34;
+const TRAFFIC_LAMP_CLASSES = ["diagram-lamp red", "diagram-lamp yellow", "diagram-lamp green"];
+
+// The Four Responses: a traffic light with its red, yellow and green lights, and lower on its pole a sign
+// with a cross for someone who already believes. A short line leads from each to its label.
+function TrafficLightArt() {
+    const centerX = TRAFFIC_LIGHT_CENTER_X;
+    const shapes = [];
+    shapes.push(<rect key="pole" x={centerX - 8} y={284} width={16} height={126} rx={3} className="diagram-traffic-pole" />);
+    shapes.push(<rect key="base" x={centerX - 30} y={404} width={60} height={12} rx={4} className="diagram-traffic-pole" />);
+    shapes.push(<rect key="housing" x={centerX - 52} y={12} width={104} height={276} rx={26} className="diagram-traffic-housing" />);
+    const leaderStartX = centerX + TRAFFIC_LAMP_RADIUS + 8;
+    for (let lampIndex = 0; lampIndex < TRAFFIC_LAMP_CENTER_YS.length; lampIndex++) {
+        const lampY = TRAFFIC_LAMP_CENTER_YS[lampIndex];
+        shapes.push(<circle key={`lamp-${lampIndex}`} cx={centerX} cy={lampY} r={TRAFFIC_LAMP_RADIUS} className={TRAFFIC_LAMP_CLASSES[lampIndex]} />);
+        shapes.push(<line key={`leader-${lampIndex}`} x1={leaderStartX} y1={lampY} x2={TRAFFIC_LABEL_LEFT_X - 10} y2={lampY} className="diagram-leader" />);
+    }
+    const signY = TRAFFIC_SIGN_CENTER_Y;
+    shapes.push(<circle key="sign" cx={centerX} cy={signY} r={TRAFFIC_LAMP_RADIUS} className="diagram-believer-sign" />);
+    shapes.push(<line key="cross-upright" x1={centerX} y1={signY - 21} x2={centerX} y2={signY + 21} className="diagram-believer-cross" />);
+    shapes.push(<line key="cross-beam" x1={centerX - 14} y1={signY - 8} x2={centerX + 14} y2={signY - 8} className="diagram-believer-cross" />);
+    shapes.push(<line key="leader-sign" x1={leaderStartX} y1={signY} x2={TRAFFIC_LABEL_LEFT_X - 10} y2={signY} className="diagram-leader" />);
+    return <g>{shapes}</g>;
+}
+
 interface DiagramArtProps {
     drawingName: string;
     usedRegionKeys: Set<string>;
@@ -789,6 +818,9 @@ export const DiagramArt = memo(function DiagramArt(props: DiagramArtProps) {
     }
     if (props.drawingName === "right-hand") {
         return <HandArt isLeftHand={false} palmWords={["MATURE", "CHURCH"]} />;
+    }
+    if (props.drawingName === "traffic-light") {
+        return <TrafficLightArt />;
     }
     return null;
 });

@@ -81,11 +81,11 @@ function placeByTexts(card: OrderCard, placedTexts: string[]): number[] {
 }
 
 describe("the starter deck", () => {
-    it("has no typed flashcards, only order, groups, diagram and fill-in exercises", () => {
+    it("has no typed flashcards, only order, groups, diagram, facts and fill-in exercises", () => {
         for (let cardIndex = 0; cardIndex < starterDeck.cards.length; cardIndex++) {
             const card = starterDeck.cards[cardIndex];
             expect(isListCard(card), card.prompt).toBe(false);
-            expect(["order", "groups", "diagram", "cloze"]).toContain(card.kind);
+            expect(["order", "groups", "diagram", "facts", "cloze"]).toContain(card.kind);
         }
     });
 
@@ -101,6 +101,7 @@ describe("the starter deck", () => {
             "Four Fields": "four-fields",
             "15-second testimony": "testimony",
             "3 Circles": "three-circles",
+            "Four Responses": "traffic-light",
             "Elder Burger": "elder-burger",
             "Identity": "identity",
             "SWORD": "sword",
@@ -145,27 +146,9 @@ describe("ordered reconstruction", () => {
         expect(gradeOrder(placeByTexts(card, ["Look Forward", "Look Up", "Look Back"]), 3).grade).toBe("again");
     });
 
-    it("puts the Commands of Christ in the order of the card, each with its passage", () => {
-        const card = findOrderCard("Commands of Christ");
-        expect(textsOf(card.items)).toEqual(["Surrender", "Pray", "Follow and fish", "Baptize", "Love", "Lord's Supper", "Live as church"]);
-        const references: string[] = [];
-        for (let itemIndex = 0; itemIndex < card.items.length; itemIndex++) {
-            references.push(card.items[itemIndex].reference);
-        }
-        expect(references).toEqual([
-            "Mark 8:31-38",
-            "Luke 11:1-13",
-            "Mark 1:14-20",
-            "Acts 8:26-40; Matthew 28:18-20",
-            "Luke 10:25-37; John 14:15",
-            "1 Corinthians 11:23-34",
-            "Acts 2:36-47",
-        ]);
-        expect(card.items[0].note).toContain("Set 1 stop/start goal for this week");
-    });
-
     it("counts an item moved to the wrong place as one mistake, not one for every item it pushed along", () => {
-        const card = findOrderCard("Commands of Christ");
+        const card = findOrderCard("3 Circles: put the seven steps in drawing order");
+        expect(card.items.length).toBe(7);
         const placedTexts = [card.items[card.items.length - 1].officialText];
         for (let itemIndex = 0; itemIndex < card.items.length - 1; itemIndex++) {
             placedTexts.push(card.items[itemIndex].officialText);

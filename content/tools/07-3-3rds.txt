@@ -17,3 +17,4 @@ groups: 3/3rds: put each part of the gathering in its third (ordered)
     Look forward
         Set goals {note: How will you obey this week, and who will you share it with?}
         Commission and pray | commission | pray {note: Pray over each other and send everyone out.}
+then type: 3/3rds: type each part of the gathering in its third, in order

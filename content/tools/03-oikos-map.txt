@@ -10,6 +10,7 @@ order: Oikos Map: put the six steps to draw it in order {ref: Mark 5:19}
     Mark who is far from God {note: Mark each person as a believer, not yet a believer, or not sure.}
     Pray for them {note: Ask God to prepare them and to show you a person of peace.}
     Share with them {note: Share your story and the gospel, starting with those who are open.}
+then type: Oikos Map: type the six steps to draw it, in order
 
 # The outline and keyed question below make no cards for now.
 # Add the line "@options flashcards" above to practise them as typed flashcards.

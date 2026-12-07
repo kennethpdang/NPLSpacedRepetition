@@ -63,7 +63,8 @@ describe("sorting into groups", () => {
         }
         expect(headings).toEqual(["Look back", "Look up", "Look forward"]);
         expect(itemCounts).toEqual([4, 4, 2]);
-        expect(starterDeck.cardsByTool["3/3rds"].length).toBe(1);
+        // Once it is known, the card grows into one where each part is typed into its third.
+        expect(starterDeck.cardsByTool["3/3rds"].length).toBe(2);
     });
 
     it("grades the 3/3rds card: in its third and in order", () => {
@@ -189,7 +190,8 @@ describe("the reworked testimony and 3 Circles", () => {
         }
         expect(regionKeys).toEqual(["intro", "before", "met", "after", "question"]);
         expect(card.regions[4].item.officialText).toBe("Do you have a story like that?");
-        expect(starterDeck.cardsByTool["15-second testimony"].length).toBe(2);
+        // The drawing asks everything the frame's fill-in text did, so the drawing is the only card.
+        expect(starterDeck.cardsByTool["15-second testimony"].length).toBe(1);
     });
 
     it("turns your own five words into a testimony card", () => {

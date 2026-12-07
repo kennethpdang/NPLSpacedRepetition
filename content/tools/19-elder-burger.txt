@@ -18,6 +18,7 @@ order: Appoint Elders: put the four steps in order
     Go through this study with potential elders
     Go through this study with the church
     Apostolic leaders or other elders lead the church to affirm the new elders
+then type: Appoint Elders: type the four steps in order
 
 # The keyed question below makes no cards for now.
 # Add the line "@options flashcards" above to practise it as a typed flashcard.

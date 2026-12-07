@@ -4,12 +4,16 @@ import { ClozeCardReview } from "../components/ClozeCardReview";
 import { DiagramCardReview } from "../components/DiagramCardReview";
 import { DiagramDetailsCardReview } from "../components/DiagramDetailsCardReview";
 import { ExactCardReview } from "../components/ExactCardReview";
+import { FactsCardReview } from "../components/FactsCardReview";
 import { GroupsCardReview } from "../components/GroupsCardReview";
 import type { VerdictDetails } from "../components/GradeVerdict";
 import { ListCardReview } from "../components/ListCardReview";
 import { OrderCardReview } from "../components/OrderCardReview";
 import { ReferenceCardReview } from "../components/ReferenceCardReview";
 import { StudyView } from "../components/StudyView";
+import { TypedDiagramDetailsCardReview } from "../components/TypedDiagramDetailsCardReview";
+import { TypedGroupsCardReview } from "../components/TypedGroupsCardReview";
+import { TypedOrderCardReview } from "../components/TypedOrderCardReview";
 import type { CardCorrections } from "../matching/listMatcher";
 import { becomesKnownWith, describeGrowth } from "../scheduling/cardStages";
 import { applyGrade, describeInterval } from "../scheduling/fsrsScheduler";
@@ -34,16 +38,19 @@ function isToolConfirmed(deck: Deck, userData: UserData, toolName: string): bool
 
 function cardTypeLabel(card: StudyCard): string {
     if (card.kind === "order") {
-        return "Order";
+        return card.typed ? "Type in order" : "Order";
     }
     if (card.kind === "groups") {
-        return "Sort";
+        return card.typed ? "Type and sort" : "Sort";
     }
     if (card.kind === "diagram") {
         return "Diagram";
     }
     if (card.kind === "cloze") {
         return "Fill in";
+    }
+    if (card.kind === "facts") {
+        return card.typed ? "Fill in" : "Choose";
     }
     if (card.kind === "reference") {
         return "Reference";
@@ -140,10 +147,27 @@ export function ReviewScreen(props: ReviewScreenProps) {
         cardBody = <StudyView key={`study-${currentIndex}`} card={card} onReady={() => {
             setStudyFinished(true);
         }} />;
+    } else if (card.kind === "order" && card.typed) {
+        cardBody = <TypedOrderCardReview key={`review-${currentIndex}`} card={card} verdictFor={verdictFor} onContinue={handleContinue} />;
     } else if (card.kind === "order") {
         cardBody = <OrderCardReview key={`review-${currentIndex}`} card={card} exerciseLevel={exerciseLevel} verdictFor={verdictFor} onContinue={handleContinue} />;
+    } else if (card.kind === "groups" && card.typed) {
+        cardBody = <TypedGroupsCardReview key={`review-${currentIndex}`} card={card} verdictFor={verdictFor} onContinue={handleContinue} />;
     } else if (card.kind === "groups") {
         cardBody = <GroupsCardReview key={`review-${currentIndex}`} card={card} exerciseLevel={exerciseLevel} verdictFor={verdictFor} onContinue={handleContinue} />;
+    } else if (card.kind === "diagram" && card.details.length > 0 && card.typed) {
+        cardBody = (
+            <TypedDiagramDetailsCardReview
+                key={`review-${currentIndex}`}
+                card={card}
+                corrections={corrections}
+                onCorrectionsChange={(updatedCorrections) => {
+                    props.onCorrectionsChange(card.id, updatedCorrections);
+                }}
+                verdictFor={verdictFor}
+                onContinue={handleContinue}
+            />
+        );
     } else if (card.kind === "diagram" && card.details.length > 0) {
         cardBody = (
             <DiagramDetailsCardReview
@@ -173,6 +197,8 @@ export function ReviewScreen(props: ReviewScreenProps) {
         );
     } else if (card.kind === "cloze") {
         cardBody = <ClozeCardReview key={`review-${currentIndex}`} card={card} exerciseLevel={exerciseLevel} verdictFor={verdictFor} onContinue={handleContinue} />;
+    } else if (card.kind === "facts") {
+        cardBody = <FactsCardReview key={`review-${currentIndex}`} card={card} exerciseLevel={exerciseLevel} verdictFor={verdictFor} onContinue={handleContinue} />;
     } else if (isListCard(card)) {
         cardBody = (
             <ListCardReview

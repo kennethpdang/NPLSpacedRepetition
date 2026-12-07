@@ -8,3 +8,4 @@ order: Four Phases of Multiplication: put all 4 in order
     Movement
     Formalizing
     Institutional
+then type: Four Phases of Multiplication: type all 4 in order

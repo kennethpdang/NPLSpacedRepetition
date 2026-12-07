@@ -3,6 +3,7 @@ import { isListCard, type AnswerItem, type StudyCard } from "../cards/cardTypes"
 import { AnswerItemList } from "./AnswerItemList";
 import { DiagramBoard } from "./DiagramBoard";
 import { detailAnswerGroups } from "./diagramDetailHeadings";
+import { FactAnswerTable } from "./FactsCardReview";
 import { GroupAnswerList } from "./GroupAnswerList";
 import { correctAnswerText } from "./ReferenceCardReview";
 import { useEnterKey } from "./useEnterKey";
@@ -84,6 +85,14 @@ export function StudyView(props: StudyViewProps) {
         answerElement = <p className="reference-answer">{correctAnswerText(card)}</p>;
     } else if (card.kind === "cloze") {
         answerElement = renderPassage(card.contextBefore, card.text, card.passageReference);
+    } else if (card.kind === "facts") {
+        answerElement = (
+            <div className="facts-card">
+                <FactAnswerTable facts={card.facts} />
+                {card.reference.length > 0 ? <p className="item-note">{card.reference}</p> : null}
+                {card.note.length > 0 ? <p className="item-note">{card.note}</p> : null}
+            </div>
+        );
     } else {
         answerElement = renderPassage(card.contextBefore, card.text, "");
     }

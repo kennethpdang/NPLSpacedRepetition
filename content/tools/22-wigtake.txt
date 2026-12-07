@@ -1,8 +1,23 @@
 @tool WIGTake
 @part Vision
 @status unverified
-@source "What's it going to take?" General method chosen by Claude: start from the lostness of an area and work out what it takes to reach 2% and 10%.
+@source "What's it going to take?" General method chosen by Claude: start from the brutal facts of lostness in an area and work out what it takes to reach 2% and 10%. The wrong answers to choose from were written by Claude.
 
+# What WIGTake is. Choose each answer first; once that is known, fill in the missing words.
+facts: WIGTake: what it is
+    WIGTake stands for: What's it going to take? {wrong: Where is God taking us? | What is God teaching us? | Who is going to tell them?}
+    The question: What will it take to reach everyone in this area with the gospel? {wrong: How can our church grow bigger? | How many people came to church this year? | What will it cost to build a church?}
+    It starts from: The brutal facts of lostness in the area. {wrong: The size of our church. | The money we have. | The programs we run.}
+    It shows: Only multiplication will do it. {wrong: More missionaries will do it. | A bigger building will do it. | Better programs will do it.}
+then type
+
+# The two numbers to aim for.
+facts: WIGTake: the numbers to aim for
+    A people group is unreached below: 2% {note: Below 2% evangelical believers, a people group is counted unreached.} {wrong: 1% | 5% | 10%}
+    A belief spreads through a whole society at about: 10% {note: When about 10% of people hold a belief firmly, it spreads through the whole society.} {wrong: 2% | 25% | 50%}
+then type
+
+# The math, step by step: put the steps in order, and once that is known, type them.
 order: WIGTake: put the six steps of the math in order
     Population {note: How many people live in the area.}
     Lostness {note: Population minus believers.}
@@ -10,11 +25,7 @@ order: WIGTake: put the six steps of the math in order
     10% goal {note: Population × 0.10. When 10% hold a belief, it spreads through the whole society.}
     Gospel shares needed {note: New believers needed × the number of shares it takes for one person to believe.}
     Years at today's pace {note: Shares needed ÷ shares made each year now. The answer shows why only multiplication will do it.}
-
-cloze: WIGTake, the key facts
-    WIGTake stands for "What's it going to take?"
-    Below 2% evangelical believers, a people group is counted unreached.
-    When about 10% of people hold a belief, it spreads through the whole society.
+then type: WIGTake: type the six steps of the math, in order
 
 # The keyed questions below make no cards for now.
 # Add the line "@options flashcards" above to practise them as typed flashcards.
