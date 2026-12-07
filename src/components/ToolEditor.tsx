@@ -6,7 +6,7 @@ import { parseToolFile } from "../content/outlineParser";
 import type { CardCorrections, ItemCorrections } from "../matching/listMatcher";
 import type { CardProgress, UserData } from "../storage/userDataStore";
 import { downloadTextFile } from "./fileDownload";
-import { ClozeForm, DiagramForm, ExactTextForm, KeyedQuestionForm, OrderForm } from "./ShortForms";
+import { ClozeForm, DiagramForm, ExactTextForm, GroupsForm, KeyedQuestionForm, OrderForm } from "./ShortForms";
 
 const AUTOSAVE_DELAY_MILLISECONDS = 700;
 
@@ -43,6 +43,18 @@ function describeAnswer(card: StudyCard): string {
     }
     if (card.kind === "exact" || card.kind === "cloze") {
         return `${card.words.length} words`;
+    }
+    if (card.kind === "groups") {
+        const groupTexts: string[] = [];
+        for (let groupIndex = 0; groupIndex < card.groups.length; groupIndex++) {
+            const group = card.groups[groupIndex];
+            const itemTexts: string[] = [];
+            for (let itemIndex = 0; itemIndex < group.items.length; itemIndex++) {
+                itemTexts.push(group.items[itemIndex].officialText);
+            }
+            groupTexts.push(`${group.heading.officialText}: ${itemTexts.join(card.ordered ? " → " : ", ")}`);
+        }
+        return groupTexts.join(" · ");
     }
     const items = answerItemsOf(card);
     const texts: string[] = [];
@@ -210,7 +222,8 @@ export function ToolEditor(props: ToolEditorProps) {
                 <h2 className="card-title">Exercises</h2>
                 <p className="small-print">
                     Each block is one exercise, with its lines indented beneath it: "order:" lists items in their correct order,
-                    "diagram:" labels a drawing ("entry: Entry"), and "cloze:" holds text to fill in, one card per line. On a line,
+                    "groups:" lists group headings with their items indented beneath each (add "(ordered)" when the order within a
+                    group counts), "diagram:" labels a drawing ("entry: Entry"), and "cloze:" holds text to fill in, one card per line. On a line,
                     "|" adds another accepted wording, {"{note: …}"} adds a note and {"{ref: …}"} a Bible reference.
                     Edits save on this device; use Download file to copy them into content/tools in the repository.
                 </p>
@@ -230,6 +243,7 @@ export function ToolEditor(props: ToolEditorProps) {
                 <h2 className="card-title">Add an exercise</h2>
                 <div className="short-forms">
                     <OrderForm onAppend={appendBlock} />
+                    <GroupsForm onAppend={appendBlock} />
                     <DiagramForm onAppend={appendBlock} />
                     <ClozeForm onAppend={appendBlock} />
                     <details className="more-forms">

@@ -1,6 +1,6 @@
 import type { Precision, ToolDefinition } from "../content/contentTypes";
 
-export type CardKind = "list" | "keyed" | "next" | "reverse" | "exact" | "reference" | "order" | "diagram" | "cloze";
+export type CardKind = "list" | "keyed" | "next" | "reverse" | "exact" | "reference" | "order" | "groups" | "diagram" | "cloze";
 
 export interface AnswerItem {
     officialText: string;
@@ -61,6 +61,23 @@ export interface OrderCard extends CardBase {
     distractorCandidates: AnswerItem[];
 }
 
+export interface GroupAnswer {
+    heading: AnswerItem;
+    items: AnswerItem[];
+}
+
+// Sorting into groups: the items are shown shuffled and dropped into the slots of their group,
+// in order within the group when the card is ordered. Like an order card, it mixes in items
+// from other lists as it gets stronger, and those must be left out.
+export interface GroupsCard extends CardBase {
+    kind: "groups";
+    groups: GroupAnswer[];
+    ordered: boolean;
+    reference: string;
+    note: string;
+    distractorCandidates: AnswerItem[];
+}
+
 export interface DiagramRegionAnswer {
     regionKey: string;
     item: AnswerItem;
@@ -89,7 +106,7 @@ export interface ClozeCard extends CardBase {
     partLabel: string;
 }
 
-export type StudyCard = ListCard | ExactCard | ReferenceCard | OrderCard | DiagramCard | ClozeCard;
+export type StudyCard = ListCard | ExactCard | ReferenceCard | OrderCard | GroupsCard | DiagramCard | ClozeCard;
 
 export interface Deck {
     tools: ToolDefinition[];
@@ -107,6 +124,16 @@ export function isListCard(card: StudyCard): card is ListCard {
 export function answerItemsOf(card: StudyCard): AnswerItem[] {
     if (isListCard(card) || card.kind === "order") {
         return card.items;
+    }
+    if (card.kind === "groups") {
+        const groupedItems: AnswerItem[] = [];
+        for (let groupIndex = 0; groupIndex < card.groups.length; groupIndex++) {
+            const groupItems = card.groups[groupIndex].items;
+            for (let itemIndex = 0; itemIndex < groupItems.length; itemIndex++) {
+                groupedItems.push(groupItems[itemIndex]);
+            }
+        }
+        return groupedItems;
     }
     if (card.kind === "diagram") {
         const regionItems: AnswerItem[] = [];

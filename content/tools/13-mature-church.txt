@@ -3,12 +3,21 @@
 @status unverified
 @source Handy Guide to Mature Church (your image). Beyond the 1 Head, Jesus, these are marks on the journey, not the starting point for a church nor the final destination.
 
-order: Mature church: put the five elements in order, from 1 to 5 on the right hand
-    Head {note: 1 Head: Jesus Christ (Ephesians 1:22-23; Colossians 1:18).}
-    Authorities {note: 2 Authorities: Scripture and the Holy Spirit.}
-    Servant roles {note: 3 Servant roles: priesthood (every believer), elder and deacon.}
-    Selfs {note: 4 Selfs: self-governing, self-supporting, self-reproducing and self-correcting.}
-    Parts of kingdom multiplication {note: 5 Parts: go, gospel, grow, gather and guide.}
+groups: Mature church: put each one under its number on the right hand
+    1 Head
+        Jesus Christ {ref: Ephesians 1:22-23} {note: Also Colossians 1:18.}
+    2 Authorities
+        Scripture {ref: 2 Timothy 3:16-17}
+        Holy Spirit {ref: John 14:26}
+    3 Servant roles
+        Priesthood of every believer {ref: 1 Peter 2:9}
+        Elder {ref: 1 Timothy 3:1-7}
+        Deacon {ref: 1 Timothy 3:8-13}
+    4 Selfs
+        Self-governing {ref: Acts 6:1-7}
+        Self-supporting {ref: Acts 2:44-45}
+        Self-reproducing {ref: 1 Thessalonians 1:7-8}
+        Self-correcting {ref: 2 Corinthians 10:5}
 
 order: Mature church: put the 5 Parts of Kingdom Multiplication in order {ref: Mark 4:26-29}
     Go

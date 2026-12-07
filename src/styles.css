@@ -1003,6 +1003,7 @@ input[type="file"] {
     }
 
     .review-screen.kind-order,
+    .review-screen.kind-groups,
     .review-screen.kind-diagram {
         max-width: 1040px;
     }
@@ -1402,15 +1403,237 @@ input[type="file"] {
     transition: border-color 0.15s, background-color 0.15s, color 0.15s;
 }
 
-.order-chip:hover:not(:disabled) {
-    background: var(--color-primary-soft);
-    border-color: var(--color-primary);
-    color: var(--color-primary);
+/* Only where a pointer can hover: on a touch screen a hover style would stay on whatever was last tapped. */
+@media (hover: hover) {
+    .order-chip:hover:not(:disabled) {
+        background: var(--color-primary-soft);
+        border-color: var(--color-primary);
+        color: var(--color-primary);
+    }
 }
 
 .order-chip:disabled {
     opacity: 0.45;
     cursor: default;
+}
+
+/* Sorting into groups */
+
+/* No double-tap zoom here, so quick taps and drags in a row are never taken for a zoom gesture. */
+.groups-card {
+    touch-action: manipulation;
+}
+
+.groups-card > .notice {
+    margin-bottom: 1rem;
+}
+
+.groups-board {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.75rem;
+    align-items: start;
+}
+
+.groups-board.stacked {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+}
+
+.group-column {
+    min-width: 0;
+    background: var(--color-surface-sunken);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius);
+    padding: 0.75rem;
+}
+
+.groups-board.stacked .group-column {
+    padding: 0.6rem 0.75rem;
+}
+
+.group-heading {
+    color: var(--color-primary);
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin: 0 0 0.6rem;
+}
+
+.group-heading-note {
+    margin: -0.3rem 0 0.6rem;
+}
+
+.group-slots,
+.group-answer-items {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0;
+    margin: 0;
+}
+
+.group-slot,
+.group-chip {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.order-slot.group-slot {
+    gap: 0.55rem;
+    min-height: 2.75rem;
+    border-radius: var(--radius-small);
+    font-size: 0.95rem;
+    font-weight: 600;
+    padding: 0.45rem 0.6rem;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.group-slot .order-slot-number {
+    width: 1.5rem;
+    height: 1.5rem;
+    font-size: 0.78rem;
+}
+
+.order-slot.group-slot.empty {
+    font-weight: 500;
+}
+
+.order-slot.group-slot.awaiting-choice.empty {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+    cursor: pointer;
+}
+
+.order-slot.group-slot.drop-target {
+    border-color: var(--color-primary);
+    border-style: solid;
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+}
+
+.group-slot.is-dragging .order-slot-text {
+    opacity: 0.35;
+}
+
+.group-chip {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.order-chip.group-chip.selected,
+.order-chip.group-chip.selected:hover {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #ffffff;
+}
+
+.order-chip.group-chip.is-dragging {
+    opacity: 0.35;
+}
+
+.drag-ghost {
+    position: fixed;
+    z-index: 60;
+    pointer-events: none;
+    transform: translate(-50%, -50%) rotate(-2deg);
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+    box-shadow: 0 10px 24px rgba(20, 36, 28, 0.2);
+    white-space: nowrap;
+}
+
+.groups-tray {
+    margin-top: 1.25rem;
+}
+
+.tray-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.6rem;
+}
+
+.groups-tray .tray-label {
+    margin: 0;
+}
+
+.tray-count {
+    flex: none;
+    color: var(--color-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.groups-tray .button-row {
+    margin-top: 0.9rem;
+}
+
+.group-answer-item {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-small);
+    padding: 0.45rem 0.6rem;
+}
+
+.group-answer-text {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-weight: 600;
+}
+
+.group-answer-number {
+    color: var(--color-primary);
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.group-answer-item .item-reference,
+.group-answer-item .item-note {
+    font-size: 0.82rem;
+    margin-top: 0.15rem;
+}
+
+/* On a phone the tray of items stays at the bottom of the screen while the groups scroll. */
+@media (max-width: 899px) {
+    .groups-tray {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        margin: 1.25rem -1rem -1.5rem;
+        padding: 0.8rem 1rem calc(0.9rem + env(safe-area-inset-bottom));
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-top: 1px solid var(--color-line);
+        border-radius: 0 0 var(--radius-large) var(--radius-large);
+        box-shadow: 0 -6px 16px rgba(20, 36, 28, 0.06);
+    }
+
+    /* One row of items that scrolls sideways, so the tray stays short and the groups stay in view. */
+    .groups-tray .order-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+        margin: 0 -1rem;
+        padding: 0.15rem 1rem 0.3rem;
+    }
+
+    .groups-tray .order-chips::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* A sideways swipe on an item scrolls the row; a move up or down drags the item. */
+    .groups-tray .group-chip {
+        flex: none;
+        white-space: nowrap;
+        touch-action: pan-x;
+    }
 }
 
 /* Diagram reconstruction */
@@ -1491,6 +1714,30 @@ input[type="file"] {
     fill: var(--color-primary);
     font-size: 15px;
     font-weight: 700;
+}
+
+.diagram-question-mark {
+    fill: var(--color-primary);
+    font-size: 40px;
+    font-weight: 700;
+}
+
+.diagram-written {
+    fill: var(--color-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.diagram-caption-text {
+    fill: var(--color-muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.diagram-word-line {
+    stroke: var(--color-primary);
+    stroke-width: 2.5;
+    stroke-linecap: round;
 }
 
 .diagram-slot {
@@ -2095,6 +2342,23 @@ input[type="file"] {
 
     .review-card {
         padding: 1rem 0.85rem 1.25rem;
+    }
+
+    .groups-tray {
+        margin: 1.25rem -0.85rem -1.25rem;
+        padding-left: 0.85rem;
+        padding-right: 0.85rem;
+    }
+
+    .groups-tray .order-chips {
+        margin: 0 -0.85rem;
+        padding-left: 0.85rem;
+        padding-right: 0.85rem;
+    }
+
+    /* Shorter boxes, so the rows of a drawing such as the 15-second testimony do not touch. */
+    .diagram-board .diagram-input {
+        padding: 0.2rem 0.3rem;
     }
 
     .card-prompt {

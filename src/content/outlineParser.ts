@@ -5,6 +5,7 @@ import {
     type ContentProblem,
     type DiagramExercise,
     type DiagramRegionLine,
+    type GroupsExercise,
     type KeyedQuestion,
     type OrderExercise,
     type OutlineLine,
@@ -15,6 +16,8 @@ import {
 } from "./contentTypes";
 
 export const MAXIMUM_ITEMS_PER_CARD = 7;
+// A groups exercise shows all its items at once, so it may hold more than a list, but not many more.
+export const MAXIMUM_ITEMS_PER_GROUPS_CARD = 12;
 
 const ORDERED_MARKER = "(ordered)";
 const ANNOTATION_PATTERN = /\{\s*([a-zA-Z]+)\s*:\s*([^}]*)\}/g;
@@ -42,6 +45,7 @@ type OpenBlock =
     | { kind: "keyed"; keyedQuestion: KeyedQuestion }
     | { kind: "passage"; passage: PassageText }
     | { kind: "order"; orderExercise: OrderExercise }
+    | { kind: "groups"; groupsExercise: GroupsExercise; groupIndentation: number }
     | { kind: "diagram"; diagramExercise: DiagramExercise };
 
 function measureIndentation(rawLine: string): number {
@@ -162,6 +166,7 @@ function createEmptyTool(fileName: string): ToolDefinition {
         exactTexts: [],
         clozeTexts: [],
         orderExercises: [],
+        groupsExercises: [],
         diagramExercises: [],
         problems: [],
     };
@@ -252,6 +257,40 @@ function createOrderExercise(blockText: string, lineNumber: number, problems: Co
     };
 }
 
+function createGroupsExercise(blockText: string, lineNumber: number, problems: ContentProblem[]): GroupsExercise {
+    const parsed = parseLineText(blockText, lineNumber, problems);
+    return {
+        prompt: parsed.wordings.join(" | "),
+        reference: parsed.reference,
+        note: parsed.note,
+        ordered: parsed.ordered,
+        groups: [],
+        lineNumber: lineNumber,
+    };
+}
+
+// The first indented line of a groups: block is a group heading and sets the indentation of the
+// headings after it. A line indented further is an item of the heading above it.
+function addGroupsLine(openBlock: { groupsExercise: GroupsExercise; groupIndentation: number }, trimmedLine: string, indentation: number, lineNumber: number, problems: ContentProblem[]): void {
+    if (openBlock.groupIndentation === -1) {
+        openBlock.groupIndentation = indentation;
+    }
+    const groups = openBlock.groupsExercise.groups;
+    if (indentation < openBlock.groupIndentation) {
+        problems.push({
+            lineNumber: lineNumber,
+            message: "This line is indented less than the first group heading. Indent every heading the same, and its items further.",
+            severity: "error",
+        });
+        return;
+    }
+    if (indentation === openBlock.groupIndentation) {
+        groups.push(createOutlineLine(trimmedLine, lineNumber, problems));
+        return;
+    }
+    groups[groups.length - 1].children.push(createOutlineLine(trimmedLine, lineNumber, problems));
+}
+
 // Diagram labels must match their whole wording unless the block says {precision: keyword}.
 function createDiagramExercise(blockText: string, lineNumber: number, problems: ContentProblem[]): DiagramExercise {
     const parsed = parseLineText(blockText, lineNumber, problems);
@@ -329,6 +368,58 @@ function checkOrderExercise(orderExercise: OrderExercise, problems: ContentProbl
             });
         }
         seenTexts.add(itemKey);
+    }
+}
+
+export function countGroupedItems(groupsExercise: GroupsExercise): number {
+    let itemCount = 0;
+    for (let groupIndex = 0; groupIndex < groupsExercise.groups.length; groupIndex++) {
+        itemCount += groupsExercise.groups[groupIndex].children.length;
+    }
+    return itemCount;
+}
+
+function checkGroupsExercise(groupsExercise: GroupsExercise, problems: ContentProblem[]): void {
+    let filledGroupCount = 0;
+    for (let groupIndex = 0; groupIndex < groupsExercise.groups.length; groupIndex++) {
+        const group = groupsExercise.groups[groupIndex];
+        if (group.children.length === 0) {
+            problems.push({
+                lineNumber: group.lineNumber,
+                message: `The group "${group.officialText}" has no items indented beneath it, so it is left out.`,
+                severity: "warning",
+            });
+            continue;
+        }
+        filledGroupCount += 1;
+        const seenTexts = new Set<string>();
+        for (let itemIndex = 0; itemIndex < group.children.length; itemIndex++) {
+            const item = group.children[itemIndex];
+            const itemKey = normalizeForKey(item.officialText);
+            if (seenTexts.has(itemKey)) {
+                problems.push({
+                    lineNumber: item.lineNumber,
+                    message: `"${item.officialText}" appears twice in the group "${group.officialText}".`,
+                    severity: "warning",
+                });
+            }
+            seenTexts.add(itemKey);
+        }
+    }
+    if (filledGroupCount < 2) {
+        problems.push({
+            lineNumber: groupsExercise.lineNumber,
+            message: `"${groupsExercise.prompt}" needs at least 2 groups with items beneath them, so it makes no card yet.`,
+            severity: "warning",
+        });
+    }
+    const itemCount = countGroupedItems(groupsExercise);
+    if (itemCount > MAXIMUM_ITEMS_PER_GROUPS_CARD) {
+        problems.push({
+            lineNumber: groupsExercise.lineNumber,
+            message: `"${groupsExercise.prompt}" has ${itemCount} items. Please keep it to at most ${MAXIMUM_ITEMS_PER_GROUPS_CARD}, or split it into two groups exercises.`,
+            severity: "warning",
+        });
     }
 }
 
@@ -423,6 +514,9 @@ function checkTool(tool: ToolDefinition): void {
     for (let orderIndex = 0; orderIndex < tool.orderExercises.length; orderIndex++) {
         checkOrderExercise(tool.orderExercises[orderIndex], tool.problems);
     }
+    for (let groupsIndex = 0; groupsIndex < tool.groupsExercises.length; groupsIndex++) {
+        checkGroupsExercise(tool.groupsExercises[groupsIndex], tool.problems);
+    }
     for (let diagramIndex = 0; diagramIndex < tool.diagramExercises.length; diagramIndex++) {
         checkDiagramExercise(tool.diagramExercises[diagramIndex], tool.problems);
     }
@@ -431,7 +525,7 @@ function checkTool(tool: ToolDefinition): void {
 }
 
 // An unindented line either is a header (@tool), starts a block (keyed:, exact:, cloze:, order:,
-// diagram:) or starts an outline. Indented lines belong to the block or outline above them.
+// groups:, diagram:) or starts an outline. Indented lines belong to the block or outline above them.
 function openBlockAt(tool: ToolDefinition, trimmedLine: string, lineNumber: number): OpenBlock {
     if (trimmedLine.startsWith("@")) {
         applyHeaderLine(tool, trimmedLine, lineNumber);
@@ -464,6 +558,11 @@ function openBlockAt(tool: ToolDefinition, trimmedLine: string, lineNumber: numb
         const orderExercise = createOrderExercise(trimmedLine.slice("order:".length), lineNumber, tool.problems);
         tool.orderExercises.push(orderExercise);
         return { kind: "order", orderExercise: orderExercise };
+    }
+    if (startsWithKeyword(trimmedLine, "groups:")) {
+        const groupsExercise = createGroupsExercise(trimmedLine.slice("groups:".length), lineNumber, tool.problems);
+        tool.groupsExercises.push(groupsExercise);
+        return { kind: "groups", groupsExercise: groupsExercise, groupIndentation: -1 };
     }
     if (startsWithKeyword(trimmedLine, "diagram:")) {
         const diagramExercise = createDiagramExercise(trimmedLine.slice("diagram:".length), lineNumber, tool.problems);
@@ -524,6 +623,8 @@ export function parseToolFile(fileName: string, fileText: string): ToolDefinitio
             openBlock.passage.segments.push(trimmedLine);
         } else if (openBlock.kind === "order") {
             openBlock.orderExercise.items.push(createOutlineLine(trimmedLine, lineNumber, tool.problems));
+        } else if (openBlock.kind === "groups") {
+            addGroupsLine(openBlock, trimmedLine, indentation, lineNumber, tool.problems);
         } else if (openBlock.kind === "diagram") {
             const region = parseRegionLine(trimmedLine, lineNumber, tool.problems);
             if (region !== null) {
