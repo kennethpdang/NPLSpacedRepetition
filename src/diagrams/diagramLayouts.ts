@@ -64,7 +64,7 @@ const FOUR_FIELDS_LAYOUT: DiagramLayout = {
         { regionKey: "gospel", description: "top right field, with seeds", centerX: 298, centerY: 38, width: 168, labelWidth: 184, captionOffsetY: 27, growthLimitY: 78 },
         { regionKey: "discipleship", description: "bottom right field, with sprouts", centerX: 298, centerY: 362, width: 168, labelWidth: 184, captionOffsetY: -27 },
         { regionKey: "church", description: "bottom left field, with wheat", centerX: 102, centerY: 362, width: 168, labelWidth: 184, captionOffsetY: -27 },
-        { regionKey: "center", description: "circle in the center", centerX: 200, centerY: 190, width: 150, labelWidth: 166, captionOffsetY: -30, growthLimitY: 248 },
+        { regionKey: "center", description: "circle in the center, with two leaders holding staffs", centerX: 200, centerY: 162, width: 150, labelWidth: 166, captionOffsetY: -30, growthLimitY: 196 },
     ],
 };
 

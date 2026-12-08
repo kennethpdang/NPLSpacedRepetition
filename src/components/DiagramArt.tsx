@@ -82,9 +82,50 @@ function FourFieldsArt() {
         );
     }
 
-    // Leadership development sits in the center, touching every field.
-    shapes.push(<circle key="center" cx={200} cy={200} r={58} className="diagram-center" />);
+    // Leadership development sits in the center, touching every field: a younger leader with a staff
+    // beside an older one with a staff, a leader being developed. Its label sits above them.
+    shapes.push(<circle key="center" cx={200} cy={200} r={68} className="diagram-center" />);
+    shapes.push(<LeaderWithStaff key="younger-leader" centerX={182} feetY={256} height={44} staffSide={-1} />);
+    shapes.push(<LeaderWithStaff key="older-leader" centerX={215} feetY={256} height={56} staffSide={1} />);
     return <g>{shapes}</g>;
+}
+
+interface LeaderWithStaffProps {
+    centerX: number;
+    feetY: number;
+    height: number;
+    // -1 holds the staff in the hand on the left, 1 in the hand on the right.
+    staffSide: number;
+}
+
+// A stick figure holding a shepherd's staff, its crook turned away from the figure.
+function LeaderWithStaff(props: LeaderWithStaffProps) {
+    const scale = props.height / 56;
+    const headRadius = 8 * scale;
+    const headCenterY = props.feetY - props.height + headRadius;
+    const neckY = headCenterY + headRadius;
+    const hipY = props.feetY - 20 * scale;
+    const shoulderY = neckY + 8 * scale;
+    const legSpread = 10 * scale;
+    const armReach = 14 * scale;
+    const staffX = props.centerX + props.staffSide * (armReach + 4 * scale);
+    const crookRadius = 5 * scale;
+    const staffTopY = headCenterY;
+    const crookEndX = staffX + props.staffSide * 2 * crookRadius;
+    const crookSweep = props.staffSide > 0 ? 1 : 0;
+    return (
+        <g>
+            <path
+                d={`M ${staffX} ${props.feetY} L ${staffX} ${staffTopY} A ${crookRadius} ${crookRadius} 0 0 ${crookSweep} ${crookEndX} ${staffTopY} L ${crookEndX} ${staffTopY + crookRadius}`}
+                className="diagram-staff"
+            />
+            <circle cx={props.centerX} cy={headCenterY} r={headRadius} className="diagram-figure-head" />
+            <line x1={props.centerX} y1={neckY} x2={props.centerX} y2={hipY} className="diagram-figure" />
+            <line x1={props.centerX - armReach} y1={shoulderY} x2={props.centerX + armReach} y2={shoulderY} className="diagram-figure" />
+            <line x1={props.centerX + props.staffSide * armReach} y1={shoulderY} x2={staffX} y2={shoulderY} className="diagram-figure" />
+            <polyline points={`${props.centerX - legSpread},${props.feetY} ${props.centerX},${hipY} ${props.centerX + legSpread},${props.feetY}`} className="diagram-figure" />
+        </g>
+    );
 }
 
 // A circle of people, drawn as dots: God's household, or a church.
@@ -253,11 +294,10 @@ function RestoredWorld(props: IconPlacementProps) {
             <polygon points={crownPointText.join(" ")} className="diagram-crown" />
             <ellipse cx={centerX} cy={worldY} rx={54} ry={40} className="diagram-world" />
             <path d={`M ${centerX - 66} ${waveY} q 9 -8 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0`} className="diagram-thin-line" />
-            <line x1={centerX - 30} y1={worldY - 12} x2={centerX - 30} y2={worldY + 24} className="diagram-small-arrow" markerEnd="url(#identity-arrowhead)" />
-            <line x1={centerX - 8} y1={worldY - 14} x2={centerX - 8} y2={worldY + 32} className="diagram-small-cross" />
-            <line x1={centerX - 19} y1={worldY - 2} x2={centerX + 3} y2={worldY - 2} className="diagram-small-cross" />
-            <line x1={centerX + 13} y1={worldY + 28} x2={centerX + 13} y2={worldY - 10} className="diagram-small-arrow" markerEnd="url(#identity-arrowhead)" />
-            <line x1={centerX + 31} y1={worldY + 24} x2={centerX + 31} y2={worldY - 10} className="diagram-small-arrow" markerEnd="url(#identity-arrowhead)" />
+            <line x1={centerX - 24} y1={worldY - 12} x2={centerX - 24} y2={worldY + 24} className="diagram-small-arrow" markerEnd="url(#identity-arrowhead)" />
+            <line x1={centerX} y1={worldY - 14} x2={centerX} y2={worldY + 32} className="diagram-small-cross" />
+            <line x1={centerX - 11} y1={worldY - 2} x2={centerX + 11} y2={worldY - 2} className="diagram-small-cross" />
+            <line x1={centerX + 24} y1={worldY + 24} x2={centerX + 24} y2={worldY - 12} className="diagram-small-arrow" markerEnd="url(#identity-arrowhead)" />
         </g>
     );
 }

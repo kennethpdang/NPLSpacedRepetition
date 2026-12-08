@@ -2091,6 +2091,14 @@ input[type="file"] {
     stroke-linecap: round;
 }
 
+.diagram-staff {
+    fill: none;
+    stroke: var(--color-diagram-soil);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 .diagram-small-cross {
     stroke: var(--color-diagram-ink);
     stroke-width: 4;
@@ -3608,7 +3616,7 @@ input[type="file"] {
 
 .preview-label.at-center {
     left: 50%;
-    top: 47.5%;
+    top: 40.5%;
     min-width: 34%;
 }
 
