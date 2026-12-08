@@ -22,6 +22,14 @@ function findFactsCard(promptStart: string, typed: boolean): FactsCard {
     throw new Error(`No ${typed ? "typed " : ""}facts card starts with "${promptStart}"`);
 }
 
+function labelsOf(card: FactsCard): string[] {
+    const labels: string[] = [];
+    for (let factIndex = 0; factIndex < card.facts.length; factIndex++) {
+        labels.push(card.facts[factIndex].label);
+    }
+    return labels;
+}
+
 function rightAnswersOf(card: FactsCard): string[] {
     const answers: string[] = [];
     for (let factIndex = 0; factIndex < card.facts.length; factIndex++) {
@@ -61,11 +69,7 @@ function problemMessagesOf(problems: ContentProblem[], severity: ContentProblem[
 describe("a card of facts to choose", () => {
     it("asks each command's passage, what, how and practice, in the order of the card", () => {
         const card = findFactsCard("Commands of Christ 1: Surrender", false);
-        const labels: string[] = [];
-        for (let factIndex = 0; factIndex < card.facts.length; factIndex++) {
-            labels.push(card.facts[factIndex].label);
-        }
-        expect(labels).toEqual(["Passage", "What?", "How?", "Practice"]);
+        expect(labelsOf(card)).toEqual(["Passage", "What?", "How?", "Practice"]);
         expect(rightAnswersOf(card)).toEqual([
             "Mark 8:31-38",
             "Trust Jesus as king of your whole life.",
@@ -98,6 +102,16 @@ describe("a card of facts to choose", () => {
         expect(card.facts[0].otherAnswers).toEqual([]);
         expect(card.facts[1].label).toBe("Red light");
         expect(card.facts[1].otherAnswers).toEqual(["Others said, \"We want to hear you again on this topic.\"", "Some joined him and believed."]);
+    });
+
+    it("splits what to say with the 3 Circles into three cards that follow the walkthrough's steps", () => {
+        expect(labelsOf(findFactsCard("3 Circles: what to say, steps 1 to 3", false))).toEqual(["Brokenness", "God's design", "Sin"]);
+        const middleCard = findFactsCard("3 Circles: what to say, steps 4 to 6", false);
+        expect(labelsOf(middleCard)).toEqual(["Ways we try to escape", "Like rubber bands", "What God made us for"]);
+        expect(labelsOf(findFactsCard("3 Circles: what to say, steps 7 to 10", false))).toEqual(["Jesus", "Repent and believe", "Recover and pursue", "Go"]);
+        // Each answer is chosen among the other answers of its own step, then filled in.
+        expect(middleCard.facts[1].otherAnswers).toEqual([middleCard.facts[0].item.officialText, middleCard.facts[2].item.officialText]);
+        expect(rightAnswersOf(findFactsCard("3 Circles: what to say, steps 4 to 6", true))).toEqual(rightAnswersOf(middleCard));
     });
 
     it("shows the right answer among at most three wrong ones, its own wrong answers first", () => {

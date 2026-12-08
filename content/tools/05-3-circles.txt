@@ -1,29 +1,57 @@
 @tool 3 Circles
 @part Gospel
 @status unverified
-@source PROMPT.md starter deck (NPL adaptation of 3 Circles), with Jesus coming down and going up (defeating sin and death) from your feedback. The drawing's layout and the closing questions were chosen by Claude; replace them with your team's version.
+@source PROMPT.md starter deck (NPL adaptation of 3 Circles), and your ten-step walkthrough of drawing and explaining it: the broken world, God's design, sin, the ways we try to escape that snap back like rubber bands, what God made us for, Jesus, turning away and making Jesus king, the new creation, and going to tell others. The drawing's layout, the label wording, the short forms of what to say and the closing questions were chosen by Claude from your walkthrough; replace them with your team's version.
 
-# The card grows. First the seven labels. Once they are known, the card comes back with how Jesus came
-# down and went up, indented under Jesus, to label as well.
+# The card grows. First the seven labels, in the order you draw them. Once they are known, the card
+# comes back with the pictures drawn on the way, to label as well. Each is indented under the label it
+# follows in the walkthrough: the escape lines after sin; how Jesus came down, died and rose again; the
+# man on his knees and the crown after repent and believe; and the man praising, made new.
 diagram: Label the 3 Circles {drawing: three-circles}
-    design: God's design
     brokenness: Brokenness {note: Start where people are: the brokenness they see in the world and in their lives.}
-    jesus: Jesus | gospel
-        down: Came down | Jesus came down | came to earth {ref: Philippians 2:6-8} {note: God sent Jesus. He came down, lived a perfect life and died on the cross for our sin.}
-        up: Rose again, defeating sin and death | rose again defeating sin and death | went up, defeating sin and death | rose, defeating sin and death {ref: 1 Corinthians 15:3-4} {note: He rose from the dead, defeating sin and death.}
+    design: God's design
     sin: Sin
+        escape: Ways we try to escape | escape | trying to escape | ways to escape | rubber bands {note: Drugs, relationships, even good things like praying, fasting or exercise. Like rubber bands, they stretch out and snap right back into the broken world.}
+    jesus: Jesus | gospel
+        down: Came down | Jesus came down | came to earth {ref: Philippians 2:6-8} {note: God came down through his Son Jesus, who lived a perfect life.}
+        cross: Died the death we deserve | died for us | died for our sin | died for our sins | died on the cross {note: He died the death we deserve, for our sin.}
+        up: Rose again, defeating sin and death | rose again defeating sin and death | went up, defeating sin and death | rose, defeating sin and death {ref: 1 Corinthians 15:3-4} {note: On the third day he rose again, showing he has the power to defeat death and forgive.}
     repent: Repent and believe
+        kneel: Turn away | turn away from sin | turn from sin | turn around | turn {note: The man on his knees: turn away from these broken things.}
+        crown: Make Jesus king | Jesus is king | make him king | make Jesus boss | king {note: Draw the crown on Jesus' circle as you say it. Say king, or boss, whichever fits the culture.}
     recover: Recover and pursue | grow
-    go: Go
+        praise: New creation | a new creation | made new | new creature {note: The man praising with his arms raised. God makes us a new creation (2 Corinthians 5:17).}
+    go: Go {note: Not running from God, but going to tell others the good news.}
 
-order: 3 Circles: put the seven steps in drawing order
+# What to say as you draw, in three cards that follow the walkthrough. Choose each answer first; once
+# that is known, fill in the missing words.
+facts: 3 Circles: what to say, steps 1 to 3
+    Brokenness: This world is very broken: wars, poverty, illness. Would you agree? {note: Start with the broken world, because that is the world we find ourselves in.}
+    God's design: In the beginning God made the world, and it was good.
+    Sin: Starting with the first people, we chose to go our own way.
+then type
+
+facts: 3 Circles: what to say, steps 4 to 6
+    Ways we try to escape: Drugs, relationships, even good things like praying, fasting or exercise.
+    Like rubber bands: They stretch out, then snap right back into the broken world.
+    What God made us for: Community with each other, and a relationship with him. {note: God didn't want us in this broken world. Point to the person and yourself for community, then up for a relationship with God.}
+then type
+
+facts: 3 Circles: what to say, steps 7 to 10
+    Jesus: He lived a perfect life, died the death we deserve, and rose again. {note: God came down through his Son Jesus. On the third day he rose again, showing he has the power to defeat death and forgive.}
+    Repent and believe: Turn away from these broken things and make Jesus king. {note: Draw the crown on Jesus' circle as you say "make Jesus king".}
+    Recover and pursue: A new creation, and eternity with God, where one day all is perfect again.
+    Go: Not running from God, but going to tell others the good news.
+then type
+
+order: 3 Circles: put the seven parts in the order you draw them
     Brokenness {note: Start where people are: the brokenness they see in the world and in their lives.}
     God's design
-    Sin
-    Jesus {note: He came down, died for our sin and rose again, defeating sin and death.}
-    Repent and believe
-    Recover and pursue
-    Go
+    Sin {note: Then the ways we try to escape, which snap back like rubber bands, and what God made us for.}
+    Jesus {note: He came down, lived a perfect life, died the death we deserve and rose again, defeating sin and death.}
+    Repent and believe {note: Turn away from these broken things and make Jesus king.}
+    Recover and pursue {note: God makes us a new creation.}
+    Go {note: Not running from God, but going to tell others the good news.}
 
 cloze: 3 Circles closing questions
     Where are you on this picture? Is there anything keeping you from turning to Jesus right now?

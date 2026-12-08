@@ -180,6 +180,18 @@ describe("sorting into groups", () => {
     });
 });
 
+// The stages of the 3 Circles drawing, from the first.
+function findThreeCirclesStages(): DiagramCard[] {
+    const stageCards: DiagramCard[] = [];
+    for (let cardIndex = 0; cardIndex < starterDeck.cards.length; cardIndex++) {
+        const card = starterDeck.cards[cardIndex];
+        if (card.kind === "diagram" && card.prompt === "Label the 3 Circles") {
+            stageCards.push(card);
+        }
+    }
+    return stageCards;
+}
+
 describe("the reworked testimony and 3 Circles", () => {
     it("draws the 15-second testimony as on the whiteboard: intro, two words before, one about meeting Jesus, two after, the question", () => {
         const card = findCardByPrompt("Label the 15-second testimony") as DiagramCard;
@@ -210,21 +222,50 @@ describe("the reworked testimony and 3 Circles", () => {
         expect(card.regions.length).toBe(5);
     });
 
-    it("adds Jesus coming down and going up, defeating sin and death, once the 3 Circles are known", () => {
+    it("adds the pictures of the walkthrough once the 3 Circles are known, in the order they are drawn", () => {
         const stageLabels: string[][] = [];
-        for (let cardIndex = 0; cardIndex < starterDeck.cards.length; cardIndex++) {
-            const card = starterDeck.cards[cardIndex];
-            if (card.kind === "diagram" && card.prompt === "Label the 3 Circles") {
-                const labels: string[] = [];
-                for (let regionIndex = 0; regionIndex < card.regions.length; regionIndex++) {
-                    labels.push(card.regions[regionIndex].item.officialText);
-                }
-                stageLabels.push(labels);
+        const stageCards = findThreeCirclesStages();
+        for (let stageIndex = 0; stageIndex < stageCards.length; stageIndex++) {
+            const labels: string[] = [];
+            for (let regionIndex = 0; regionIndex < stageCards[stageIndex].regions.length; regionIndex++) {
+                labels.push(stageCards[stageIndex].regions[regionIndex].item.officialText);
             }
+            stageLabels.push(labels);
         }
         expect(stageLabels).toEqual([
-            ["God's design", "Brokenness", "Jesus", "Sin", "Repent and believe", "Recover and pursue", "Go"],
-            ["God's design", "Brokenness", "Jesus", "Came down", "Rose again, defeating sin and death", "Sin", "Repent and believe", "Recover and pursue", "Go"],
+            ["Brokenness", "God's design", "Sin", "Jesus", "Repent and believe", "Recover and pursue", "Go"],
+            [
+                "Brokenness",
+                "God's design",
+                "Sin",
+                "Ways we try to escape",
+                "Jesus",
+                "Came down",
+                "Died the death we deserve",
+                "Rose again, defeating sin and death",
+                "Repent and believe",
+                "Turn away",
+                "Make Jesus king",
+                "Recover and pursue",
+                "New creation",
+                "Go",
+            ],
         ]);
+    });
+
+    it("keeps the history of the first 3 Circles stage, whose labels only moved", () => {
+        const earlierText = [
+            "@tool 3 Circles",
+            "diagram: Label the 3 Circles {drawing: three-circles}",
+            "    design: God's design",
+            "    brokenness: Brokenness",
+            "    jesus: Jesus | gospel",
+            "    sin: Sin",
+            "    repent: Repent and believe",
+            "    recover: Recover and pursue | grow",
+            "    go: Go",
+        ].join("\n");
+        const earlierCard = generateCardsForTool(parseToolFile("05-3-circles.txt", earlierText))[0];
+        expect(findThreeCirclesStages()[0].id).toBe(earlierCard.id);
     });
 });

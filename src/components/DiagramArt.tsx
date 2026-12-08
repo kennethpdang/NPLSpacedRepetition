@@ -14,10 +14,20 @@ import {
     HAND_VIEW_BOX_WIDTH,
     IDENTITY_COLUMN_CENTERS,
     IDENTITY_ICON_CENTER_Y,
+    THREE_CIRCLES_BROKEN_CENTER,
+    THREE_CIRCLES_CROWN_HALF_WIDTH,
+    THREE_CIRCLES_CROWN_HEIGHT,
+    THREE_CIRCLES_DESIGN_CENTER,
+    THREE_CIRCLES_JESUS_CENTER,
+    THREE_CIRCLES_KNEELING_CENTER,
+    THREE_CIRCLES_PRAISING_CENTER,
+    THREE_CIRCLES_RADIUS,
+    threeCirclesCrownBaseY,
     TRAFFIC_LABEL_LEFT_X,
     TRAFFIC_LAMP_CENTER_YS,
     TRAFFIC_LIGHT_CENTER_X,
     TRAFFIC_SIGN_CENTER_Y,
+    type DrawingPoint,
 } from "../diagrams/diagramLayouts";
 
 // Colours come from CSS classes (diagram-ink-fill, diagram-soil-stroke and so on), so the drawings follow the theme.
@@ -117,27 +127,140 @@ function ElderBurgerArt() {
     );
 }
 
+function pointOnCircle(center: DrawingPoint, radius: number, angleInDegrees: number): DrawingPoint {
+    const angle = (angleInDegrees * Math.PI) / 180;
+    return { x: center.x + radius * Math.cos(angle), y: center.y + radius * Math.sin(angle) };
+}
+
+// How far an arrow between two circles stays from their outlines.
+const CIRCLE_ARROW_GAP = 4;
+
+// A curved arrow from the edge of one circle to the edge of another, bending toward the control point.
+// Angles are in degrees, clockwise from the right, as SVG measures them.
+function arrowBetweenCircles(fromCenter: DrawingPoint, fromAngle: number, control: DrawingPoint, toCenter: DrawingPoint, toAngle: number): string {
+    const start = pointOnCircle(fromCenter, THREE_CIRCLES_RADIUS + CIRCLE_ARROW_GAP, fromAngle);
+    const end = pointOnCircle(toCenter, THREE_CIRCLES_RADIUS + CIRCLE_ARROW_GAP, toAngle);
+    return `M ${start.x} ${start.y} Q ${control.x} ${control.y} ${end.x} ${end.y}`;
+}
+
+// The ways we try to escape: lines that stretch out of brokenness and snap back into it, like rubber bands.
+// Each is drawn pointing right from the circle's middle and turned to its angle.
+const ESCAPE_LINE_ANGLES = [-52, -12, 24];
+
+function escapeLinePath(): string {
+    const startX = THREE_CIRCLES_RADIUS + CIRCLE_ARROW_GAP;
+    return `M ${startX} -7 q 5.5 -8 11 0 t 11 0 t 11 0 a 7 7 0 0 1 0 14 L ${startX + 7} 7`;
+}
+
+function EscapeLines(props: IconPlacementProps) {
+    const lines = [];
+    for (let lineIndex = 0; lineIndex < ESCAPE_LINE_ANGLES.length; lineIndex++) {
+        lines.push(
+            <path
+                key={`escape-${lineIndex}`}
+                d={escapeLinePath()}
+                transform={`translate(${props.centerX} ${props.centerY}) rotate(${ESCAPE_LINE_ANGLES[lineIndex]})`}
+                className="diagram-escape"
+                markerEnd="url(#three-circles-escape-arrowhead)"
+            />,
+        );
+    }
+    return <g>{lines}</g>;
+}
+
+// A man on his knees with his head bowed, facing left toward Jesus: repentance.
+function KneelingFigure(props: IconPlacementProps) {
+    const centerX = props.centerX;
+    const centerY = props.centerY;
+    return (
+        <g>
+            <circle cx={centerX - 14} cy={centerY - 28} r={8.5} className="diagram-figure-head" />
+            <polyline points={`${centerX - 6},${centerY - 20} ${centerX + 4},${centerY + 2} ${centerX - 6},${centerY + 26} ${centerX + 20},${centerY + 26}`} className="diagram-figure" />
+            <line x1={centerX - 4} y1={centerY - 15} x2={centerX - 19} y2={centerY - 3} className="diagram-figure" />
+        </g>
+    );
+}
+
+// A man with his arms raised, praising, with rays around him: made new.
+function PraisingFigure(props: IconPlacementProps) {
+    const centerX = props.centerX;
+    const centerY = props.centerY;
+    return (
+        <g>
+            {renderRays(centerX, centerY - 12, 26, 33, 7)}
+            <circle cx={centerX} cy={centerY - 19} r={8} className="diagram-figure-head" />
+            <line x1={centerX} y1={centerY - 11} x2={centerX} y2={centerY + 11} className="diagram-figure" />
+            <polyline points={`${centerX - 17},${centerY - 28} ${centerX},${centerY - 5} ${centerX + 17},${centerY - 28}`} className="diagram-figure" />
+            <polyline points={`${centerX - 11},${centerY + 32} ${centerX},${centerY + 11} ${centerX + 11},${centerY + 32}`} className="diagram-figure" />
+        </g>
+    );
+}
+
+// The cross in Jesus' circle, with an arrow down on its left (he came down) and up on its right (he rose again).
+function CrossWithArrows(props: IconPlacementProps) {
+    const centerX = props.centerX;
+    const centerY = props.centerY;
+    return (
+        <g>
+            <line x1={centerX} y1={centerY + 8} x2={centerX} y2={centerY + 42} className="diagram-sign" />
+            <line x1={centerX - 12} y1={centerY + 19} x2={centerX + 12} y2={centerY + 19} className="diagram-sign" />
+            <line x1={centerX - 28} y1={centerY + 6} x2={centerX - 28} y2={centerY + 36} className="diagram-arrow" markerEnd="url(#three-circles-small-arrowhead)" />
+            <line x1={centerX + 28} y1={centerY + 42} x2={centerX + 28} y2={centerY + 12} className="diagram-arrow" markerEnd="url(#three-circles-small-arrowhead)" />
+        </g>
+    );
+}
+
+// A broken line, drawn across the bottom of the brokenness circle.
+function brokenLinePoints(center: DrawingPoint): string {
+    const offsets = [
+        [-28, 42],
+        [-18, 32],
+        [-8, 48],
+        [2, 32],
+        [12, 48],
+        [22, 34],
+        [28, 42],
+    ];
+    const pointTexts: string[] = [];
+    for (let pointIndex = 0; pointIndex < offsets.length; pointIndex++) {
+        pointTexts.push(`${center.x + offsets[pointIndex][0]},${center.y + offsets[pointIndex][1]}`);
+    }
+    return pointTexts.join(" ");
+}
+
+// The 3 Circles. Where each part is drawn, and where its label goes, is in diagramLayouts.ts.
 function ThreeCirclesArt() {
+    const design = THREE_CIRCLES_DESIGN_CENTER;
+    const broken = THREE_CIRCLES_BROKEN_CENTER;
+    const jesus = THREE_CIRCLES_JESUS_CENTER;
+    const middleX = (design.x + broken.x) / 2;
     return (
         <g>
             <defs>
-                <marker id="diagram-arrowhead" viewBox="0 0 10 10" refX={8} refY={5} markerWidth={7} markerHeight={7} orient="auto">
+                <marker id="diagram-arrowhead" viewBox="0 0 10 10" refX={8} refY={5} markerWidth={6} markerHeight={6} orient="auto">
                     <path d="M0 0 L10 5 L0 10 Z" className="diagram-ink-fill" />
                 </marker>
+                <marker id="three-circles-small-arrowhead" viewBox="0 0 10 10" refX={8} refY={5} markerWidth={4.5} markerHeight={4.5} orient="auto">
+                    <path d="M0 0 L10 5 L0 10 Z" className="diagram-ink-fill" />
+                </marker>
+                <marker id="three-circles-escape-arrowhead" viewBox="0 0 10 10" refX={8} refY={5} markerWidth={5} markerHeight={5} orient="auto">
+                    <path d="M0 0 L10 5 L0 10 Z" className="diagram-escape-head" />
+                </marker>
             </defs>
-            <circle cx={90} cy={120} r={62} className="diagram-circle" />
-            <circle cx={310} cy={120} r={62} className="diagram-circle broken" />
-            <circle cx={200} cy={360} r={62} className="diagram-circle" />
-            <path d="M90 172 C76 162 72 152 80 147 C85 144 89 147 90 151 C91 147 95 144 100 147 C108 152 104 162 90 172 Z" className="diagram-sign" />
-            <polyline points="282,160 292,150 302,166 312,150 322,166 332,152 338,160" className="diagram-sign broken" />
-            <line x1={200} y1={384} x2={200} y2={414} className="diagram-sign" />
-            <line x1={189} y1={394} x2={211} y2={394} className="diagram-sign" />
-            <path d="M150 98 Q200 62 250 98" className="diagram-arrow" markerEnd="url(#diagram-arrowhead)" />
-            <path d="M289 180 Q292 250 246 314" className="diagram-arrow" markerEnd="url(#diagram-arrowhead)" />
-            <path d="M156 316 Q108 250 111 182" className="diagram-arrow" markerEnd="url(#diagram-arrowhead)" />
-            <path d="M146 148 Q200 196 254 148" className="diagram-arrow dashed" markerEnd="url(#diagram-arrowhead)" />
-            <line x1={172} y1={378} x2={172} y2={404} className="diagram-arrow" markerEnd="url(#diagram-arrowhead)" />
-            <line x1={228} y1={410} x2={228} y2={384} className="diagram-arrow" markerEnd="url(#diagram-arrowhead)" />
+            <circle cx={design.x} cy={design.y} r={THREE_CIRCLES_RADIUS} className="diagram-circle" />
+            <circle cx={broken.x} cy={broken.y} r={THREE_CIRCLES_RADIUS} className="diagram-circle broken" />
+            <circle cx={jesus.x} cy={jesus.y} r={THREE_CIRCLES_RADIUS} className="diagram-circle" />
+            <path d={heartPath(design.x, design.y + 40, 28)} className="diagram-sign" />
+            <polyline points={brokenLinePoints(broken)} className="diagram-sign broken" />
+            <EscapeLines centerX={broken.x} centerY={broken.y} />
+            <polygon points={crownPoints(jesus.x, threeCirclesCrownBaseY(), THREE_CIRCLES_CROWN_HALF_WIDTH, THREE_CIRCLES_CROWN_HEIGHT)} className="diagram-crown" />
+            <CrossWithArrows centerX={jesus.x} centerY={jesus.y} />
+            <path d={arrowBetweenCircles(design, -45, { x: middleX, y: 78 }, broken, -135)} className="diagram-arrow" markerEnd="url(#diagram-arrowhead)" />
+            <path d={arrowBetweenCircles(broken, 100, { x: broken.x + 10, y: 340 }, jesus, -40)} className="diagram-arrow" markerEnd="url(#diagram-arrowhead)" />
+            <path d={arrowBetweenCircles(jesus, -140, { x: design.x - 10, y: 340 }, design, 80)} className="diagram-arrow" markerEnd="url(#diagram-arrowhead)" />
+            <path d={arrowBetweenCircles(design, 40, { x: middleX, y: 240 }, broken, 140)} className="diagram-arrow dashed" markerEnd="url(#diagram-arrowhead)" />
+            <KneelingFigure centerX={THREE_CIRCLES_KNEELING_CENTER.x} centerY={THREE_CIRCLES_KNEELING_CENTER.y} />
+            <PraisingFigure centerX={THREE_CIRCLES_PRAISING_CENTER.x} centerY={THREE_CIRCLES_PRAISING_CENTER.y} />
         </g>
     );
 }
@@ -198,30 +321,51 @@ function TestimonyArt(props: TestimonyArtProps) {
 // Identity from 2 Corinthians 5:17-21, after the whiteboard: the passage, the IDENTITY box, and an
 // arrow down to each of three drawings: a person made new (new creation), the world under a crown with
 // Jesus coming down, the cross and rising up (restored), and a globe (ambassador).
-function NewCreationFigure(props: IconPlacementProps) {
-    const centerX = props.centerX;
-    const centerY = props.centerY;
-    // Short rays around the head and shoulders: made new.
+// Short rays fanned over the head and shoulders, around a point: made new.
+function renderRays(centerX: number, centerY: number, innerRadius: number, outerRadius: number, rayCount: number) {
     const rays = [];
-    const rayCount = 7;
     for (let rayIndex = 0; rayIndex < rayCount; rayIndex++) {
         const angle = Math.PI * (0.9 + (1.2 * rayIndex) / (rayCount - 1));
-        const innerRadius = 38;
-        const outerRadius = 50;
         rays.push(
             <line
                 key={`ray-${rayIndex}`}
                 x1={centerX + innerRadius * Math.cos(angle)}
-                y1={centerY - 4 + innerRadius * Math.sin(angle)}
+                y1={centerY + innerRadius * Math.sin(angle)}
                 x2={centerX + outerRadius * Math.cos(angle)}
-                y2={centerY - 4 + outerRadius * Math.sin(angle)}
+                y2={centerY + outerRadius * Math.sin(angle)}
                 className="diagram-shine"
             />,
         );
     }
+    return <g>{rays}</g>;
+}
+
+// A crown's outline, from the left end of its base, as shares of half its base width (across) and of its height (up).
+const CROWN_SHAPE = [
+    [-1, 0],
+    [-1.22, -0.86],
+    [-0.54, -0.39],
+    [0, -1],
+    [0.54, -0.39],
+    [1.22, -0.86],
+    [1, 0],
+];
+
+// The points of a crown standing on a base centred on centerX at baseY.
+function crownPoints(centerX: number, baseY: number, halfWidth: number, height: number): string {
+    const pointTexts: string[] = [];
+    for (let pointIndex = 0; pointIndex < CROWN_SHAPE.length; pointIndex++) {
+        pointTexts.push(`${centerX + CROWN_SHAPE[pointIndex][0] * halfWidth},${baseY + CROWN_SHAPE[pointIndex][1] * height}`);
+    }
+    return pointTexts.join(" ");
+}
+
+function NewCreationFigure(props: IconPlacementProps) {
+    const centerX = props.centerX;
+    const centerY = props.centerY;
     return (
         <g>
-            {rays}
+            {renderRays(centerX, centerY - 4, 38, 50, 7)}
             <circle cx={centerX} cy={centerY - 26} r={11} className="diagram-figure-head" />
             <line x1={centerX} y1={centerY - 15} x2={centerX} y2={centerY + 14} className="diagram-figure" />
             <line x1={centerX - 18} y1={centerY - 4} x2={centerX + 18} y2={centerY - 4} className="diagram-figure" />
@@ -233,24 +377,11 @@ function NewCreationFigure(props: IconPlacementProps) {
 function RestoredWorld(props: IconPlacementProps) {
     const centerX = props.centerX;
     const centerY = props.centerY;
-    const crownPoints = [
-        [centerX - 30, centerY - 34],
-        [centerX - 36, centerY - 68],
-        [centerX - 16, centerY - 50],
-        [centerX, centerY - 74],
-        [centerX + 16, centerY - 50],
-        [centerX + 36, centerY - 68],
-        [centerX + 30, centerY - 34],
-    ];
-    const crownPointText = [];
-    for (let pointIndex = 0; pointIndex < crownPoints.length; pointIndex++) {
-        crownPointText.push(`${crownPoints[pointIndex][0]},${crownPoints[pointIndex][1]}`);
-    }
     const worldY = centerY + 6;
     const waveY = worldY - 20;
     return (
         <g>
-            <polygon points={crownPointText.join(" ")} className="diagram-crown" />
+            <polygon points={crownPoints(centerX, centerY - 34, 30, 40)} className="diagram-crown" />
             <ellipse cx={centerX} cy={worldY} rx={54} ry={40} className="diagram-world" />
             <path d={`M ${centerX - 66} ${waveY} q 9 -8 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0`} className="diagram-thin-line" />
             <line x1={centerX - 30} y1={worldY - 12} x2={centerX - 30} y2={worldY + 24} className="diagram-small-arrow" markerEnd="url(#identity-arrowhead)" />
@@ -345,22 +476,9 @@ interface IconPlacementProps {
 function CrossWithCrown(props: IconPlacementProps) {
     const centerX = props.centerX;
     const centerY = props.centerY;
-    const crownPoints = [
-        [centerX - 22, centerY - 30],
-        [centerX - 27, centerY - 54],
-        [centerX - 12, centerY - 41],
-        [centerX, centerY - 58],
-        [centerX + 12, centerY - 41],
-        [centerX + 27, centerY - 54],
-        [centerX + 22, centerY - 30],
-    ];
-    const crownPointText = [];
-    for (let pointIndex = 0; pointIndex < crownPoints.length; pointIndex++) {
-        crownPointText.push(`${crownPoints[pointIndex][0]},${crownPoints[pointIndex][1]}`);
-    }
     return (
         <g>
-            <polygon points={crownPointText.join(" ")} className="diagram-crown" />
+            <polygon points={crownPoints(centerX, centerY - 30, 22, 28)} className="diagram-crown" />
             <line x1={centerX} y1={centerY - 20} x2={centerX} y2={centerY + 46} className="diagram-cross" />
             <line x1={centerX - 24} y1={centerY - 2} x2={centerX + 24} y2={centerY - 2} className="diagram-cross" />
         </g>

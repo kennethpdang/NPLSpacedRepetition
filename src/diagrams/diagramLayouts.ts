@@ -68,22 +68,60 @@ const FOUR_FIELDS_LAYOUT: DiagramLayout = {
     ],
 };
 
+// A point of a drawing, in its own units.
+export interface DrawingPoint {
+    x: number;
+    y: number;
+}
+
+// The 3 Circles, drawn the way they are taught: God's design (top left) and brokenness (top right), with
+// the ways we try to escape stretching out of brokenness and snapping back; Jesus (bottom) with a crown,
+// the cross and the arrows of how he came down and rose again; a man on his knees beside the arrow of
+// repent and believe, and a man praising, made new, beside the arrow of recover and pursue.
+export const THREE_CIRCLES_RADIUS = 64;
+export const THREE_CIRCLES_DESIGN_CENTER: DrawingPoint = { x: 116, y: 182 };
+export const THREE_CIRCLES_BROKEN_CENTER: DrawingPoint = { x: 324, y: 182 };
+export const THREE_CIRCLES_JESUS_CENTER: DrawingPoint = { x: 220, y: 436 };
+export const THREE_CIRCLES_KNEELING_CENTER: DrawingPoint = { x: 342, y: 375 };
+export const THREE_CIRCLES_PRAISING_CENTER: DrawingPoint = { x: 76, y: 383 };
+// The crown on Jesus' circle: half the width of its base, which rests on the circle, and its height.
+export const THREE_CIRCLES_CROWN_HALF_WIDTH = 22;
+export const THREE_CIRCLES_CROWN_HEIGHT = 26;
+// The labels in the two top circles sit above the middle, with room to wrap onto a second line above the
+// heart and the broken line.
+const THREE_CIRCLES_TOP_LABEL_Y = THREE_CIRCLES_DESIGN_CENTER.y - 20;
+const THREE_CIRCLES_TOP_LABEL_LIMIT_Y = THREE_CIRCLES_DESIGN_CENTER.y + 20;
+const THREE_CIRCLES_BOTTOM_ROW_Y = 534;
+
+// Where the base of the crown rests on Jesus' circle.
+export function threeCirclesCrownBaseY(): number {
+    const halfWidth = THREE_CIRCLES_CROWN_HALF_WIDTH;
+    return THREE_CIRCLES_JESUS_CENTER.y - Math.sqrt(THREE_CIRCLES_RADIUS * THREE_CIRCLES_RADIUS - halfWidth * halfWidth);
+}
+
+const THREE_CIRCLES_CROWN_TOP_Y = threeCirclesCrownBaseY() - THREE_CIRCLES_CROWN_HEIGHT;
+
 const THREE_CIRCLES_LAYOUT: DiagramLayout = {
     drawingName: "three-circles",
     title: "3 Circles",
-    viewBoxWidth: 400,
-    viewBoxHeight: 440,
-    bands: topAndRestBands(56, 440),
+    viewBoxWidth: 440,
+    viewBoxHeight: 570,
+    bands: topAndRestBands(86, 570),
     anchors: [
-        { regionKey: "design", description: "top left circle", centerX: 90, centerY: 100, width: 118, labelWidth: 132, captionOffsetY: -30, growthLimitY: 142 },
-        { regionKey: "brokenness", description: "top right circle", centerX: 310, centerY: 100, width: 118, labelWidth: 132, captionOffsetY: -30, growthLimitY: 142 },
-        { regionKey: "jesus", description: "bottom circle", centerX: 200, centerY: 340, width: 108, labelWidth: 124, captionOffsetY: -30, growthLimitY: 380 },
-        { regionKey: "sin", description: "arrow from the top left circle to the top right circle", centerX: 200, centerY: 34, width: 92, labelWidth: 128, captionOffsetY: 24 },
-        { regionKey: "repent", description: "arrow from the top right circle down to the bottom circle", centerX: 343, centerY: 252, width: 104, labelWidth: 112, captionOffsetY: -30, growthLimitY: 356 },
-        { regionKey: "recover", description: "arrow from the bottom circle up to the top left circle", centerX: 57, centerY: 252, width: 104, labelWidth: 112, captionOffsetY: -30, growthLimitY: 356 },
-        { regionKey: "go", description: "dashed arrow from the top left circle back to the top right circle", centerX: 200, centerY: 214, width: 84, labelWidth: 118, captionOffsetY: -30, growthLimitY: 290 },
-        { regionKey: "down", description: "down arrow beside the cross: Jesus came down", centerX: 66, centerY: 408, width: 112, labelWidth: 124, captionOffsetY: -32 },
-        { regionKey: "up", description: "up arrow beside the cross: Jesus rose again", centerX: 334, centerY: 408, width: 112, labelWidth: 124, captionOffsetY: -32 },
+        { regionKey: "design", description: "top left circle, with a heart", centerX: THREE_CIRCLES_DESIGN_CENTER.x, centerY: THREE_CIRCLES_TOP_LABEL_Y, width: 124, labelWidth: 128, captionOffsetY: -30, growthLimitY: THREE_CIRCLES_TOP_LABEL_LIMIT_Y },
+        { regionKey: "brokenness", description: "top right circle, with a broken line", centerX: THREE_CIRCLES_BROKEN_CENTER.x, centerY: THREE_CIRCLES_TOP_LABEL_Y, width: 124, labelWidth: 128, captionOffsetY: -30, growthLimitY: THREE_CIRCLES_TOP_LABEL_LIMIT_Y },
+        { regionKey: "escape", description: "squiggly lines that stretch out of the top right circle and snap back into it", centerX: 370, centerY: 48, width: 128, labelWidth: 136, captionOffsetY: 26 },
+        { regionKey: "sin", description: "arrow over the top, from the top left circle to the top right circle", centerX: 220, centerY: 60, width: 92, labelWidth: 128, captionOffsetY: 24 },
+        { regionKey: "jesus", description: "bottom circle, with a crown and a cross", centerX: THREE_CIRCLES_JESUS_CENTER.x, centerY: THREE_CIRCLES_JESUS_CENTER.y - 24, width: 104, labelWidth: 116, captionOffsetY: -30, growthLimitY: THREE_CIRCLES_JESUS_CENTER.y + 2 },
+        { regionKey: "down", description: "arrow down, on the left of the cross", centerX: 70, centerY: THREE_CIRCLES_BOTTOM_ROW_Y, width: 112, labelWidth: 116, captionOffsetY: -32 },
+        { regionKey: "cross", description: "cross in the bottom circle", centerX: THREE_CIRCLES_JESUS_CENTER.x, centerY: THREE_CIRCLES_BOTTOM_ROW_Y, width: 124, labelWidth: 140, captionOffsetY: -32 },
+        { regionKey: "up", description: "arrow up, on the right of the cross", centerX: 370, centerY: THREE_CIRCLES_BOTTOM_ROW_Y, width: 112, labelWidth: 116, captionOffsetY: -32 },
+        { regionKey: "repent", description: "arrow from the top right circle down to the bottom circle", centerX: 388, centerY: 268, width: 100, labelWidth: 104, captionOffsetY: -30, growthLimitY: 334 },
+        { regionKey: "kneel", description: "man on his knees beside the arrow down to the bottom circle", centerX: 384, centerY: 434, width: 100, labelWidth: 104, captionOffsetY: -30, growthLimitY: 480 },
+        { regionKey: "crown", description: "crown on the bottom circle", centerX: THREE_CIRCLES_JESUS_CENTER.x, centerY: 306, width: 120, labelWidth: 140, captionOffsetY: -30, growthLimitY: THREE_CIRCLES_CROWN_TOP_Y - 4 },
+        { regionKey: "recover", description: "arrow from the bottom circle up to the top left circle", centerX: 52, centerY: 268, width: 100, labelWidth: 104, captionOffsetY: -30, growthLimitY: 334 },
+        { regionKey: "praise", description: "man with his arms raised beside the arrow up to the top left circle", centerX: 60, centerY: 436, width: 100, labelWidth: 104, captionOffsetY: -30, growthLimitY: 480 },
+        { regionKey: "go", description: "dashed arrow from the top left circle back to the top right circle", centerX: 220, centerY: 260, width: 92, labelWidth: 120, captionOffsetY: -30, growthLimitY: 282 },
     ],
 };
 
