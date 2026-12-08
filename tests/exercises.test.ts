@@ -6,7 +6,7 @@ import { getContentFiles, getRepositoryFiles, parseAllTools } from "../src/conte
 import { parseToolFile } from "../src/content/outlineParser";
 import { findBandIndex, listDiagramLayouts } from "../src/diagrams/diagramLayouts";
 import { clozeWordMatches, splitWordParts } from "../src/matching/clozeMatcher";
-import { acceptWordingForRegion, gradeDiagram } from "../src/matching/diagramMatcher";
+import { acceptWordingForRegion, gradeDiagram, type DiagramGradeResult } from "../src/matching/diagramMatcher";
 import { gradeByMistakes } from "../src/matching/mistakeGrading";
 import { DISTRACTOR_INDEX, gradeOrder } from "../src/matching/orderMatcher";
 import { isIgnoredWord, splitIntoTokens } from "../src/matching/textNormalizer";
@@ -54,6 +54,15 @@ function findDiagramStage(promptStart: string, stageNumber: number): DiagramCard
 
 function findClozeCard(promptStart: string): ClozeCard {
     return findCard("cloze", promptStart) as ClozeCard;
+}
+
+// Whether each place of a checked drawing was labelled right, by its place.
+function correctByRegionOf(result: DiagramGradeResult): Record<string, boolean> {
+    const correctByRegion: Record<string, boolean> = {};
+    for (let resultIndex = 0; resultIndex < result.regionResults.length; resultIndex++) {
+        correctByRegion[result.regionResults[resultIndex].regionKey] = result.regionResults[resultIndex].correct;
+    }
+    return correctByRegion;
 }
 
 function textsOf(items: AnswerItem[]): string[] {
@@ -147,7 +156,7 @@ describe("ordered reconstruction", () => {
     });
 
     it("counts an item moved to the wrong place as one mistake, not one for every item it pushed along", () => {
-        const card = findOrderCard("3 Circles: put the seven steps in drawing order");
+        const card = findOrderCard("3 Circles: put the seven parts in the order you draw them");
         expect(card.items.length).toBe(7);
         const placedTexts = [card.items[card.items.length - 1].officialText];
         for (let itemIndex = 0; itemIndex < card.items.length - 1; itemIndex++) {
@@ -198,11 +207,7 @@ describe("diagram reconstruction", () => {
             discipleship: "Discpleship",
             center: "Leadership development",
         }, {});
-        const correctByRegion: Record<string, boolean> = {};
-        for (let resultIndex = 0; resultIndex < result.regionResults.length; resultIndex++) {
-            correctByRegion[result.regionResults[resultIndex].regionKey] = result.regionResults[resultIndex].correct;
-        }
-        expect(correctByRegion).toEqual({
+        expect(correctByRegionOf(result)).toEqual({
             entry: false,
             gospel: true,
             discipleship: true,
@@ -221,9 +226,9 @@ describe("diagram reconstruction", () => {
 
     it("needs every key word of a label, but not the small words", () => {
         const card = findDiagramCard("Label the 3 Circles");
-        expect(gradeDiagram(card, { design: "design" }, {}).regionResults[0].correct).toBe(false);
-        expect(gradeDiagram(card, { design: "Gods design" }, {}).regionResults[0].correct).toBe(true);
-        expect(gradeDiagram(card, { repent: "repent & believe" }, {}).regionResults[4].correct).toBe(true);
+        expect(correctByRegionOf(gradeDiagram(card, { design: "design" }, {})).design).toBe(false);
+        expect(correctByRegionOf(gradeDiagram(card, { design: "Gods design" }, {})).design).toBe(true);
+        expect(correctByRegionOf(gradeDiagram(card, { repent: "repent & believe" }, {})).repent).toBe(true);
     });
 
     it("accepts my own wording for a label with one tap", () => {
@@ -313,11 +318,21 @@ describe("diagram reconstruction", () => {
         const result = gradeDiagram(card, { jesus: "Jesus", down: "Jesus came down", up: "Rose again, defeating sin and death" }, {});
         expect(result.correctCount).toBe(3);
         const wrongPlace = gradeDiagram(card, { jesus: "Jesus came down" }, {});
-        for (let resultIndex = 0; resultIndex < wrongPlace.regionResults.length; resultIndex++) {
-            if (wrongPlace.regionResults[resultIndex].regionKey === "jesus") {
-                expect(wrongPlace.regionResults[resultIndex].correct).toBe(false);
-            }
-        }
+        expect(correctByRegionOf(wrongPlace).jesus).toBe(false);
+    });
+
+    it("labels the pictures of the grown 3 Circles in the walkthrough's own words", () => {
+        const card = findDiagramStage("Label the 3 Circles", 2);
+        const result = gradeDiagram(card, {
+            escape: "rubber bands",
+            cross: "died for our sins",
+            kneel: "turn from sin",
+            crown: "make Jesus boss",
+            praise: "a new creation",
+        }, {});
+        expect(correctByRegionOf(result)).toMatchObject({ escape: true, cross: true, kneel: true, crown: true, praise: true });
+        // The crown asks for making Jesus king, not for his name, which labels his circle.
+        expect(correctByRegionOf(gradeDiagram(card, { crown: "Jesus" }, {})).crown).toBe(false);
     });
 
     it("never takes a word of one label for a misspelling of another", () => {
